@@ -1,0 +1,67 @@
+"""Application factory: routers, middleware, migrations and the SPA mount.
+
+One process serves ``/api/*`` and the built SPA. uvicorn runs with
+``--proxy-headers --forwarded-allow-ips 127.0.0.1`` so forwarded headers are
+trusted only from the local TLS proxy.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from sqlalchemy.exc import SQLAlchemyError
+
+from app import health
+from app.config import Settings, get_settings
+from app.db import engine_factory, make_session_factory, run_migrations
+from app.notes import router as notes_router
+from app.security_headers import SecurityHeadersMiddleware
+from app.spa import mount_spa
+
+logger = logging.getLogger("between_sessions")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    engine = engine_factory(settings.db_path, settings.db_key)
+    session_factory = make_session_factory(engine)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.db_error = False
+        try:
+            run_migrations(settings)
+        except SQLAlchemyError as exc:
+            # Never log the key; a wrong DB_KEY surfaces as "file is not a database".
+            logger.error(
+                "Database migration failed (%s); /api/health will report db=error",
+                type(exc).__name__,
+            )
+            app.state.db_error = True
+        yield
+        engine.dispose()
+
+    app = FastAPI(
+        title=settings.app_name,
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+    app.state.engine = engine
+    app.state.session_factory = session_factory
+    app.state.settings = settings
+    app.state.db_error = False
+
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.include_router(health.router)
+    app.include_router(notes_router.router)
+
+    mount_spa(app, settings.static_dir)
+    return app
+
+
+app = create_app()
