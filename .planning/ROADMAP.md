@@ -6,7 +6,7 @@ The project delivers the personal MVP of Between Sessions (Entre Sessões) in fi
 
 ## Milestones
 
-- 🚧 **v1.0 Personal MVP** - Phases 1-5 (Phase 1 paused at the VPS deploy and real-phone gates; Phase 2 executed on its branch, paused at the real-phone and ZDR gates; Phases 3-5 not started)
+- 🚧 **v1.0 Personal MVP** - Phases 1-5 (Phases 1-2 merged into `main` on 2026-12-23 with the owner's approval after the real-phone validation on Android and the VPS deploy; the iPhone check of gate D-12 stays pending; Phase 3 context captured on `gsd/phase-03-sessions-panel`; Phases 4-5 not started)
 - 📋 **v2.0 Therapist Space** - therapist accounts, per-note visibility and light two-way (planned, pending CFP review; not in this roadmap)
 
 ## Phases
@@ -61,7 +61,7 @@ Plans:
   3. The same recording flow works on Android Chrome (`audio/webm;codecs=opus`) and iOS Safari (`audio/mp4`) with no manual format choice.
   4. After saving, the raw audio is deleted by default; with "keep audio" turned on, the file stays attached to the note.
   5. Changing the `STT_PROVIDER` environment variable switches the transcription backend without code changes (Groq default; the OpenAI adapter transcribes the same upload).
-**Plans**: 4/5 plans executed in 3 waves (parallel Waves 1 and 2 on disjoint files); plan 02-05 halted at the owner gates: real iPhone + Android recording/lock/recovery check (D-12) and ZDR + pricing confirmation before real keys (D-07); Docker build/image delta/real ffmpeg conversion at the deploy gate
+**Plans**: 4/5 plans executed in 3 waves (parallel Waves 1 and 2 on disjoint files); plan 02-05 halted at the owner gates: real iPhone check (D-12, Android validated 2026-12-23) — D-07 closed 2026-12-23 (Groq ZDR on, key validated). Merged into `main` on 2026-12-23 (owner's approval) together with the post-validation polish (Cacau dark theme, Aparência, capitalized tags, auto-pause when hidden)
 Plans:
 **Wave 1**
 - [x] 02-01-PLAN.md — Backend tracer: dependencies, STT settings, migration 0003 (tags, note_tags, audio_files), `STTProvider` protocol + `fake`, light cleanup, `POST /api/transcriptions`, voice notes with `raw_transcript`/tags, groq/openai adapters, `ffmpeg` FLAC fallback, `faster-whisper-local` adapter, AES-256-GCM audio store with delete cascade; **blocking gate: new-package list (D-11)** (CAP-01, CAP-05, CAP-06, STT-01, STT-02) — runs in parallel with 02-02 on disjoint files
@@ -86,7 +86,7 @@ Plans:
   3. Items still pending when a session is recorded show up in the next session's agenda automatically.
   4. The patient can open a dated timeline and see what happened since the last appointment.
   5. The patient can link two notes and see the connection on both note sheets, and tag an emotion or trigger in one tap.
-**Plans**: TBD (defined after the complete Discuss of Phase 3)
+**Plans**: TBD — context captured on 2026-12-23 (`03-CONTEXT.md`, eleven owner decisions); `/gsd-plan-phase 3` runs after the Sketch 007 review, on `gsd/phase-03-sessions-panel` (created from `main` after the owner-authorized local merge of Phases 1–2)
 **UI hint**: yes
 
 ### Phase 4: Contained AI — Organizer & Reflective Questions

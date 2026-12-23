@@ -5,16 +5,16 @@ milestone_name: Personal MVP
 current_phase: 2
 current_phase_name: Voice Capture & Transcription
 status: executing
-stopped_at: "Phase 2 executed locally on gsd/phase-02-voice-capture: plans 02-01 to 02-04 complete, 02-05 automated part complete (npm test green: Vitest 175, Playwright 22 e2e incl. fake-microphone voice flows, axe 8, wrong-key 503; backend 168 passed) and halted at the owner gates D-12 (real iPhone + Android: recording, lock recovery, wave, discard/keep) and D-07 (owner activated Groq ZDR and validated GROQ_API_KEY with an HTTP 200 from whisper-large-v3-turbo on 2026-12-23; pricing reconfirmation moves to the deploy step). Phase 1 still paused at its own gates (1-D-10 VPS deploy, 1-D-12 real phone). Docker build/image delta/real ffmpeg conversion at the deploy gate. No push."
-last_updated: "2026-12-23T23:15:00.000Z"
+stopped_at: Phase 3 context gathered; Sketch 007 and /gsd-plan-phase 3 next (owner authorized plan + execute in the same session)
+last_updated: "2026-12-23T23:53:56.011Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 2 waves 1-3 executed locally; owner-approved polish (Cacau dark theme, Aparência, Ajustes breathing, color-scheme meta for Samsung Internet) and the Android real-phone adjustments (capitalized tags, auto-pause when hidden); awaiting the iPhone check 2-D-12
-state_head: 8fb31a203eec4729d4a339ee27dbaab851c034f6
+state_head: d3b33e501f74a9e6cc2eab776a8ed6d0c6198d64
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 10
-  completed_plans: 7
+  completed_plans: 10
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 
 ## Current Position
 
-Phase: 2 (Voice Capture & Transcription) — EXECUTING
+Phase: 3 (Sessions Panel) — CONTEXT CAPTURED, awaiting `/gsd-plan-phase 3` (Phase 2 merged into `main` on 2026-12-23; its iPhone gate D-12 stays open)
 Plan: 4 of 5 complete (02-01 ✓, 02-02 ✓, 02-03 ✓, 02-04 ✓; 02-05 automated part ✓, halted at the human checkpoint D-12; D-07 closed by the owner on 2026-12-23)
 Status: Halted at owner gates
 Last activity: 2026-12-23 — Phase 2 waves 1-3 executed locally; Phase 1 at its gates (01-04 at D-10, 01-05 at D-12)
@@ -53,7 +53,7 @@ Phase 1: Foundation & Text Capture — EXECUTING, 3/5 plans, paused at the gates
 
 ### Decisions
 
-Full log in `.planning/PROJECT.md` Key Decisions (16 locked, 4 pending). Recent highlights:
+Full log in `.planning/PROJECT.md` Key Decisions (20 locked, 3 pending). Recent highlights:
 
 - [Init]: Name `between-sessions` ("Between Sessions" / "Entre Sessões"), AGPL-3.0, React + Vite PWA + FastAPI, pluggable `STTProvider` (Groq `whisper-large-v3-turbo` default), English docs + PT-BR UI, approved design direction from sketches 001–005.
 - [Phase 1 planning]: SQLCipher-encrypted SQLite with FTS5 via `sqlcipher3` 0.7.0 + SQLAlchemy `pysqlcipher` dialect + Alembic; passkey (py_webauthn 3.1 + @simplewebauthn/browser 14.2) + Argon2id password with server-side secure sessions; key only in Compose `.env`; offline draft/outbox with idempotent sync; Sketch 001 Variant D shell; TypeScript pinned to 6.0.3 (typescript-eslint peer `<6.1.0`).
@@ -61,6 +61,7 @@ Full log in `.planning/PROJECT.md` Key Decisions (16 locked, 4 pending). Recent 
 - [Visual polish (2026-12-23, owner-approved after the real-phone validation of Phase 1, branch `gsd/phase-02-voice-capture`)]: Sketch 006 `tema-escuro-e-ajustes` — owner picked **Variante C · Cacau** as the dark theme and the default Ajustes proposal. Implemented: `tokens.css` dark block + `color-scheme` (`only light` opt-out of Chrome's Auto Dark Theme when Claro is forced), two `theme-color` metas, `src/lib/appearance.ts` (Automático / Claro / Escuro stored in `localStorage`, resolved to `data-appearance`, `useSyncExternalStore` hook), `public/theme-init.js` pre-paint resolver (classic external script, CSP-safe), new tokens `on-primary`/`border-strong`/`danger-soft`/`card-border`/`scrim`/`space-5`, 3:1 borders on inputs/chips/switch, ✓ on selected chips; Ajustes card **Aparência** (segmented radiogroup), 24 px rhythm, Privacidade as a card, passkey rows with date; `safePill` singular. E2E: `appearance.spec.ts` + axe in both themes (light and Cacau) on Ajustes, Caderno, Sessões, Login and the voice sheets.
 - [Samsung Internet forced dark (2026-12-23, owner's real phone)]: Claro forced through CSS alone was still repainted; `<meta name="color-scheme">` is now pinned before the first paint (`theme-init.js`) and kept in step (`applyAppearance`): `only light` / `dark` / `light dark`. Research note: Samsung Internet's own "force dark mode for web content" may ignore both meta and CSS (MDN BCD #29347/#17408); if so, the toggle must be off on the device.
 - [Phase 2 real-phone validation (2026-12-23, owner, Android/Samsung)]: voice → Groq (`whisper-large-v3-turbo`) → tags → encrypted audio approved. Two owner adjustments implemented on the same branch: (1) tags shown and stored with a capital first letter (`displayTag` / `display_tag_name`, UTF-8 safe; case-insensitive de-duplication unchanged through `normalized`; rows stored lowercase before read capitalized at the API boundary and in the UI); (2) automatic pause on `visibilitychange → hidden` while recording (Android silences a background tab's microphone): `RecorderController.pause({ flush: true })` calls `requestData()` before pausing so the chunk reaches IndexedDB, the sheet shows "Gravação pausada ao sair da tela." with Retomar / Concluir e transcrever kept, a dead track on resume finalizes like an OS kill, and the recovery-banner flow is untouched. The delete-note button is deferred to Phase 3 by the owner. iPhone real-device check still pending (D-12).
+- [Phase 3 context (2026-12-23, branch `gsd/phase-03-sessions-panel` from `main` after the owner-authorized fast-forward merge of Phases 1–2)]: eleven owner decisions recorded in `03-CONTEXT.md` — segmented `Pauta | Linha do tempo`, automatic `Sessão #N` + editable next-date, status changes only in Pós-Sessão/note sheet, Sketch 003 A+C sheet (editable title/body, one-tap capitalized tags, `Excluir nota` with confirmation, `✦ Pergunta IA` disabled "em breve"), kept-audio player + `Apagar só o áudio`, bidirectional one-tap connections, `notes_fts` search + tag filter in `+ Conectar`, Caderno and timeline, local candidate ranking (tags + FTS5) with embeddings/LLM deferred to Phase 4, Sketch 004 A post-session in 3 skippable steps with later editing, strict TDD and parallel waves with the D-11 package gate. Owner authorized "planeja e executa direto"; Sketch 007 (Claro + Cacau) precedes the planning.
 - [Phase 2 planning (2026-12-23, branch `gsd/phase-02-voice-capture`)]: raw transcript stored verbatim with a light whitespace-only cleanup as the editable clean version (no LLM); audio discarded by default, opt-in "Guardar áudio" as AES-256-GCM files under `/data/audio/` with an HKDF-derived key from `DB_KEY`; 10 min / 20 MB limits; runtime MIME detection + 3 s `IndexedDB` chunks + recovery queue; `ffmpeg` (Debian) as a piped FLAC fallback in the default image; `STTProvider` adapters `groq` 1.7.0 (`whisper-large-v3-turbo`, default) and `openai` 3.58.0 (`whisper-1`) in the default image, `faster-whisper` 1.2.1 behind the optional extra `local-stt` and Compose profile; `fake` provider for tests refused in production; `tags` + `note_tags` tables reusable by Phase 3; AnalyserNode on `stream.clone()` only. Research verified: Groq ZDR is a self-serve Data Controls toggle (audio transcriptions ZDR-eligible; otherwise 30-day reliability/abuse logs), OpenAI `/v1/audio/transcriptions` retains no abuse logs/application state; prices $0.04/h (Groq turbo), $0.006/min (OpenAI whisper-1).
 - [Still pending]: LLM provider abstraction (Phase 4), search approach (FTS5 now available; embeddings TBD in Phase 3/4), AI-assisted share summary and consent wording (Phase 5).
 
@@ -83,6 +84,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-23 18:00 UTC
-Stopped at: Phase 2 executed locally on `gsd/phase-02-voice-capture` (plans 02-01…02-04 complete, 02-05 automated part complete, all suites green); halted at the owner checkpoint D-12 (real iPhone + Android) — D-07 (ZDR + key) closed by the owner on 2026-12-23. Owner-approved visual polish (Sketch 006: Cacau dark theme, Aparência, Ajustes breathing) implemented on the same branch. Phase 1 still at its gates (01-04 D-10, 01-05 D-12). No push.
-Resume file: .planning/phases/02-voice-capture-transcription/02-05-PLAN.md (Task 2: the D-12 real-device checklist; Task 3 / D-07 done except the pricing reconfirmation at deploy)
+Last session: 2026-12-23T23:53:55.865Z
+Stopped at: Phase 3 context gathered; Sketch 007 and /gsd-plan-phase 3 next (owner authorized plan + execute in the same session)
+Resume file: .planning/phases/03-sessions-panel/03-CONTEXT.md
