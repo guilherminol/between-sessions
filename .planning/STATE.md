@@ -5,11 +5,11 @@ milestone_name: Personal MVP
 current_phase: 1
 current_phase_name: Foundation & Text Capture
 status: executing
-stopped_at: Executing 01-04-PLAN.md (Wave 2) — 01-01, 01-02, 01-03 complete; 01-04 runs Tasks 1-2 and pauses at Task 3 (D-10 VPS deploy approval); then 01-05 (pause at D-12)
-last_updated: "2026-12-23T13:27:35.531Z"
+stopped_at: "01-04 halted at Task 3 (blocking-human D-10: VPS deploy approval — hostname/RP_ID, directory, executor). Tasks 1-2 committed (facd1ca). Next: 01-05 Task 1 local integration (pause at Task 2, D-12 real-phone check)"
+last_updated: "2026-12-23T13:31:31.867Z"
 last_activity: 2026-12-23
 last_activity_desc: "Phase 1 executing: plan 01-01 complete (walking skeleton)"
-state_head: 54eb7d5477cccd88b16f911c5da7cdd30a991477
+state_head: f9b2c3bef2a71741cea050e777bd6fa68eace5c9
 progress:
   total_phases: 5
   completed_phases: 0
@@ -77,5 +77,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-23 05:20 UTC
-Stopped at: Executing 01-04-PLAN.md (Wave 2) — 01-01, 01-02, 01-03 complete; 01-04 runs Tasks 1-2 and pauses at Task 3 (D-10 VPS deploy approval); then 01-05 (pause at D-12)
+Stopped at: 01-04 halted at Task 3 (blocking-human D-10: VPS deploy approval — hostname/RP_ID, directory, executor). Tasks 1-2 committed (facd1ca). Next: 01-05 Task 1 local integration (pause at Task 2, D-12 real-phone check)
 Resume file: .planning/phases/01-foundation-text-capture/01-01-PLAN.md (start at Task 1, the package-list checkpoint)
