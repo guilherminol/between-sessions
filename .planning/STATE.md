@@ -5,10 +5,10 @@ milestone_name: Personal MVP
 current_phase: 2
 current_phase_name: Voice Capture & Transcription
 status: executing
-stopped_at: "Phase 2 executed locally on gsd/phase-02-voice-capture: plans 02-01 to 02-04 complete, 02-05 automated part complete (npm test green: Vitest 175, Playwright 22 e2e incl. fake-microphone voice flows, axe 8, wrong-key 503; backend 168 passed) and halted at the owner gates D-12 (real iPhone + Android: recording, lock recovery, wave, discard/keep) and D-07 (Groq ZDR + key in the VPS .env, pricing reconfirmed). Phase 1 still paused at its own gates (1-D-10 VPS deploy, 1-D-12 real phone). Docker build/image delta/real ffmpeg conversion at the deploy gate. No push."
-last_updated: "2026-12-23T18:00:00.000Z"
+stopped_at: "Phase 2 executed locally on gsd/phase-02-voice-capture: plans 02-01 to 02-04 complete, 02-05 automated part complete (npm test green: Vitest 175, Playwright 22 e2e incl. fake-microphone voice flows, axe 8, wrong-key 503; backend 168 passed) and halted at the owner gates D-12 (real iPhone + Android: recording, lock recovery, wave, discard/keep) and D-07 (owner activated Groq ZDR and validated GROQ_API_KEY with an HTTP 200 from whisper-large-v3-turbo on 2026-12-23; pricing reconfirmation moves to the deploy step). Phase 1 still paused at its own gates (1-D-10 VPS deploy, 1-D-12 real phone). Docker build/image delta/real ffmpeg conversion at the deploy gate. No push."
+last_updated: "2026-12-23T19:15:00.000Z"
 last_activity: 2026-12-23
-last_activity_desc: Phase 2 waves 1-3 executed locally (voice e2e on the fake microphone + fake provider); awaiting owner gates 2-D-12 and 2-D-07
+last_activity_desc: Phase 2 waves 1-3 executed locally (voice e2e on the fake microphone + fake provider); owner-approved visual polish (dark theme Cacau + Aparência + Ajustes breathing); awaiting owner gates 2-D-12 and 2-D-07
 state_head: 8fb31a203eec4729d4a339ee27dbaab851c034f6
 progress:
   total_phases: 5
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 ## Current Position
 
 Phase: 2 (Voice Capture & Transcription) — EXECUTING
-Plan: 4 of 5 complete (02-01 ✓, 02-02 ✓, 02-03 ✓, 02-04 ✓; 02-05 automated part ✓, halted at the human checkpoints D-12 and D-07)
+Plan: 4 of 5 complete (02-01 ✓, 02-02 ✓, 02-03 ✓, 02-04 ✓; 02-05 automated part ✓, halted at the human checkpoint D-12; D-07 closed by the owner on 2026-12-23)
 Status: Halted at owner gates
 Last activity: 2026-12-23 — Phase 2 waves 1-3 executed locally; Phase 1 at its gates (01-04 at D-10, 01-05 at D-12)
 
@@ -58,6 +58,7 @@ Full log in `.planning/PROJECT.md` Key Decisions (16 locked, 4 pending). Recent 
 - [Init]: Name `between-sessions` ("Between Sessions" / "Entre Sessões"), AGPL-3.0, React + Vite PWA + FastAPI, pluggable `STTProvider` (Groq `whisper-large-v3-turbo` default), English docs + PT-BR UI, approved design direction from sketches 001–005.
 - [Phase 1 planning]: SQLCipher-encrypted SQLite with FTS5 via `sqlcipher3` 0.7.0 + SQLAlchemy `pysqlcipher` dialect + Alembic; passkey (py_webauthn 3.1 + @simplewebauthn/browser 14.2) + Argon2id password with server-side secure sessions; key only in Compose `.env`; offline draft/outbox with idempotent sync; Sketch 001 Variant D shell; TypeScript pinned to 6.0.3 (typescript-eslint peer `<6.1.0`).
 - [Phase 2 execution (2026-12-23, branch `gsd/phase-02-voice-capture`)]: owner-approved D-11 package list installed (groq 1.7.0, openai 3.58.0 on httpx2, python-multipart, cryptography direct, httpx runtime; faster-whisper locked as the optional extra `local-stt`, absent from the default venv). Backend: `STTProvider` adapters with lazy clients, `POST /api/transcriptions` (MIME parameters normalized: browsers send `audio/webm;codecs=opus`), ffmpeg FLAC fallback through pipes, AES-256-GCM audio store (409 on an attach race), `DELETE /api/notes/{id}` cascade. Frontend: IndexedDB v2 recorder engine (cloned-stream analyser), VoiceSheet/ReviewPanel/TagEditor/RecoveryBanner per Sketch 002 A, keep-audio attach effect, recovery queue that keeps its transcript for the sheet, live recording never listed as interrupted, free tags shown as chips. Tests: backend 168 passed (1 skipped without ffmpeg); `npm test` green (Vitest 175, Playwright 22 e2e with Chromium's fake microphone — the three fake-device flags are passed explicitly — axe 8, wrong-key 503).
+- [Visual polish (2026-12-23, owner-approved after the real-phone validation of Phase 1, branch `gsd/phase-02-voice-capture`)]: Sketch 006 `tema-escuro-e-ajustes` — owner picked **Variante C · Cacau** as the dark theme and the default Ajustes proposal. Implemented: `tokens.css` dark block + `color-scheme` (`only light` opt-out of Chrome's Auto Dark Theme when Claro is forced), two `theme-color` metas, `src/lib/appearance.ts` (Automático / Claro / Escuro stored in `localStorage`, resolved to `data-appearance`, `useSyncExternalStore` hook), `public/theme-init.js` pre-paint resolver (classic external script, CSP-safe), new tokens `on-primary`/`border-strong`/`danger-soft`/`card-border`/`scrim`/`space-5`, 3:1 borders on inputs/chips/switch, ✓ on selected chips; Ajustes card **Aparência** (segmented radiogroup), 24 px rhythm, Privacidade as a card, passkey rows with date; `safePill` singular. E2E: `appearance.spec.ts` + axe in both themes (light and Cacau) on Ajustes, Caderno, Sessões, Login and the voice sheets.
 - [Phase 2 planning (2026-12-23, branch `gsd/phase-02-voice-capture`)]: raw transcript stored verbatim with a light whitespace-only cleanup as the editable clean version (no LLM); audio discarded by default, opt-in "Guardar áudio" as AES-256-GCM files under `/data/audio/` with an HKDF-derived key from `DB_KEY`; 10 min / 20 MB limits; runtime MIME detection + 3 s `IndexedDB` chunks + recovery queue; `ffmpeg` (Debian) as a piped FLAC fallback in the default image; `STTProvider` adapters `groq` 1.7.0 (`whisper-large-v3-turbo`, default) and `openai` 3.58.0 (`whisper-1`) in the default image, `faster-whisper` 1.2.1 behind the optional extra `local-stt` and Compose profile; `fake` provider for tests refused in production; `tags` + `note_tags` tables reusable by Phase 3; AnalyserNode on `stream.clone()` only. Research verified: Groq ZDR is a self-serve Data Controls toggle (audio transcriptions ZDR-eligible; otherwise 30-day reliability/abuse logs), OpenAI `/v1/audio/transcriptions` retains no abuse logs/application state; prices $0.04/h (Groq turbo), $0.006/min (OpenAI whisper-1).
 - [Still pending]: LLM provider abstraction (Phase 4), search approach (FTS5 now available; embeddings TBD in Phase 3/4), AI-assisted share summary and consent wording (Phase 5).
 
@@ -67,10 +68,10 @@ None yet.
 
 ### Blockers/Concerns
 
-- [Spike open items]: Confirm the STT provider's Zero Data Retention policy for the actual plan and reconfirm API pricing before production (`.planning/spikes/001-vps-stt-audio-pwa-lgpd/README.md` § 5).
+- [Spike open items]: Reconfirm API pricing at deploy. Zero Data Retention: the owner activated it in Groq's Data Controls on 2026-12-23 (D-07) and validated `GROQ_API_KEY` with an HTTP 200 from `whisper-large-v3-turbo` (`.planning/spikes/001-vps-stt-audio-pwa-lgpd/README.md` § 5).
 - [Repository]: Remote `guilherminol/between-sessions` does not exist on GitHub yet; nothing pushed. No `git push` without owner approval.
 - [Phase 1 gates]: blocking-human checkpoint on the pinned package list before any install (plan 01-01, D-11 — passed); VPS deploy approval (plan 01-04, D-10 — open); owner verification on a real phone (plan 01-05, D-12 — open).
-- [Phase 2 gates (open)]: real iPhone + Android recording/lock/recovery check (plan 02-05 Task 2, D-12 — checklist in `02-05-SUMMARY.md`); Groq ZDR enabled + key in the VPS `.env` + pricing reconfirmed before production (plan 02-05 Task 3, D-07). Deferred to the deploy gate (no Docker/ffmpeg on this host): `docker compose build` of both images, image-size delta of the ffmpeg layer, `ffmpeg`/`ffprobe` inside the image, the real iOS `audio/mp4` conversion, a real Groq/OpenAI call.
+- [Phase 2 gates]: real iPhone + Android recording/lock/recovery check still open (plan 02-05 Task 2, D-12 — checklist in `02-05-SUMMARY.md`). D-07 closed on 2026-12-23 by the owner: Groq ZDR enabled and `GROQ_API_KEY` validated (HTTP 200, `whisper-large-v3-turbo`); only the pricing reconfirmation stays with the deploy step (plan 02-05 Task 3). Deferred to the deploy gate (no Docker/ffmpeg on this host): `docker compose build` of both images, image-size delta of the ffmpeg layer, `ffmpeg`/`ffprobe` inside the image, the real iOS `audio/mp4` conversion, a real Groq/OpenAI call.
 
 ## Deferred Items
 
@@ -81,5 +82,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-23 18:00 UTC
-Stopped at: Phase 2 executed locally on `gsd/phase-02-voice-capture` (plans 02-01…02-04 complete, 02-05 automated part complete, all suites green); halted at the owner checkpoints D-12 (real iPhone + Android) and D-07 (ZDR + keys). Phase 1 still at its gates (01-04 D-10, 01-05 D-12). No push.
-Resume file: .planning/phases/02-voice-capture-transcription/02-05-PLAN.md (Task 2: the D-12 real-device checklist, then Task 3: D-07)
+Stopped at: Phase 2 executed locally on `gsd/phase-02-voice-capture` (plans 02-01…02-04 complete, 02-05 automated part complete, all suites green); halted at the owner checkpoint D-12 (real iPhone + Android) — D-07 (ZDR + key) closed by the owner on 2026-12-23. Owner-approved visual polish (Sketch 006: Cacau dark theme, Aparência, Ajustes breathing) implemented on the same branch. Phase 1 still at its gates (01-04 D-10, 01-05 D-12). No push.
+Resume file: .planning/phases/02-voice-capture-transcription/02-05-PLAN.md (Task 2: the D-12 real-device checklist; Task 3 / D-07 done except the pricing reconfirmation at deploy)
