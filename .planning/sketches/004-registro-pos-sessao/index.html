@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 004 — Registro Pós-Sessão (Triagem 3 Estados)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--foreground, #26221E);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    width: 100%;
+  }
+  .shell { width: 100%; max-width: 720px; margin: 0 auto; padding: 4px 0 12px; }
+
+  .vbar {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+    padding: 6px; border-radius: 12px;
+    background: var(--card, #EFEAE1); border: 1px solid var(--border, #DDD5C7);
+  }
+  .vtab {
+    flex: 1 1 180px; border: 1px solid transparent; background: transparent;
+    color: var(--muted-foreground, #6E655B); padding: 7px 10px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
+  }
+  .vtab span { display: block; font-size: 10.5px; font-weight: 400; opacity: 0.85; margin-top: 1px; }
+  .vtab.active { background: #FFFDF9; color: #26221E; border-color: #D8CFC2; }
+
+  .mstrip {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 12px; padding: 8px 12px; border-radius: 10px;
+    background: var(--card, #F4EFE6); border: 1px solid var(--border, #E2D9CC);
+    font-size: 12px; color: var(--foreground, #4A433B);
+  }
+  .pick {
+    border: none; background: #8E5238; color: #FFFDF9; font-size: 11.5px;
+    font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .pick:hover { background: #75422C; }
+  .toast {
+    display: none; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px;
+    background: #F5EAE4; border: 1px solid #DFC5B8; color: #5C3220; font-size: 12px;
+  }
+
+  .stage { display: flex; justify-content: center; }
+  .phone {
+    width: 100%; max-width: 400px; min-height: 620px;
+    background: #F7F4EE; color: #26221E;
+    border: 1px solid #D8CFC2; border-radius: 26px;
+    overflow: hidden; position: relative;
+    display: flex; flex-direction: column;
+  }
+  .hidden { display: none !important; }
+
+  .p-status { display: flex; justify-content: space-between; font-size: 11px; padding: 10px 18px 2px; color: #8A8074; }
+  .p-nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 16px 10px; border-bottom: 1px solid #EAE2D6;
+  }
+  .p-title { font-family: Georgia, "Iowan Old Style", serif; font-size: 16.5px; color: #26221E; }
+  .p-badge { font-size: 10.5px; background: #F5EAE4; color: #7A432C; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+  .p-body { padding: 13px 16px 16px; flex: 1; display: flex; flex-direction: column; }
+
+  .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; }
+  .label-sm {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: #867B6F; margin-bottom: 7px;
+  }
+  .card {
+    background: #FFFDF9; border: 1px solid #E5DDD0; border-radius: 16px;
+    padding: 12px 13px; margin-bottom: 9px;
+  }
+  .card-soft {
+    background: #F3EEE5; border: 1px solid #E3DACD; border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 9px;
+  }
+
+  .btn-br {
+    border: none; background: #8E5238; color: #FFFDF9;
+    padding: 9px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-br:hover { background: #75422C; }
+  .btn-out {
+    border: 1px solid #DCD3C5; background: #F7F4EE; color: #4A433B;
+    padding: 7px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .btn-ghost {
+    border: none; background: transparent; color: #7A432C;
+    font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 2px 4px;
+  }
+
+  /* Tri-state agenda card */
+  .tri-card {
+    background: #FFFDF9; border: 1px solid #E5DDD0; border-radius: 14px;
+    padding: 10px 11px; margin-bottom: 8px; transition: border-color 0.15s, background 0.15s;
+  }
+  .tri-card[data-st="cited"] { background: #F6FAF7; border-color: #C5D9CC; }
+  .tri-card[data-st="roll"] { background: #FFFDF9; border-color: #DFC5B7; }
+  .tri-card[data-st="drop"] { background: #F4F0E8; border-color: #DDD5C8; }
+  .tri-card[data-st="drop"] .tri-title { color: #6E655B; }
+
+  .tri-title { font-size: 12.8px; font-weight: 600; color: #26221E; margin-bottom: 7px; }
+  .tri-hint { font-size: 10.5px; color: #7B7166; margin-top: -4px; margin-bottom: 7px; }
+  .tri-seg {
+    display: flex; gap: 4px; background: #EFE9DF; padding: 3px; border-radius: 9px;
+  }
+  .tri-btn {
+    flex: 1; border: none; background: transparent; color: #6B6157;
+    font-size: 10.5px; font-weight: 600; padding: 5px 4px; border-radius: 7px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .tri-btn.on-cited { background: #3F6A58; color: #FFFDF9; }
+  .tri-btn.on-roll { background: #8E5238; color: #FFFDF9; }
+  .tri-btn.on-drop { background: #6E655B; color: #FFFDF9; }
+
+  .summary-strip {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 9px;
+    font-size: 10.5px; font-weight: 600;
+  }
+  .s-pill { padding: 2px 8px; border-radius: 999px; }
+  .s-c { background: #EAF1EC; color: #355B48; }
+  .s-r { background: #F5EAE4; color: #7A432C; }
+  .s-d { background: #EAE4DA; color: #5E554C; }
+
+  /* Progress stepper for Variant A */
+  .steps { display: flex; gap: 6px; padding: 10px 16px 0; }
+  .step-bar { flex: 1; height: 4px; border-radius: 99px; background: #E5DDD0; }
+  .step-bar.on { background: #8E5238; }
+
+  .mood {
+    border: 1px solid #DDD3C5; background: #FFFDF9; color: #554C43;
+    padding: 5px 10px; border-radius: 999px; font-size: 11.5px; cursor: pointer;
+  }
+  .mood.on { background: #F5EAE4; border-color: #8E5238; color: #7A432C; font-weight: 600; }
+
+  .t-area {
+    width: 100%; border: 1px solid #DDD3C5; background: #FFFDF9;
+    border-radius: 12px; padding: 9px 11px; font-size: 12.5px;
+    font-family: inherit; color: #26221E; resize: none; line-height: 1.5;
+  }
+  .comm-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #FFFDF9; border: 1px solid #E5DDD0; border-radius: 12px;
+    padding: 8px 11px; margin-bottom: 7px; font-size: 12.5px;
+  }
+  .ok-banner {
+    background: #EAF1EC; border: 1px solid #C3D8CA; color: #2E5240;
+    border-radius: 14px; padding: 11px 13px; font-size: 12px;
+  }
+
+  .waves { display: flex; align-items: center; justify-content: center; gap: 4px; height: 28px; margin: 10px 0; }
+  .waves i { display: block; width: 4px; border-radius: 99px; background: #8E5238; animation: wave 0.9s ease-in-out infinite; }
+  .waves i:nth-child(2) { animation-delay: 0.1s; }
+  .waves i:nth-child(3) { animation-delay: 0.2s; }
+  .waves i:nth-child(4) { animation-delay: 0.3s; }
+  .waves i:nth-child(5) { animation-delay: 0.15s; }
+  @keyframes wave { 0%,100% { height: 7px; } 50% { height: 26px; } }
+
+  .dock {
+    border-top: 1px solid #E4DBD0; background: #FFFDF9;
+    padding: 9px 14px 12px; display: flex; gap: 8px; align-items: center;
+  }
+  .dim-bg { opacity: 0.34; pointer-events: none; transition: opacity 0.18s; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: #FFFDF9; border-top: 1px solid #DCD2C4;
+    border-radius: 22px 22px 0 0; padding: 11px 16px 16px;
+  }
+  .handle { width: 38px; height: 4px; border-radius: 99px; background: #DDD4C6; margin: 0 auto 10px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="vbar">
+    <button class="vtab active" data-v="a" onclick="showV('a')">A · 3 Passos Curtos<span>Triagem 3 estados + 2 passos</span></button>
+    <button class="vtab" data-v="b" onclick="showV('b')">B · Voz-First + IA<span>IA sugere os 3 estados e você ajusta</span></button>
+    <button class="vtab" data-v="c" onclick="showV('c')">C · Folha Única<span>Triagem 3 estados + caderno + voz</span></button>
+  </div>
+
+  <div class="mstrip">
+    <span id="v-desc"><strong>Variante A:</strong> Cada item da pauta tem 3 destinos em 1 toque (<strong>Citado</strong> · <strong>Rola</strong> · <strong>Não rolar</strong>), seguido de insights e combinados.</span>
+    <button class="pick" id="pick-btn" onclick="pickV()">Escolher Variante A ★</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <div class="stage">
+    <!-- ==================== VARIANT A: 3 GUIDED STEPS + TRI-STATE ==================== -->
+    <div id="va" class="phone">
+      <div class="p-status"><span>19:05</span><span>Pós-sessão · #14</span></div>
+      <div class="p-nav">
+        <div class="p-title">Fechar sessão de hoje</div>
+        <span class="p-badge" id="a-step-lbl">Passo 1 de 3</span>
+      </div>
+      <div class="steps">
+        <div class="step-bar on" id="a-sb1"></div>
+        <div class="step-bar" id="a-sb2"></div>
+        <div class="step-bar" id="a-sb3"></div>
+      </div>
+
+      <div class="p-body">
+        <!-- Step 1: Tri-state agenda triage -->
+        <div id="a-s1" style="flex:1;display:flex;flex-direction:column;">
+          <div class="serif" style="font-size:17px;margin-bottom:3px;">Destino dos itens da pauta</div>
+          <div style="font-size:11.5px;color:#746A60;margin-bottom:9px;">Escolha <strong>Não rolar</strong> se algo foi abordado indiretamente ou não precisa mais voltar.</div>
+
+          <div class="summary-strip" id="a-counts">
+            <span class="s-pill s-c">1 citado</span>
+            <span class="s-pill s-r">1 rola</span>
+            <span class="s-pill s-d">1 não rolar</span>
+          </div>
+
+          <div class="tri-card" data-grp="a" data-st="cited">
+            <div class="tri-title">Culpa no domingo por tirar tempo próprio</div>
+            <div class="tri-seg">
+              <button class="tri-btn on-cited" onclick="setTri(this,'cited')">✓ Citado</button>
+              <button class="tri-btn" onclick="setTri(this,'roll')">→ Rola</button>
+              <button class="tri-btn" onclick="setTri(this,'drop')">· Não rolar</button>
+            </div>
+          </div>
+
+          <div class="tri-card" data-grp="a" data-st="drop">
+            <div class="tri-title">Duvidar sempre de mim + cena da série</div>
+            <div class="tri-hint">Ex.: tratado indiretamente na conversa · sai da próxima pauta</div>
+            <div class="tri-seg">
+              <button class="tri-btn" onclick="setTri(this,'cited')">✓ Citado</button>
+              <button class="tri-btn" onclick="setTri(this,'roll')">→ Rola</button>
+              <button class="tri-btn on-drop" onclick="setTri(this,'drop')">· Não rolar</button>
+            </div>
+          </div>
+
+          <div class="tri-card" data-grp="a" data-st="roll">
+            <div class="tri-title">Falta de alegria ao concluir algo</div>
+            <div class="tri-seg">
+              <button class="tri-btn" onclick="setTri(this,'cited')">✓ Citado</button>
+              <button class="tri-btn on-roll" onclick="setTri(this,'roll')">→ Rola</button>
+              <button class="tri-btn" onclick="setTri(this,'drop')">· Não rolar</button>
+            </div>
+          </div>
+
+          <div style="margin-top:auto;display:flex;justify-content:space-between;gap:8px;padding-top:8px;">
+            <button class="btn-out" onclick="aGo(2)">Pular</button>
+            <button class="btn-br" style="flex:1;" onclick="aGo(2)">Próximo: O que ficou →</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Key insights + feeling -->
+        <div id="a-s2" class="hidden" style="flex:1;display:flex;flex-direction:column;">
+          <div class="serif" style="font-size:17px;margin-bottom:4px;">O que ficou ressoando?</div>
+          <div style="font-size:12px;color:#746A60;margin-bottom:10px;">1 ou 2 frases bastam — ou dite por voz.</div>
+
+          <textarea id="a-ins" class="t-area" rows="4" placeholder="Ex.: Percebi que tento ter 100% de certeza para evitar culpa depois..."></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0 12px;">
+            <button class="btn-ghost" onclick="aFillVoice()">● Simular ditado (Whisper)</button>
+            <span style="font-size:11px;color:#857B70;">100% privado</span>
+          </div>
+
+          <div class="label-sm">Como você sai hoje? (opcional)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+            <button class="mood" onclick="pickMood(this)">Mais leve</button>
+            <button class="mood on" onclick="pickMood(this)">Pensativo</button>
+            <button class="mood" onclick="pickMood(this)">Mexido</button>
+            <button class="mood" onclick="pickMood(this)">Cansado</button>
+          </div>
+
+          <div style="margin-top:auto;display:flex;gap:8px;padding-top:10px;">
+            <button class="btn-out" onclick="aGo(1)">← Voltar</button>
+            <button class="btn-br" style="flex:1;" onclick="aGo(3)">Próximo: Combinados →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Week commitments -->
+        <div id="a-s3" class="hidden" style="flex:1;display:flex;flex-direction:column;">
+          <div class="serif" style="font-size:17px;margin-bottom:4px;">Combinados para testar na semana</div>
+          <div style="font-size:12px;color:#746A60;margin-bottom:10px;">Opcional · aparece no topo da próxima pauta para você revisar.</div>
+
+          <div id="a-comm-list">
+            <div class="comm-item">
+              <span>Notar quando bater vontade de conferir algo 2x e esperar 5 min</span>
+              <span style="font-size:10.5px;color:#7A432C;font-weight:600;">Semana</span>
+            </div>
+          </div>
+
+          <button class="btn-out" style="width:100%;margin-bottom:12px;" onclick="aAddComm()">+ Adicionar outro combinado</button>
+
+          <div id="a-done" class="hidden ok-banner" style="margin-bottom:10px;"></div>
+
+          <div style="margin-top:auto;display:flex;gap:8px;padding-top:10px;">
+            <button class="btn-out" onclick="aGo(2)">← Voltar</button>
+            <button class="btn-br" style="flex:1;" onclick="aFinish()">Concluir registro ✓</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VARIANT B: VOICE-FIRST -> AI TRI-STATE REVIEW ==================== -->
+    <div id="vb" class="phone hidden">
+      <div class="p-status"><span>19:05</span><span>Pós-sessão · #14</span></div>
+      <div class="p-nav">
+        <div class="p-title">Resumo da sessão</div>
+        <span class="p-badge">Voz + IA</span>
+      </div>
+
+      <div class="p-body">
+        <!-- State 1: Speak freely -->
+        <div id="b-s1" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding-top:14px;">
+          <div>
+            <div class="serif" style="font-size:20px;margin-bottom:6px;">Como foi a sessão hoje?</div>
+            <div style="font-size:12.5px;color:#72685E;max-width:300px;margin:0 auto 18px;">
+              Fale solto por 1 minuto. Eu sugiro o destino de cada item da pauta (citado, rola ou encerrar sem rolar), insights e combinados.
+            </div>
+
+            <div class="card" style="padding:18px 14px;">
+              <div style="font-size:11px;color:#7A432C;font-weight:600;margin-bottom:6px;">● Gravando resumo pós-sessão · 00:42</div>
+              <div class="waves"><i></i><i></i><i></i><i></i><i></i></div>
+              <div style="font-size:11.5px;color:#7A7066;margin-bottom:14px;">Salvo offline no aparelho · áudio descartado após transcrever</div>
+              <button class="btn-br" style="width:100%;" onclick="bOrganize()">Concluir e organizar resumo</button>
+            </div>
+          </div>
+
+          <div class="card-soft" style="font-size:11.5px;color:#62584E;text-align:left;">
+            <strong>Você revisa antes de salvar:</strong> qualquer item da pauta pode ser trocado entre <em>Citado</em>, <em>Rola</em> ou <em>Não rolar</em> em 1 toque.
+          </div>
+        </div>
+
+        <!-- State 2: Structured editable card with tri-state pills -->
+        <div id="b-s2" class="hidden" style="flex:1;display:flex;flex-direction:column;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="label-sm" style="margin:0;">Pauta sugerida · ajuste em 1 toque</span>
+            <button class="btn-ghost" onclick="toggleEl('b-raw')">Ver bruto</button>
+          </div>
+
+          <div id="b-raw" class="hidden card-soft" style="font-size:11px;color:#665C52;">
+            <strong>Original (Whisper):</strong> "hoje falamos da culpa de domingo e acabou entrando indiretamente na parte de duvidar de mim, então nem preciso levar isso semana que vem; só a falta de alegria que não deu tempo..."
+          </div>
+
+          <div class="tri-card" data-grp="b" data-st="cited" style="padding:8px 10px;">
+            <div class="tri-title" style="font-size:12px;margin-bottom:5px;">Culpa no domingo por tempo próprio</div>
+            <div class="tri-seg">
+              <button class="tri-btn on-cited" onclick="setTri(this,'cited')">✓ Citado</button>
+              <button class="tri-btn" onclick="setTri(this,'roll')">→ Rola</button>
+              <button class="tri-btn" onclick="setTri(this,'drop')">· Não rolar</button>
+            </div>
+          </div>
+
+          <div class="tri-card" data-grp="b" data-st="drop" style="padding:8px 10px;">
+            <div class="tri-title" style="font-size:12px;margin-bottom:5px;">Duvidar sempre de mim <span style="font-weight:400;color:#7B7166;">(abordado indiret.)</span></div>
+            <div class="tri-seg">
+              <button class="tri-btn" onclick="setTri(this,'cited')">✓ Citado</button>
+              <button class="tri-btn" onclick="setTri(this,'roll')">→ Rola</button>
+              <button class="tri-btn on-drop" onclick="setTri(this,'drop')">· Não rolar</button>
+            </div>
+          </div>
+
+          <div class="tri-card" data-grp="b" data-st="roll" style="padding:8px 10px;">
+            <div class="tri-title" style="font-size:12px;margin-bottom:5px;">Falta de alegria ao concluir algo</div>
+            <div class="tri-seg">
+              <button class="tri-btn" onclick="setTri(this,'cited')">✓ Citado</button>
+              <button class="tri-btn on-roll" onclick="setTri(this,'roll')">→ Rola</button>
+              <button class="tri-btn" onclick="setTri(this,'drop')">· Não rolar</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:10px 12px;margin-top:2px;">
+            <div style="font-size:10px;font-weight:700;color:#7A432C;margin-bottom:3px;">INSIGHT &amp; COMBINADO EXTRAÍDOS</div>
+            <div class="serif" style="font-size:12.5px;margin-bottom:4px;">Busca por certeza como escudo contra culpa futura.</div>
+            <div style="font-size:11.5px;color:#554C43;">• Combinado: pausar 5 min quando bater impulso de checar 2x.</div>
+          </div>
+
+          <div id="b-done" class="hidden ok-banner" style="margin-bottom:8px;"></div>
+
+          <div style="margin-top:auto;display:flex;gap:8px;padding-top:4px;">
+            <button class="btn-out" onclick="bReset()">Regravar</button>
+            <button class="btn-br" style="flex:1;" onclick="bConfirm()">Aprovar e salvar ✓</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VARIANT C: SINGLE EDITORIAL PAGE + TRI-STATE + VOICE SHEET ==================== -->
+    <div id="vc" class="phone hidden">
+      <div id="c-main" style="display:flex;flex-direction:column;flex:1;">
+        <div class="p-status"><span>19:05</span><span>Sessão #14 · 23 dez</span></div>
+        <div class="p-nav">
+          <div class="p-title">Registro pós-sessão</div>
+          <button class="btn-br" style="padding:5px 12px;font-size:11.5px;" onclick="cSave()">Salvar</button>
+        </div>
+
+        <div class="p-body" style="padding-bottom:8px;">
+          <div id="c-done" class="hidden ok-banner" style="margin-bottom:8px;"></div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <div class="label-sm" style="margin:0;">Pauta desta sessão</div>
+            <span id="c-mini-counts" style="font-size:10.5px;color:#7A432C;font-weight:600;">1 citado · 1 rola · 1 fora</span>
+          </div>
+
+          <div class="tri-card" data-grp="c" data-st="cited" style="padding:8px 10px;margin-bottom:6px;">
+            <div class="tri-title" style="font-size:12px;margin-bottom:5px;">Culpa no domingo por tempo próprio</div>
+            <div class="tri-seg">
+              <button class="tri-btn on-cited" onclick="setTri(this,'cited')">✓ Citado</button>
+              <button class="tri-btn" onclick="setTri(this,'roll')">→ Rola</button>
+              <button class="tri-btn" onclick="setTri(this,'drop')">· Não rolar</button>
+            </div>
+          </div>
+
+          <div class="tri-card" data-grp="c" data-st="drop" style="padding:8px 10px;margin-bottom:6px;">
+            <div class="tri-title" style="font-size:12px;margin-bottom:5px;">Duvidar sempre de mim</div>
+            <div class="tri-seg">
+              <button class="tri-btn" onclick="setTri(this,'cited')">✓ Citado</button>
+              <button class="tri-btn" onclick="setTri(this,'roll')">→ Rola</button>
+              <button class="tri-btn on-drop" onclick="setTri(this,'drop')">· Não rolar</button>
+            </div>
+          </div>
+
+          <div class="tri-card" data-grp="c" data-st="roll" style="padding:8px 10px;margin-bottom:8px;">
+            <div class="tri-title" style="font-size:12px;margin-bottom:5px;">Falta de alegria ao concluir algo</div>
+            <div class="tri-seg">
+              <button class="tri-btn" onclick="setTri(this,'cited')">✓ Citado</button>
+              <button class="tri-btn on-roll" onclick="setTri(this,'roll')">→ Rola</button>
+              <button class="tri-btn" onclick="setTri(this,'drop')">· Não rolar</button>
+            </div>
+          </div>
+
+          <div class="label-sm" style="margin-top:2px;">O que foi conversado / insights</div>
+          <textarea id="c-notes" class="t-area" rows="3" placeholder="Escreva livremente ou dite no microfone abaixo..."></textarea>
+
+          <div class="label-sm" style="margin-top:8px;">Combinados para a semana</div>
+          <div id="c-comms">
+            <div class="comm-item" style="padding:7px 10px;">
+              <span>• Observar o impulso de checar 2x sem agir no piloto</span>
+            </div>
+          </div>
+          <button class="btn-ghost" onclick="cAddComm()">+ Adicionar combinado</button>
+        </div>
+
+        <div class="dock">
+          <button class="btn-out" style="flex:1;" onclick="cOpenVoice()">● Ditar insight (Whisper)</button>
+          <button class="btn-br" onclick="cSave()">Fechar sessão ✓</button>
+        </div>
+      </div>
+
+      <!-- Bottom sheet voice capture (consistent with 002 A) -->
+      <div id="c-sheet" class="sheet hidden">
+        <div class="handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="label-sm" style="margin:0;">Ditar para o registro · Whisper</span>
+          <button class="btn-out" style="padding:3px 9px;font-size:11px;" onclick="cCloseVoice()">Cancelar</button>
+        </div>
+        <div class="waves"><i></i><i></i><i></i><i></i><i></i></div>
+        <div style="text-align:center;font-size:12px;color:#6E655B;margin-bottom:12px;">Fale o que ficou da conversa · insere direto na folha</div>
+        <button class="btn-br" style="width:100%;" onclick="cInsertVoice()">Transcrever e inserir na folha</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let cur = 'a';
+  const info = {
+    a: {
+      label: 'Variante A (3 Passos Curtos + Triagem 3 Estados)',
+      desc: '<strong>Variante A:</strong> Cada item da pauta tem 3 destinos em 1 toque (<strong>Citado</strong> · <strong>Rola</strong> · <strong>Não rolar</strong>), seguido de insights e combinados.'
+    },
+    b: {
+      label: 'Variante B (Voz-First + IA sugerindo os 3 Estados)',
+      desc: '<strong>Variante B:</strong> Você fala 1 min como foi a sessão; a IA já separa o que foi citado, o que foi tratado indiretamente (Não rolar) e o que rola, tudo ajustável em 1 toque.'
+    },
+    c: {
+      label: 'Variante C (Folha Única + Triagem 3 Estados + Voz no Rodapé)',
+      desc: '<strong>Variante C:</strong> Tudo numa folha editorial única: seletor de 3 estados por item no topo, bloco de insights livres, combinados e voz em bottom sheet.'
+    }
+  };
+
+  function showV(v) {
+    cur = v;
+    ['a','b','c'].forEach(k => document.getElementById('v'+k).classList.toggle('hidden', k !== v));
+    document.querySelectorAll('.vtab').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+    document.getElementById('v-desc').innerHTML = info[v].desc;
+    document.getElementById('pick-btn').textContent = 'Escolher Variante ' + v.toUpperCase() + ' ★';
+    document.getElementById('toast').style.display = 'none';
+    if (v === 'c') cCloseVoice();
+  }
+
+  function toggleEl(id) { document.getElementById(id).classList.toggle('hidden'); }
+
+  function countGrp(grp) {
+    const cards = document.querySelectorAll('.tri-card[data-grp="' + grp + '"]');
+    let c = 0, r = 0, d = 0;
+    cards.forEach(el => {
+      const s = el.dataset.st;
+      if (s === 'cited') c++; else if (s === 'roll') r++; else d++;
+    });
+    return { c, r, d };
+  }
+
+  function setTri(btn, st) {
+    const card = btn.closest('.tri-card');
+    card.dataset.st = st;
+    card.querySelectorAll('.tri-btn').forEach(b => b.className = 'tri-btn');
+    btn.classList.add('on-' + st);
+    const grp = card.dataset.grp;
+    const n = countGrp(grp);
+    if (grp === 'a') {
+      document.getElementById('a-counts').innerHTML =
+        '<span class="s-pill s-c">' + n.c + ' citado</span>' +
+        '<span class="s-pill s-r">' + n.r + ' rola</span>' +
+        '<span class="s-pill s-d">' + n.d + ' não rolar</span>';
+    } else if (grp === 'c') {
+      document.getElementById('c-mini-counts').textContent = n.c + ' citado · ' + n.r + ' rola · ' + n.d + ' fora';
+    }
+  }
+
+  function summaryText(grp) {
+    const n = countGrp(grp);
+    return '<strong>Sessão #14 salva:</strong> ' + n.c + ' citado(s), ' + n.r + ' rola(m) para a próxima pauta e ' + n.d + ' encerrado(s) sem rolar (guardado no histórico).';
+  }
+
+  function pickMood(btn) {
+    btn.parentElement.querySelectorAll('.mood').forEach(m => m.classList.remove('on'));
+    btn.classList.add('on');
+  }
+
+  function aGo(n) {
+    [1,2,3].forEach(i => {
+      document.getElementById('a-s'+i).classList.toggle('hidden', i !== n);
+      document.getElementById('a-sb'+i).classList.toggle('on', i <= n);
+    });
+    document.getElementById('a-step-lbl').textContent = 'Passo ' + n + ' de 3';
+  }
+  function aFillVoice() {
+    document.getElementById('a-ins').value = 'Conversamos sobre a culpa no domingo e acabou tocando indiretamente na dúvida constante, então encerrei esse item sem precisar rolar.';
+  }
+  function aAddComm() {
+    document.getElementById('a-comm-list').insertAdjacentHTML('beforeend',
+      '<div class="comm-item"><span>Tirar 1 tarde livre no fim de semana e observar se a culpa aparece</span><span style="font-size:10.5px;color:#7A432C;font-weight:600;">Novo</span></div>'
+    );
+  }
+  function aFinish() {
+    const el = document.getElementById('a-done');
+    el.innerHTML = summaryText('a');
+    el.classList.remove('hidden');
+  }
+
+  function bOrganize() {
+    document.getElementById('b-s1').classList.add('hidden');
+    document.getElementById('b-s2').classList.remove('hidden');
+  }
+  function bReset() {
+    document.getElementById('b-s2').classList.add('hidden');
+    document.getElementById('b-s1').classList.remove('hidden');
+    document.getElementById('b-done').classList.add('hidden');
+  }
+  function bConfirm() {
+    const el = document.getElementById('b-done');
+    el.innerHTML = summaryText('b');
+    el.classList.remove('hidden');
+  }
+
+  function cOpenVoice() {
+    document.getElementById('c-main').classList.add('dim-bg');
+    document.getElementById('c-sheet').classList.remove('hidden');
+  }
+  function cCloseVoice() {
+    document.getElementById('c-main').classList.remove('dim-bg');
+    document.getElementById('c-sheet').classList.add('hidden');
+  }
+  function cInsertVoice() {
+    document.getElementById('c-notes').value = 'Falamos sobre a culpa no domingo e isso acabou cobrindo a dúvida constante indiretamente. Só a falta de alegria ficou para semana que vem.';
+    cCloseVoice();
+  }
+  function cAddComm() {
+    document.getElementById('c-comms').insertAdjacentHTML('beforeend',
+      '<div class="comm-item" style="padding:7px 10px;"><span>• Reservar um tempo próprio no fim de semana sem compensar por culpa</span></div>'
+    );
+  }
+  function cSave() {
+    const el = document.getElementById('c-done');
+    el.innerHTML = summaryText('c');
+    el.classList.remove('hidden');
+  }
+
+  function pickV() {
+    const msg = 'No Sketch 004 (Registro Pós-Sessão), quero seguir com a ' + info[cur].label + '.';
+    const t = document.getElementById('toast');
+    if (window.openbotPage && typeof window.openbotPage.sendMessage === 'function') {
+      window.openbotPage.sendMessage(msg);
+      t.textContent = 'Escolha colocada na caixa de mensagem (basta enviar!).';
+    } else {
+      t.textContent = 'Selecionada: ' + info[cur].label + '. Me diga no chat qual preferiu (ou se quer misturar)!';
+    }
+    t.style.display = 'block';
+  }
+</script>
+</body>
+</html>

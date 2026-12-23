@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 003 — Síntese A+C (Detalhe da Nota, Conexões e Reflexão)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--foreground, #26221E);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    width: 100%;
+  }
+  .shell { width: 100%; max-width: 720px; margin: 0 auto; padding: 4px 0 12px; }
+
+  .vbar {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+    padding: 6px; border-radius: 12px;
+    background: var(--card, #EFEAE1); border: 1px solid var(--border, #DDD5C7);
+  }
+  .vtab {
+    flex: 1 1 140px; border: 1px solid transparent; background: transparent;
+    color: var(--muted-foreground, #6E655B); padding: 7px 10px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
+  }
+  .vtab span { display: block; font-size: 10.5px; font-weight: 400; opacity: 0.85; margin-top: 1px; }
+  .vtab.active { background: #FFFDF9; color: #26221E; border-color: #D8CFC2; }
+  .vtab.star.active { border-color: #8E5238; color: #7A432C; }
+
+  .mstrip {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 12px; padding: 8px 12px; border-radius: 10px;
+    background: var(--card, #F4EFE6); border: 1px solid var(--border, #E2D9CC);
+    font-size: 12px; color: var(--foreground, #4A433B);
+  }
+  .pick {
+    border: none; background: #8E5238; color: #FFFDF9; font-size: 11.5px;
+    font-weight: 600; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .pick:hover { background: #75422C; }
+  .toast {
+    display: none; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px;
+    background: #F5EAE4; border: 1px solid #DFC5B8; color: #5C3220; font-size: 12px;
+  }
+
+  .stage { display: flex; justify-content: center; }
+  .phone {
+    width: 100%; max-width: 400px; min-height: 610px;
+    background: #F7F4EE; color: #26221E;
+    border: 1px solid #D8CFC2; border-radius: 26px;
+    overflow: hidden; position: relative;
+    display: flex; flex-direction: column;
+  }
+  .hidden { display: none !important; }
+
+  .p-status { display: flex; justify-content: space-between; font-size: 11px; padding: 10px 18px 2px; color: #8A8074; }
+  .p-nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 16px 10px; border-bottom: 1px solid #EAE2D6;
+  }
+  .back-btn {
+    border: none; background: transparent; color: #5E544A; font-size: 12.5px;
+    font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .p-body { padding: 14px 16px 14px; flex: 1; }
+
+  .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; }
+  .label-sm {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: #867B6F; margin-bottom: 7px;
+  }
+
+  .card {
+    background: #FFFDF9; border: 1px solid #E5DDD0; border-radius: 16px;
+    padding: 13px 14px; margin-bottom: 11px;
+  }
+  .card-soft {
+    background: #F3EEE5; border: 1px solid #E3DACD; border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 10px;
+  }
+  .status-pill {
+    border: 1px solid #D7C1B5; background: #F5EAE4; color: #7A432C;
+    font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .status-pill.cited { background: #EAF1EC; border-color: #C3D8CA; color: #355B48; }
+  .status-pill.archived { background: #ECE7DE; border-color: #D7CFC2; color: #6B6258; }
+
+  .btn-br {
+    border: none; background: #8E5238; color: #FFFDF9;
+    padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-br:hover { background: #75422C; }
+  .btn-out {
+    border: 1px solid #DCD3C5; background: #F7F4EE; color: #4A433B;
+    padding: 6px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .btn-ghost {
+    border: none; background: transparent; color: #7A432C;
+    font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 2px 4px;
+  }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #F2ECE2; color: #5E5347; padding: 3px 9px;
+    border-radius: 999px; font-size: 11px; border: 1px solid transparent; cursor: pointer;
+  }
+  .chip-b { background: #F5EAE4; color: #7A432C; border-color: #E3CCC0; }
+  .chip-g { background: #EAF1EC; color: #3F6352; }
+
+  .raw-box {
+    margin-top: 9px; padding: 9px 11px; border-radius: 10px;
+    background: #F4EFE6; border: 1px dashed #D7CCBC;
+    font-size: 11.5px; color: #5F564D; line-height: 1.5;
+  }
+
+  .conn-item {
+    border: 1px solid #E7DFD3; background: #FFFDF9; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+  }
+  .conn-item:hover { border-color: #CEB8AB; }
+  .conn-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .conn-title { font-family: Georgia, "Iowan Old Style", serif; font-size: 13.5px; color: #26221E; }
+  .conn-date { font-size: 10.5px; color: #8A8074; white-space: nowrap; }
+  .conn-preview { margin-top: 6px; padding-top: 6px; border-top: 1px solid #EFE8DD; font-size: 12px; color: #574F46; }
+
+  .sugg-box {
+    border: 1px dashed #CCAFA0; background: #FAF3EE; border-radius: 12px;
+    padding: 10px 12px; margin-top: 6px;
+  }
+  .ai-q {
+    background: #FFFDF9; border: 1px solid #E6DDD0; border-radius: 12px;
+    padding: 10px 12px; margin-top: 8px;
+  }
+  .ai-input {
+    width: 100%; border: 1px solid #DCD3C5; background: #FFFDF9;
+    border-radius: 10px; padding: 8px 10px; font-size: 12px;
+    font-family: inherit; color: #26221E; margin-top: 8px; resize: none;
+  }
+
+  /* Bottom dock + sheet (shared by Synthesis A+C and Variant C) */
+  .dock {
+    border-top: 1px solid #E4DBD0; background: #FFFDF9;
+    padding: 9px 14px 12px; display: flex; gap: 6px; justify-content: space-between;
+  }
+  .dock-pill {
+    flex: 1; border: 1px solid #E1D8CA; background: #F7F4EE; color: #4A433B;
+    border-radius: 12px; padding: 8px 6px; font-size: 11px; font-weight: 600;
+    cursor: pointer; text-align: center;
+  }
+  .dock-pill.hot { background: #F5EAE4; border-color: #D7BCAD; color: #7A432C; }
+  .dock-pill.primary { background: #8E5238; border-color: #8E5238; color: #FFFDF9; }
+  .dim-bg { opacity: 0.34; pointer-events: none; transition: opacity 0.18s; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: #FFFDF9; border-top: 1px solid #DCD2C4;
+    border-radius: 22px 22px 0 0; padding: 11px 16px 16px;
+    max-height: 78%; overflow-y: auto;
+  }
+  .handle { width: 38px; height: 4px; border-radius: 99px; background: #DDD4C6; margin: 0 auto 10px; }
+
+  .tline { position: relative; padding-left: 15px; border-left: 2px solid #DFCFC5; margin-left: 5px; }
+  .tline-dot {
+    position: absolute; left: -6px; top: 13px;
+    width: 10px; height: 10px; border-radius: 50%; background: #8E5238;
+    border: 2px solid #FFFDF9;
+  }
+  .tline-node { position: relative; margin-bottom: 9px; }
+
+  .refl-attached {
+    border-left: 3px solid #8E5238; background: #FAF5EE;
+    border-radius: 0 12px 12px 0; padding: 9px 12px; margin-bottom: 10px;
+  }
+  .search-in {
+    width: 100%; border: 1px solid #DDD3C5; background: #F7F4EE;
+    border-radius: 10px; padding: 7px 10px; font-size: 12px; color: #26221E;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="vbar">
+    <button class="vtab star active" data-v="ac" onclick="showV('ac')">★ Síntese A+C<span>Folha + conexões inline + gavetas</span></button>
+    <button class="vtab" data-v="a" onclick="showV('a')">Ref · A Original<span>Tudo na rolagem</span></button>
+    <button class="vtab" data-v="c" onclick="showV('c')">Ref · C Original<span>Tudo nas gavetas</span></button>
+  </div>
+
+  <div class="mstrip">
+    <span id="v-desc"><strong>Síntese A+C:</strong> Leitura editorial e conexões já visíveis na folha; texto bruto, nova conexão e pergunta da IA sobem em bottom sheet pelo rodapé (igual ao Sketch 002 A).</span>
+    <button class="pick" id="pick-btn" onclick="pickV()">Aprovar Síntese A+C ★</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <div class="stage">
+    <!-- ==================== SYNTHESIS A+C ==================== -->
+    <div id="vac" class="phone">
+      <div id="ac-main" style="display:flex;flex-direction:column;flex:1;">
+        <div class="p-status"><span>22:48</span><span>Nota · 22 dez</span></div>
+        <div class="p-nav">
+          <button class="back-btn" onclick="ping('Voltaria para o Inbox / Pauta')">← Voltar</button>
+          <button class="status-pill" id="ac-stat" onclick="cycleStatus('ac-stat')">○ Para levar</button>
+        </div>
+
+        <div class="p-body">
+          <!-- Editorial Note Card (from A) -->
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:11px;color:#8A8074;">Voz (Whisper) · 22 dez, 22:42</span>
+              <button class="btn-ghost" onclick="acOpen('raw')">Ver bruto</button>
+            </div>
+            <div class="serif" style="font-size:18px;line-height:1.3;margin-bottom:8px;color:#26221E;">Cena de série disparou busca por certeza</div>
+            <div style="font-size:13.2px;color:#3B352F;line-height:1.6;">
+              Vendo uma cena em que o personagem dá uma ordem super sutil sem dizer com todas as letras, percebi que eu nunca conseguiria agir assim. Penso tanto cada decisão que travo quando não tenho garantia absoluta.
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:11px;">
+              <span class="chip">certeza</span>
+              <span class="chip">autoexigência</span>
+              <span class="chip chip-g">gatilho: dúvida</span>
+            </div>
+          </div>
+
+          <!-- Reflection attached after user answers AI question in sheet -->
+          <div id="ac-refl-block" class="hidden refl-attached">
+            <div style="font-size:10.5px;font-weight:700;color:#7A432C;margin-bottom:3px;">Reflexão complementar · 22 dez</div>
+            <div id="ac-refl-q" style="font-size:11.5px;color:#756A60;font-style:italic;margin-bottom:4px;"></div>
+            <div id="ac-refl-a" style="font-size:12.5px;color:#332D28;"></div>
+          </div>
+
+          <!-- Inline Connections right below the note (from A) -->
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 2px 6px;">
+            <div class="label-sm" style="margin:0;">Conexões (<span id="ac-conn-count">1</span>)</div>
+            <span style="font-size:11px;color:#7A432C;font-weight:600;">Radar: 3x em 10 dias</span>
+          </div>
+
+          <div class="conn-item" onclick="toggleEl('ac-c1')">
+            <div class="conn-head">
+              <span class="conn-title">↔ Duvidar sempre de mim</span>
+              <span class="conn-date">21 dez ▾</span>
+            </div>
+            <div id="ac-c1" class="conn-preview hidden">
+              Desconfiança constante no dia a dia ("será que fechei a janela?") e checar várias vezes se o que eu fiz estava certo.
+            </div>
+          </div>
+
+          <div id="ac-extra-conn"></div>
+
+          <div id="ac-sugg" class="sugg-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+              <span style="font-size:10.5px;font-weight:700;color:#7A432C;">Sugestão de conexão (IA)</span>
+              <span style="font-size:10.5px;color:#8A8074;">16 dez</span>
+            </div>
+            <div class="serif" style="font-size:13px;margin-bottom:5px;">Falta de alegria ao concluir algo</div>
+            <div style="font-size:11.5px;color:#5D5349;margin-bottom:8px;">Tensão ao decidir/concluir, trocando tranquilidade por checagem e alívio.</div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-br" style="padding:5px 11px;font-size:11px;" onclick="acAcceptConn()">Vincular</button>
+              <button class="btn-out" style="padding:5px 10px;font-size:11px;" onclick="dismissEl('ac-sugg')">Ignorar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Dock (from C — consistent with Sketch 002 A bottom sheet pattern) -->
+        <div class="dock">
+          <button class="dock-pill" onclick="acOpen('raw')">Texto bruto</button>
+          <button class="dock-pill" onclick="acOpen('conn')">+ Conectar</button>
+          <button class="dock-pill hot" onclick="acOpen('ai')">✦ Pergunta IA</button>
+        </div>
+      </div>
+
+      <!-- Sheet: Raw Whisper Transcript -->
+      <div id="ac-sheet-raw" class="sheet hidden">
+        <div class="handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="label-sm" style="margin:0;">Transcrição original · Whisper</span>
+          <button class="btn-out" style="padding:3px 9px;font-size:11px;" onclick="acClose()">Fechar</button>
+        </div>
+        <div class="raw-box" style="margin-top:0;">
+          "tava vendo uma cena de série em que o cara dá uma ordem bem sutil e pensei que eu nunca ia conseguir agir assim porque eu preciso ter certeza absoluta de tudo..."
+        </div>
+        <div style="font-size:11px;color:#857B70;margin-top:9px;">
+          Áudio bruto descartado após transcrição (LGPD) · texto original preservado intacto.
+        </div>
+      </div>
+
+      <!-- Sheet: Connect / Full Thread -->
+      <div id="ac-sheet-conn" class="sheet hidden">
+        <div class="handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="label-sm" style="margin:0;">Conectar com outra nota</span>
+          <button class="btn-out" style="padding:3px 9px;font-size:11px;" onclick="acClose()">Fechar</button>
+        </div>
+        <input class="search-in" type="text" value="culpa" readonly aria-label="Buscar nota">
+        <div class="tline">
+          <div class="tline-node">
+            <span class="tline-dot"></span>
+            <div class="conn-item" style="margin-bottom:0;" onclick="acLinkManual('Culpa por focar em mim no domingo', '22 dez')">
+              <div class="conn-head">
+                <span class="conn-title">Culpa por focar em mim no domingo</span>
+                <span class="conn-date">+ Vincular</span>
+              </div>
+              <div style="font-size:11.5px;color:#6E655B;margin-top:3px;">22 dez · tempo próprio, culpa</div>
+            </div>
+          </div>
+          <div class="tline-node">
+            <span class="tline-dot" style="background:#B5A495;"></span>
+            <div class="conn-item" style="margin-bottom:0;" onclick="acLinkManual('Preocupação por não anotar na semana', '21 dez')">
+              <div class="conn-head">
+                <span class="conn-title">Preocupação por não anotar na semana</span>
+                <span class="conn-date">+ Vincular</span>
+              </div>
+              <div style="font-size:11.5px;color:#6E655B;margin-top:3px;">21 dez · terapia, controle</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sheet: Reflective AI Questions (strictly on-demand) -->
+      <div id="ac-sheet-ai" class="sheet hidden">
+        <div class="handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span class="label-sm" style="margin:0;">Perguntas reflexivas · opcional</span>
+          <button class="btn-out" style="padding:3px 9px;font-size:11px;" onclick="acClose()">Fechar</button>
+        </div>
+        <div style="font-size:11.5px;color:#786E64;margin-bottom:8px;">Sem conselhos. Escolha uma pergunta só se quiser aprofundar antes da sessão.</div>
+
+        <div class="ai-q" style="margin-top:0;">
+          <div style="font-size:10.5px;color:#7A432C;font-weight:700;margin-bottom:3px;">Pergunta 1</div>
+          <div class="serif" style="font-size:13.5px;margin-bottom:6px;">O que você sente que aconteceria de pior se decidisse com 80% de certeza?</div>
+          <textarea id="ac-ans-in" class="ai-input" rows="2" placeholder="Escreva um complemento rápido (ou use o exemplo)..."></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px;">
+            <button class="btn-ghost" onclick="fillSample('ac-ans-in')">Preencher exemplo</button>
+            <button class="btn-br" style="padding:5px 12px;font-size:11px;" onclick="acSaveRefl()">Anexar na nota</button>
+          </div>
+        </div>
+
+        <div class="ai-q">
+          <div style="font-size:10.5px;color:#7A432C;font-weight:700;margin-bottom:3px;">Pergunta 2</div>
+          <div class="serif" style="font-size:13px;margin-bottom:7px;">Essa busca por certeza parece proteção contra errar ou medo de decepcionar alguém?</div>
+          <button class="btn-out" style="font-size:11px;" onclick="pinQuestion(this)">+ Fixar pergunta na pauta da sessão</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== REF A ORIGINAL ==================== -->
+    <div id="va" class="phone hidden">
+      <div class="p-status"><span>22:48</span><span>Ref · A Original</span></div>
+      <div class="p-nav">
+        <button class="back-btn" onclick="showV('ac')">← Voltar p/ A+C</button>
+        <span class="status-pill">○ Para levar</span>
+      </div>
+      <div class="p-body">
+        <div class="card">
+          <div style="font-size:11px;color:#8A8074;margin-bottom:5px;">Voz (Whisper) · 22 dez</div>
+          <div class="serif" style="font-size:17px;margin-bottom:7px;">Cena de série disparou busca por certeza</div>
+          <div style="font-size:13px;color:#3F3933;">Penso tanto cada decisão que travo quando não tenho garantia absoluta.</div>
+        </div>
+        <div class="label-sm">Conexões na rolagem</div>
+        <div class="conn-item"><div class="conn-head"><span class="conn-title">↔ Duvidar sempre de mim</span><span class="conn-date">21 dez</span></div></div>
+        <div class="card-soft" style="font-size:12px;">Na <strong>A original</strong>, a pergunta da IA ficava expandida no final da própria rolagem, deixando a tela mais longa.</div>
+      </div>
+    </div>
+
+    <!-- ==================== REF C ORIGINAL ==================== -->
+    <div id="vc" class="phone hidden">
+      <div class="p-status"><span>22:48</span><span>Ref · C Original</span></div>
+      <div class="p-nav">
+        <button class="back-btn" onclick="showV('ac')">← Voltar p/ A+C</button>
+        <span class="status-pill">○ Para levar</span>
+      </div>
+      <div class="p-body">
+        <div style="font-size:11px;color:#8A8074;margin-bottom:6px;">22 dez · Voz</div>
+        <div class="serif" style="font-size:20px;margin-bottom:10px;">Cena de série disparou busca por certeza</div>
+        <div style="font-size:13.5px;color:#38322C;margin-bottom:14px;">Penso tanto cada decisão que travo quando não tenho garantia absoluta.</div>
+        <div class="card-soft" style="font-size:12px;">Na <strong>C original</strong>, até as conexões ficavam escondidas no rodapé, exigindo um clique extra para enxergar o fio.</div>
+      </div>
+      <div class="dock">
+        <button class="dock-pill" onclick="showV('ac')">Texto bruto</button>
+        <button class="dock-pill hot" onclick="showV('ac')">↔ Conexões (1)</button>
+        <button class="dock-pill" onclick="showV('ac')">✦ Pergunta IA</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let cur = 'ac';
+  let acCount = 1;
+  const info = {
+    ac: {
+      label: 'Síntese A+C (Folha com conexões inline + gavetas no rodapé)',
+      desc: '<strong>Síntese A+C:</strong> Leitura editorial e conexões já visíveis na folha; texto bruto, nova conexão e pergunta da IA sobem em bottom sheet pelo rodapé (igual ao Sketch 002 A).'
+    },
+    a: {
+      label: 'Variante A Original',
+      desc: '<strong>Ref A Original:</strong> Conexões e pergunta da IA empilhadas na mesma rolagem.'
+    },
+    c: {
+      label: 'Variante C Original',
+      desc: '<strong>Ref C Original:</strong> Nota isolada e tudo (inclusive conexões) escondido no rodapé.'
+    }
+  };
+
+  function showV(v) {
+    cur = v;
+    ['ac','a','c'].forEach(k => document.getElementById('v'+k).classList.toggle('hidden', k !== v));
+    document.querySelectorAll('.vtab').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+    document.getElementById('v-desc').innerHTML = info[v].desc;
+    document.getElementById('pick-btn').textContent = v === 'ac' ? 'Aprovar Síntese A+C ★' : 'Escolher ' + v.toUpperCase() + ' ★';
+    document.getElementById('toast').style.display = 'none';
+    if (v === 'ac') acClose();
+  }
+
+  function ping(txt) {
+    const t = document.getElementById('toast');
+    t.textContent = txt;
+    t.style.display = 'block';
+  }
+
+  function toggleEl(id) { document.getElementById(id).classList.toggle('hidden'); }
+  function dismissEl(id) { document.getElementById(id).classList.add('hidden'); }
+
+  const states = [
+    { cls: 'status-pill', label: '○ Para levar' },
+    { cls: 'status-pill cited', label: '✓ Citado na sessão' },
+    { cls: 'status-pill archived', label: '· Arquivado' }
+  ];
+  let st = 0;
+  function cycleStatus(id) {
+    st = (st + 1) % states.length;
+    const el = document.getElementById(id);
+    el.className = states[st].cls;
+    el.textContent = states[st].label;
+  }
+
+  function acAcceptConn() {
+    document.getElementById('ac-sugg').classList.add('hidden');
+    acCount++;
+    document.getElementById('ac-conn-count').textContent = String(acCount);
+    document.getElementById('ac-extra-conn').insertAdjacentHTML('beforeend',
+      '<div class="conn-item" style="border-color:#C9AE9E;"><div class="conn-head"><span class="conn-title">↔ Falta de alegria ao concluir algo</span><span class="conn-date">16 dez · novo</span></div><div class="conn-preview">Ao concluir algo meu, a emoção geralmente é alívio e não alegria.</div></div>'
+    );
+  }
+
+  function acLinkManual(title, date) {
+    acCount++;
+    document.getElementById('ac-conn-count').textContent = String(acCount);
+    document.getElementById('ac-extra-conn').insertAdjacentHTML('beforeend',
+      '<div class="conn-item" style="border-color:#C9AE9E;"><div class="conn-head"><span class="conn-title">↔ ' + title + '</span><span class="conn-date">' + date + ' · ligado</span></div></div>'
+    );
+    acClose();
+    ping('Conexão adicionada direto na folha da nota.');
+  }
+
+  function fillSample(id) {
+    document.getElementById(id).value = 'Sinto medo de tomar uma decisão errada e depois ficar remoendo que não conferi direito.';
+  }
+
+  function acSaveRefl() {
+    const val = document.getElementById('ac-ans-in').value.trim() || 'Sinto medo de tomar uma decisão errada e ficar remoendo que não conferi direito.';
+    document.getElementById('ac-refl-q').textContent = '"O que aconteceria de pior se decidisse com 80% de certeza?"';
+    document.getElementById('ac-refl-a').textContent = val;
+    document.getElementById('ac-refl-block').classList.remove('hidden');
+    acClose();
+  }
+
+  function pinQuestion(btn) {
+    btn.textContent = '✓ Fixada na pauta da próxima sessão';
+    btn.style.background = '#EAF1EC';
+    btn.style.color = '#355B48';
+    btn.style.borderColor = '#C3D8CA';
+  }
+
+  function acOpen(which) {
+    acClose();
+    document.getElementById('ac-main').classList.add('dim-bg');
+    document.getElementById('ac-sheet-' + which).classList.remove('hidden');
+  }
+  function acClose() {
+    document.getElementById('ac-main').classList.remove('dim-bg');
+    ['raw','conn','ai'].forEach(k => document.getElementById('ac-sheet-' + k).classList.add('hidden'));
+  }
+
+  function pickV() {
+    const msg = 'Aprovado no Sketch 003: ' + info[cur].label + '. Pode seguir para o Sketch 004!';
+    const t = document.getElementById('toast');
+    if (window.openbotPage && typeof window.openbotPage.sendMessage === 'function') {
+      window.openbotPage.sendMessage(msg);
+      t.textContent = 'Aprovação colocada na caixa de mensagem (basta enviar!).';
+    } else {
+      t.textContent = 'Aprovado: ' + info[cur].label + '. Só confirmar no chat que abro o Sketch 004!';
+    }
+    t.style.display = 'block';
+  }
+</script>
+</body>
+</html>

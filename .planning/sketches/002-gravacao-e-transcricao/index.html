@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 002 — Gravação e Transcrição (Whisper)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--foreground, #26221E);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    width: 100%;
+  }
+  .shell { width: 100%; max-width: 720px; margin: 0 auto; padding: 4px 0 12px; }
+
+  .vbar {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+    padding: 6px; border-radius: 12px;
+    background: var(--card, #EFEAE1); border: 1px solid var(--border, #DDD5C7);
+  }
+  .vtab {
+    flex: 1 1 180px; border: 1px solid transparent; background: transparent;
+    color: var(--muted-foreground, #6E655B); padding: 7px 10px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
+  }
+  .vtab span { display: block; font-size: 10.5px; font-weight: 400; opacity: 0.85; margin-top: 1px; }
+  .vtab.active { background: #FFFDF9; color: #26221E; border-color: #D8CFC2; }
+
+  .mstrip {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 12px; padding: 8px 12px; border-radius: 10px;
+    background: var(--card, #F4EFE6); border: 1px solid var(--border, #E2D9CC);
+    font-size: 12px; color: var(--foreground, #4A433B);
+  }
+  .pick {
+    border: none; background: #8E5238; color: #FFFDF9; font-size: 11.5px;
+    font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .pick:hover { background: #75422C; }
+  .toast {
+    display: none; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px;
+    background: #F5EAE4; border: 1px solid #DFC5B8; color: #5C3220; font-size: 12px;
+  }
+
+  .stage { display: flex; justify-content: center; }
+  .phone {
+    width: 100%; max-width: 400px; min-height: 555px;
+    background: #F7F4EE; color: #26221E;
+    border: 1px solid #D8CFC2; border-radius: 26px;
+    overflow: hidden; position: relative;
+    display: flex; flex-direction: column;
+  }
+  .hidden { display: none !important; }
+
+  .p-status { display: flex; justify-content: space-between; font-size: 11px; padding: 10px 18px 2px; color: #8A8074; }
+  .p-head { padding: 8px 18px 10px; }
+  .p-top { display: flex; justify-content: space-between; align-items: center; }
+  .p-brand { font-family: Georgia, "Iowan Old Style", serif; font-size: 19px; color: #26221E; }
+  .p-badge { font-size: 10.5px; background: #F5EAE4; color: #7A432C; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+  .p-body { padding: 6px 16px 16px; flex: 1; }
+
+  .card { background: #FFFDF9; border: 1px solid #E5DDD0; border-radius: 16px; padding: 13px 14px; margin-bottom: 10px; }
+  .serif { font-family: Georgia, "Iowan Old Style", serif; }
+  .muted { color: #756C62; }
+  .btn-br {
+    border: none; background: #8E5238; color: #FFFDF9;
+    padding: 9px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-br:hover { background: #75422C; }
+  .btn-out {
+    border: 1px solid #DCD3C5; background: #F7F4EE; color: #4A433B;
+    padding: 8px 13px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #F2ECE2; color: #5E5347; padding: 3px 8px;
+    border-radius: 999px; font-size: 11px; cursor: pointer; border: none;
+  }
+  .chip-b { background: #F5EAE4; color: #7A432C; }
+  .chip.off { opacity: 0.4; text-decoration: line-through; }
+
+  .dot-live {
+    width: 8px; height: 8px; border-radius: 50%; background: #B84237;
+    display: inline-block; animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(1.3); } }
+
+  /* Wave bars */
+  .waves { display: flex; align-items: center; justify-content: center; gap: 4px; height: 34px; margin: 10px 0; }
+  .waves i {
+    display: block; width: 4px; border-radius: 99px; background: #8E5238;
+    animation: wave 0.9s ease-in-out infinite;
+  }
+  .waves i:nth-child(2) { animation-delay: 0.1s; }
+  .waves i:nth-child(3) { animation-delay: 0.2s; }
+  .waves i:nth-child(4) { animation-delay: 0.3s; }
+  .waves i:nth-child(5) { animation-delay: 0.15s; }
+  .waves i:nth-child(6) { animation-delay: 0.25s; }
+  .waves i:nth-child(7) { animation-delay: 0.05s; }
+  .waves.paused i { animation: none; height: 6px !important; opacity: 0.45; }
+  @keyframes wave { 0%,100% { height: 8px; } 50% { height: 30px; } }
+
+  /* Variant A: Bottom Sheet */
+  .dim-bg { opacity: 0.38; pointer-events: none; transition: opacity 0.2s; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: #FFFDF9; border-top: 1px solid #DFD5C7;
+    border-radius: 22px 22px 0 0; padding: 12px 18px 18px;
+  }
+  .handle { width: 38px; height: 4px; border-radius: 99px; background: #DDD4C6; margin: 0 auto 12px; }
+  .safe-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10.5px; color: #5C5248; background: #F3EEE5;
+    padding: 3px 9px; border-radius: 999px;
+  }
+
+  /* Variant B: Fullscreen Calm */
+  .calm-full {
+    flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 20px 22px 22px; text-align: center; background: #F7F4EE;
+  }
+  .orb-wrap { position: relative; width: 124px; height: 124px; margin: 18px auto; display: flex; align-items: center; justify-content: center; }
+  .orb-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: #F1E3DA; animation: breathe 2.2s ease-in-out infinite;
+  }
+  .orb-core {
+    position: relative; width: 78px; height: 78px; border-radius: 50%;
+    background: #8E5238; color: #FFFDF9; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+  }
+  @keyframes breathe { 0%,100% { transform: scale(0.92); opacity: 0.65; } 50% { transform: scale(1.1); opacity: 1; } }
+
+  /* Variant C: Inline Chat Recorder */
+  .inline-rec {
+    background: #FFFDF9; border: 1px solid #C9AE9E; border-radius: 16px;
+    padding: 12px 13px; margin-bottom: 12px;
+  }
+  .inline-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .mini-waves { display: flex; align-items: center; gap: 3px; height: 18px; }
+  .mini-waves i { display: block; width: 3px; border-radius: 99px; background: #8E5238; animation: mwave 0.8s ease-in-out infinite; }
+  .mini-waves i:nth-child(2) { animation-delay: 0.15s; }
+  .mini-waves i:nth-child(3) { animation-delay: 0.3s; }
+  .mini-waves i:nth-child(4) { animation-delay: 0.1s; }
+  .mini-waves i:nth-child(5) { animation-delay: 0.25s; }
+  @keyframes mwave { 0%,100% { height: 5px; } 50% { height: 16px; } }
+  .pending-card {
+    background: #FAF5EE; border: 1px dashed #C7A693; border-radius: 16px;
+    padding: 13px 14px; margin-bottom: 10px; font-size: 12.5px; color: #6B4C3B;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="vbar">
+    <button class="vtab active" data-v="a" onclick="showV('a')">A · Bottom Sheet<span>Gaveta calma + revisão rápida</span></button>
+    <button class="vtab" data-v="b" onclick="showV('b')">B · Tela Cheia Silêncio<span>Foco total p/ desabafo + revisão</span></button>
+    <button class="vtab" data-v="c" onclick="showV('c')">C · Inline Instantâneo<span>Estilo áudio de chat, zero passo extra</span></button>
+  </div>
+
+  <div class="mstrip">
+    <span id="v-desc"><strong>Variante A:</strong> Grava sem sair do Inbox e revisa a nota limpa (com tags e texto bruto) antes de salvar.</span>
+    <button class="pick" id="pick-btn" onclick="pickV()">Escolher Variante A ★</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <div class="stage">
+    <!-- ==================== VARIANT A: BOTTOM SHEET ==================== -->
+    <div id="va" class="phone">
+      <div id="a-bg" class="dim-bg">
+        <div class="p-status"><span>22:42</span><span>Inbox rápido</span></div>
+        <div class="p-head"><div class="p-top"><div class="p-brand">Caderno</div><span class="p-badge">100% privado</span></div></div>
+        <div class="p-body">
+          <div id="a-saved-slot"></div>
+          <div class="card">
+            <div style="font-size:10.5px;color:#8B8175;margin-bottom:4px;">Hoje · 22 dez</div>
+            <div class="serif" style="font-size:15px;margin-bottom:4px;">Culpa no domingo por tirar tempo próprio</div>
+            <div style="font-size:12.5px;color:#5A5249;">Passei a semana na rotina e no domingo bateu culpa por descansar sozinho.</div>
+          </div>
+          <div style="text-align:center;margin-top:16px;">
+            <button class="btn-br" onclick="aStart()" style="pointer-events:auto;">● Falar nova nota (Whisper)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sheet: Recording state -->
+      <div id="a-sheet-rec" class="sheet">
+        <div class="handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;"><span class="dot-live"></span> Gravando áudio</span>
+          <span class="safe-pill">Salvo offline · 3 chunks</span>
+        </div>
+        <div class="serif" style="font-size:16px;text-align:center;margin-top:6px;">Pode falar, eu organizo depois</div>
+        <div class="waves" id="a-waves"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div style="text-align:center;font-size:13px;font-weight:600;color:#6E655B;margin-bottom:14px;" id="a-timer">00:14</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-out" style="flex:1;" onclick="aTogglePause()" id="a-pause-btn">Pausar</button>
+          <button class="btn-br" style="flex:1.5;" onclick="aFinish()">Concluir e transcrever</button>
+        </div>
+      </div>
+
+      <!-- Sheet: Review state -->
+      <div id="a-sheet-rev" class="sheet hidden">
+        <div class="handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#7A432C;">Prévia · Whisper</span>
+          <button class="btn-out" style="padding:3px 9px;font-size:11px;" onclick="toggleRaw('a-raw')">Ver texto bruto</button>
+        </div>
+        <div class="serif" style="font-size:15.5px;margin-bottom:5px;">Cena de série disparou busca por certeza</div>
+        <div style="font-size:12.5px;color:#4E473F;margin-bottom:8px;">Percebi que penso tanto antes de agir que travo sempre que não tenho 100% de garantia da decisão.</div>
+        <div id="a-raw" class="hidden" style="background:#F4EFE6;padding:8px 10px;border-radius:8px;font-size:11px;color:#6E655B;margin-bottom:8px;">
+          <strong>Original:</strong> "tava vendo uma série e pensei que eu nunca ia conseguir agir sutil assim porque eu preciso ter certeza absoluta de tudo..."
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+          <button class="chip" onclick="this.classList.toggle('off')">certeza ×</button>
+          <button class="chip chip-b" onclick="this.classList.toggle('off')">↔ Liga com "Duvidar de mim" ×</button>
+          <span class="safe-pill">Áudio será apagado ao salvar</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-out" onclick="aStart()">Regravar</button>
+          <button class="btn-br" style="flex:1;" onclick="aSave()">Salvar na pauta</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VARIANT B: FULLSCREEN SILENCE ==================== -->
+    <div id="vb" class="phone hidden">
+      <div class="p-status"><span>22:42</span><span>Modo desabafo</span></div>
+
+      <!-- Step 1: Quiet recording screen -->
+      <div id="b-step-rec" class="calm-full">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <button class="btn-out" style="padding:5px 10px;font-size:11px;" onclick="bGo('rev')">Pular p/ revisão</button>
+          <span class="safe-pill">Rascunho seguro local</span>
+        </div>
+
+        <div>
+          <div class="serif" style="font-size:21px;color:#26221E;margin-bottom:6px;">Fale no seu ritmo</div>
+          <div style="font-size:12.5px;color:#7A7065;">Sem pressa e sem interrupção. Quando terminar, eu organizo o essencial.</div>
+          <div class="orb-wrap">
+            <div class="orb-ring"></div>
+            <div class="orb-core" id="b-time">00:18</div>
+          </div>
+          <div style="font-size:11.5px;color:#8E5238;font-weight:600;">● Escutando · áudio descartado após transcrever</div>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:center;">
+          <button class="btn-out" onclick="bRestart()">Recomeçar</button>
+          <button class="btn-br" style="min-width:170px;" onclick="bGo('rev')">Terminar fala</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Quiet review screen -->
+      <div id="b-step-rev" class="p-body hidden" style="padding-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="serif" style="font-size:18px;">Nota pronta</span>
+          <span class="p-badge">Para levar</span>
+        </div>
+        <div class="card">
+          <div style="font-size:10.5px;color:#8B8175;margin-bottom:5px;">Nota limpa · editável</div>
+          <div class="serif" style="font-size:15.5px;margin-bottom:6px;">Cena de série disparou busca por certeza</div>
+          <div style="font-size:13px;color:#4E473F;line-height:1.55;">Percebi que penso tanto antes de agir que travo sempre que não tenho certeza absoluta da decisão.</div>
+          <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="chip" onclick="this.classList.toggle('off')">certeza ×</button>
+            <button class="chip chip-b" onclick="this.classList.toggle('off')">↔ Duvidar de mim ×</button>
+          </div>
+        </div>
+        <div class="card" style="background:#FAF6F0;padding:10px 13px;">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:#6A5E53;cursor:pointer;" onclick="toggleRaw('b-raw')">
+            <span>Transcrição bruta (Whisper)</span><span>Abrir ▾</span>
+          </div>
+          <div id="b-raw" class="hidden" style="margin-top:6px;font-size:11.5px;color:#73685D;">"tava vendo uma série e pensei que eu nunca ia conseguir agir sutil assim porque eu preciso ter certeza absoluta de tudo..."</div>
+        </div>
+        <div class="card" style="background:#FAF5EE;border-color:#E7D8CB;padding:10px 13px;">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:#7A432C;cursor:pointer;" onclick="toggleRaw('b-ref')">
+            <span>Pergunta reflexiva (opcional)</span><span>Ver ✦</span>
+          </div>
+          <div id="b-ref" class="hidden" style="margin-top:6px;font-size:12px;color:#5B4A3E;font-style:italic;">Qual foi a última decisão que você tomou sem 100% de certeza e acabou dando certo?</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="btn-out" onclick="bGo('rec')">Voltar</button>
+          <button class="btn-br" style="flex:1;" onclick="bConfirm()">Salvar e fechar</button>
+        </div>
+        <div id="b-ok" class="hidden" style="margin-top:8px;font-size:12px;color:#3F6A58;text-align:center;font-weight:600;">Salvo na pauta da Sessão #15 ✓</div>
+      </div>
+    </div>
+
+    <!-- ==================== VARIANT C: INLINE INSTANT ==================== -->
+    <div id="vc" class="phone hidden">
+      <div class="p-status"><span>22:42</span><span>Inbox rápido</span></div>
+      <div class="p-head">
+        <div class="p-top"><div class="p-brand">Caderno</div><span class="p-badge">Zero revisão</span></div>
+      </div>
+      <div class="p-body">
+        <!-- Inline recorder bar -->
+        <div id="c-idle" class="card hidden">
+          <div class="serif" style="font-size:14.5px;color:#6E655B;margin-bottom:9px;">O que passou pela cabeça agora?</div>
+          <div style="display:flex;gap:7px;">
+            <button class="btn-br" style="flex:1;" onclick="cStartRec()">● Gravar áudio rápido</button>
+            <button class="btn-out">Escrever</button>
+          </div>
+        </div>
+
+        <div id="c-rec" class="inline-rec">
+          <div class="inline-bar">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="dot-live"></span>
+              <strong style="font-size:13px;" id="c-timer">00:12</strong>
+              <div class="mini-waves"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-out" style="padding:5px 9px;font-size:11px;" onclick="cCancel()">Cancelar</button>
+              <button class="btn-br" style="padding:6px 12px;font-size:11.5px;" onclick="cSend()">Enviar ↑</button>
+            </div>
+          </div>
+          <div style="font-size:10.5px;color:#7C7268;margin-top:7px;">Salvando chunks localmente · ao enviar, entra direto na lista.</div>
+        </div>
+
+        <!-- Live slot where note lands immediately -->
+        <div id="c-live-slot"></div>
+
+        <div class="card">
+          <div style="font-size:10.5px;color:#8B8175;display:flex;justify-content:space-between;margin-bottom:4px;">
+            <span>Hoje · 22 dez</span><span>Para levar</span>
+          </div>
+          <div class="serif" style="font-size:15px;margin-bottom:4px;">Culpa no domingo por tirar tempo próprio</div>
+          <div style="font-size:12.5px;color:#524B43;">Depois de uma semana focado na rotina, senti culpa ao querer descansar sozinho.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const info = {
+    a: { desc: '<strong>Variante A (Bottom Sheet):</strong> Grava sobre o Inbox e mostra revisão rápida (nota limpa, bruto e tags) antes de salvar.', label: 'Variante A (Bottom Sheet com revisão)' },
+    b: { desc: '<strong>Variante B (Tela Cheia Silêncio):</strong> Espaço calmo sem distração visual para desabafar e revisão serena em seguida.', label: 'Variante B (Tela Cheia Silenciosa)' },
+    c: { desc: '<strong>Variante C (Inline Instantâneo):</strong> Grava na barra do Inbox e envia direto para a lista (Whisper limpa em segundo plano).', label: 'Variante C (Inline Instantâneo)' }
+  };
+  let cur = 'a';
+  let aPaused = false;
+
+  function showV(v) {
+    cur = v;
+    ['a','b','c'].forEach(k => document.getElementById('v'+k).classList.toggle('hidden', k !== v));
+    document.querySelectorAll('.vtab').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+    document.getElementById('v-desc').innerHTML = info[v].desc;
+    document.getElementById('pick-btn').textContent = 'Escolher Variante ' + v.toUpperCase() + ' ★';
+    document.getElementById('toast').style.display = 'none';
+  }
+
+  function toggleRaw(id) { document.getElementById(id).classList.toggle('hidden'); }
+
+  // Variant A logic
+  function aStart() {
+    aPaused = false;
+    document.getElementById('a-waves').classList.remove('paused');
+    document.getElementById('a-pause-btn').textContent = 'Pausar';
+    document.getElementById('a-bg').classList.add('dim-bg');
+    document.getElementById('a-sheet-rec').classList.remove('hidden');
+    document.getElementById('a-sheet-rev').classList.add('hidden');
+  }
+  function aTogglePause() {
+    aPaused = !aPaused;
+    document.getElementById('a-waves').classList.toggle('paused', aPaused);
+    document.getElementById('a-pause-btn').textContent = aPaused ? 'Retomar' : 'Pausar';
+  }
+  function aFinish() {
+    document.getElementById('a-sheet-rec').classList.add('hidden');
+    document.getElementById('a-sheet-rev').classList.remove('hidden');
+  }
+  function aSave() {
+    document.getElementById('a-sheet-rev').classList.add('hidden');
+    document.getElementById('a-bg').classList.remove('dim-bg');
+    document.getElementById('a-saved-slot').innerHTML = '<div class="card" style="border-color:#B88770;"><div style="font-size:10.5px;color:#7A432C;margin-bottom:3px;">Agora · Whisper · Para levar</div><div class="serif" style="font-size:15px;margin-bottom:3px;">Cena de série disparou busca por certeza</div><div style="font-size:12.5px;color:#524B43;">Nota limpa salva com texto bruto preservado.</div></div>';
+  }
+
+  // Variant B logic
+  function bGo(step) {
+    document.getElementById('b-step-rec').classList.toggle('hidden', step !== 'rec');
+    document.getElementById('b-step-rev').classList.toggle('hidden', step !== 'rev');
+    document.getElementById('b-ok').classList.add('hidden');
+  }
+  function bRestart() { document.getElementById('b-time').textContent = '00:01'; setTimeout(() => { document.getElementById('b-time').textContent = '00:18'; }, 600); }
+  function bConfirm() { document.getElementById('b-ok').classList.remove('hidden'); }
+
+  // Variant C logic
+  function cStartRec() {
+    document.getElementById('c-idle').classList.add('hidden');
+    document.getElementById('c-rec').classList.remove('hidden');
+  }
+  function cCancel() {
+    document.getElementById('c-rec').classList.add('hidden');
+    document.getElementById('c-idle').classList.remove('hidden');
+  }
+  function cSend() {
+    document.getElementById('c-rec').classList.add('hidden');
+    document.getElementById('c-idle').classList.remove('hidden');
+    const slot = document.getElementById('c-live-slot');
+    slot.innerHTML = '<div class="pending-card"><strong>Transcrevendo via Whisper...</strong> (áudio de 12 s salvo localmente até concluir)</div>';
+    setTimeout(() => {
+      slot.innerHTML = '<div class="card" style="border-color:#B88770;"><div style="font-size:10.5px;color:#7A432C;display:flex;justify-content:space-between;margin-bottom:4px;"><span>Agora · voz</span><span>Pronto · Para levar</span></div><div class="serif" style="font-size:15px;margin-bottom:4px;">Cena de série disparou busca por certeza</div><div style="font-size:12.5px;color:#524B43;margin-bottom:8px;">Percebi que penso tanto antes de agir que travo sem garantia absoluta.</div><div style="display:flex;gap:6px;align-items:center;"><span class="chip">certeza</span><span class="chip chip-b">↔ Duvidar de mim</span><button class="chip" style="margin-left:auto;" onclick="toggleRaw(\'c-raw-live\')">Bruto</button></div><div id="c-raw-live" class="hidden" style="margin-top:7px;font-size:11px;color:#72685D;">Original: "tava vendo uma série e pensei que eu nunca ia conseguir agir sutil assim..."</div></div>';
+    }, 950);
+  }
+
+  function pickV() {
+    const msg = 'No Sketch 002 (Gravação e Transcrição), quero seguir com a ' + info[cur].label + '.';
+    const t = document.getElementById('toast');
+    if (window.openbotPage && typeof window.openbotPage.sendMessage === 'function') {
+      window.openbotPage.sendMessage(msg);
+      t.textContent = 'Escolha colocada na caixa de mensagem (basta enviar!).';
+    } else {
+      t.textContent = 'Selecionada: ' + info[cur].label + '. Me diga no chat qual preferiu (ou o que quer misturar)!';
+    }
+    t.style.display = 'block';
+  }
+</script>
+</body>
+</html>

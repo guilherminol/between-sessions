@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch 001 — Direção Visual (App de Terapia)</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--foreground, #26221E);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    width: 100%;
+  }
+
+  .sketch-shell {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 4px 0 12px;
+  }
+
+  /* Variant Switcher Bar */
+  .variant-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--card, #EFEAE1);
+    border: 1px solid var(--border, #DDD5C7);
+  }
+  .v-tab {
+    flex: 1 1 135px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted-foreground, #6E675F);
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .v-tab span {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 400;
+    opacity: 0.8;
+    margin-top: 1px;
+  }
+  .v-tab.active {
+    background: #FFFDF9;
+    color: #24211E;
+    border-color: #D9CFC1;
+  }
+
+  /* Meta strip */
+  .meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--card, #F4EFE6);
+    border: 1px solid var(--border, #E2D9CC);
+    font-size: 12px;
+    color: var(--muted-foreground, #5C554D);
+  }
+  .pick-btn {
+    border: 1px solid #3F6A58;
+    background: #3F6A58;
+    color: #FFFDF9;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .pick-btn:hover { background: #335748; }
+  .pick-toast {
+    display: none;
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #E9F1EC;
+    border: 1px solid #B9D2C4;
+    color: #264739;
+    font-size: 12px;
+  }
+
+  /* Phone Canvas Frame */
+  .device-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0;
+  }
+  .phone-frame {
+    width: 100%;
+    max-width: 410px;
+    border-radius: 26px;
+    border: 1px solid #D8CFC2;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Common App Primitives */
+  .status-mini {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    padding: 10px 18px 4px;
+    opacity: 0.65;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .voice-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    display: inline-block;
+  }
+  .recording .voice-dot {
+    background: #C4493D;
+    animation: pulse 0.9s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.45); opacity: 0.45; }
+  }
+
+  .hidden { display: none !important; }
+
+  /* =========================================================
+     VARIANT A — EDITORIAL / CADERNO (Apple Journal, Day One)
+     ========================================================= */
+  .theme-a {
+    background: #F8F4EC;
+    color: #2B2621;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .theme-a .app-head {
+    padding: 10px 22px 14px;
+  }
+  .theme-a .eyebrow {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: #9A7B64;
+    font-weight: 600;
+  }
+  .theme-a h1 {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-size: 24px;
+    font-weight: 400;
+    color: #2B2621;
+    margin-top: 2px;
+  }
+  .theme-a .body-pad { padding: 0 20px 18px; }
+  .theme-a .journal-card {
+    background: #FFFDF9;
+    border: 1px solid #EAE1D3;
+    border-radius: 20px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .theme-a .j-date {
+    font-size: 11px;
+    color: #938678;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .theme-a .j-title {
+    font-family: Georgia, "Iowan Old Style", serif;
+    font-size: 16px;
+    color: #2B2621;
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .theme-a .j-text {
+    font-size: 13.5px;
+    color: #534B43;
+    line-height: 1.55;
+  }
+  .theme-a .j-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #F1EAE0;
+    font-size: 11.5px;
+  }
+  .theme-a .soft-link {
+    background: #F6ECE5;
+    color: #8F4F35;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+  .theme-a .ghost-btn {
+    background: none;
+    border: none;
+    color: #8F4F35;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 0;
+  }
+  .theme-a .reflect-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #FAF5EE;
+    border-left: 2px solid #C28A6D;
+    border-radius: 0 10px 10px 0;
+    font-size: 12.5px;
+    color: #5B4E42;
+    font-style: italic;
+  }
+  .theme-a .raw-box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #F4EFE6;
+    border-radius: 8px;
+    font-size: 11.5px;
+    color: #70665B;
+  }
+  .theme-a .mic-dock {
+    padding: 12px 20px 14px;
+    background: #F8F4EC;
+    border-top: 1px solid #EAE1D3;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .theme-a .mic-pill {
+    width: 100%;
+    border: 1px solid #A96244;
+    background: #A96244;
+    color: #FFFDF9;
+    padding: 12px 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .theme-a .mic-pill.recording { background: #7D3B25; border-color: #7D3B25; }
+  .theme-a .bottom-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .theme-a .btab {
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 7px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #84776A;
+    cursor: pointer;
+  }
+  .theme-a .btab.active {
+    background: #EFE7DB;
+    color: #2B2621;
+  }
+
+  /* =========================================================
+     VARIANT B — TÁTIL E NÍTIDO (Things 3, Bear)
+     ========================================================= */
+  .theme-b {
+    background: #F6F7F5;
+    color: #1F2421;
+  }
+  .theme-b .app-head {
+    padding: 10px 18px 12px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E6EAE7;
+  }
+  .theme-b .head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .theme-b h1 {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .theme-b .pill-count {
+    font-size: 11px;
+    font-weight: 600;
+    background: #E8F1EC;
+    color: #2E5947;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .theme-b .seg-ctrl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #EEF1EE;
+    padding: 3px;
+    border-radius: 10px;
+    gap: 3px;
+  }
+  .theme-b .seg-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #5C6861;
+    cursor: pointer;
+  }
+  .theme-b .seg-btn.active {
+    background: #FFFFFF;
+    color: #1F2421;
+    border: 1px solid #DFE5E1;
+  }
+  .theme-b .body-pad { padding: 14px 16px 16px; }
+  .theme-b .quick-capture {
+    background: #FFFFFF;
+    border: 1px solid #DFE5E1;
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .theme-b .qc-input {
+    flex: 1;
+    font-size: 13px;
+    color: #6B756F;
+  }
+  .theme-b .qc-mic {
+    border: none;
+    background: #3F6A58;
+    color: #FFFFFF;
+    padding: 8px 13px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .theme-b .qc-mic.recording { background: #B34D45; }
+  .theme-b .sec-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #707C75;
+    margin: 12px 2px 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .theme-b .t-row {
+    background: #FFFFFF;
+    border: 1px solid #E4E9E5;
+    border-radius: 12px;
+    padding: 12px 13px;
+    margin-bottom: 8px;
+    display: flex;
+    gap: 11px;
+    align-items: flex-start;
+  }
+  .theme-b .t-row.cited { opacity: 0.62; }
+  .theme-b .check-circle {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #9EB0A6;
+    background: #FFFFFF;
+    flex-shrink: 0;
+    margin-top: 1px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .theme-b .t-row.cited .check-circle {
+    background: #3F6A58;
+    border-color: #3F6A58;
+  }
+  .theme-b .t-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #1F2421;
+  }
+  .theme-b .t-row.cited .t-title { text-decoration: line-through; }
+  .theme-b .t-sub {
+    font-size: 12.5px;
+    color: #5C6660;
+    margin-top: 3px;
+  }
+  .theme-b .t-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+    font-size: 11px;
+    color: #6F7B74;
+    align-items: center;
+  }
+  .theme-b .chip {
+    background: #EFF3F0;
+    color: #3D5B4E;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+  .theme-b .chip-roll {
+    background: #FBF1E1;
+    color: #8C6021;
+  }
+  .theme-b .action-link {
+    background: none;
+    border: none;
+    color: #3F6A58;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .theme-b .prompt-card {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #F2F7F4;
+    border: 1px solid #D5E4DC;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #2F4F41;
+  }
+
+  /* =========================================================
+     VARIANT C — ESTRUTURADO LEVE (Craft, Notion)
+     ========================================================= */
+  .theme-c {
+    background: #F5F4F0;
+    color: #252422;
+  }
+  .theme-c .app-head {
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid #E3DFD7;
+    background: #FAF9F6;
+  }
+  .theme-c .crumb {
+    font-size: 11px;
+    color: #7D776E;
+    margin-bottom: 4px;
+  }
+  .theme-c h1 {
+    font-size: 18px;
+    font-weight: 650;
+  }
+  .theme-c .nav-pills {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .theme-c .npill {
+    border: 1px solid #DED9CE;
+    background: #FFFFFF;
+    color: #5C574F;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .theme-c .npill.active {
+    background: #252422;
+    color: #FAF9F6;
+    border-color: #252422;
+  }
+  .theme-c .body-pad { padding: 14px 16px 16px; }
+  .theme-c .block {
+    background: #FFFFFF;
+    border: 1px solid #E3DFD7;
+    border-radius: 10px;
+    padding: 12px 13px;
+    margin-bottom: 10px;
+  }
+  .theme-c .prop-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 7px;
+    font-size: 10.5px;
+  }
+  .theme-c .badge {
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-weight: 600;
+  }
+  .theme-c .b-pending { background: #FDF1DF; color: #8A5A19; }
+  .theme-c .b-cited { background: #E6F2EC; color: #2D5C48; }
+  .theme-c .b-tag { background: #F1EFEA; color: #5A554D; }
+  .theme-c .b-link { background: #EEF2F8; color: #3D5475; }
+  .theme-c .b-title { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+  .theme-c .b-text { font-size: 12.5px; color: #54504A; }
+  .theme-c .block-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid #F0EDE7;
+    font-size: 11px;
+  }
+  .theme-c .mini-btn {
+    border: 1px solid #DCD7CD;
+    background: #FAF9F6;
+    color: #36332E;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .theme-c .share-card {
+    background: #FBF9F4;
+    border: 1px dashed #C7BFB1;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .theme-c .share-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    margin-top: 6px;
+    color: #3E3B36;
+  }
+
+  /* =========================================================
+     VARIANT D — MISTURA (Editorial nas notas + Limpo na pauta)
+     ========================================================= */
+  .theme-d {
+    background: #F7F4EE;
+    color: #26221E;
+  }
+  .theme-d .app-head {
+    padding: 12px 20px 10px;
+  }
+  .theme-d .top-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .theme-d .brand {
+    font-family: Georgia, "Iowan Old Style", serif;
+    font-size: 20px;
+    color: #26221E;
+  }
+  .theme-d .priv-pill {
+    font-size: 10.5px;
+    color: #4D6A5B;
+    background: #EAF1EC;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .theme-d .mode-switch {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #ECE6DC;
+    padding: 3px;
+    border-radius: 12px;
+    gap: 4px;
+  }
+  .theme-d .ms-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 10px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6D655B;
+    cursor: pointer;
+  }
+  .theme-d .ms-btn.active {
+    background: #FFFDF9;
+    color: #26221E;
+    border: 1px solid #E1D9CC;
+  }
+  .theme-d .body-pad { padding: 8px 18px 18px; }
+  /* Editorial Inbox inside D */
+  .theme-d .ed-capture {
+    background: #FFFDF9;
+    border: 1px solid #E5DDD0;
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .theme-d .ed-prompt {
+    font-family: Georgia, "Iowan Old Style", serif;
+    font-size: 15px;
+    color: #6B6257;
+    margin-bottom: 12px;
+  }
+  .theme-d .ed-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .theme-d .ed-mic {
+    flex: 1;
+    border: none;
+    background: #8E5238;
+    color: #FFFDF9;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+  .theme-d .ed-mic.recording { background: #A94B3E; }
+  .theme-d .ed-type {
+    border: 1px solid #DED6C8;
+    background: #F7F4EE;
+    color: #4C453D;
+    padding: 10px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .theme-d .ed-note {
+    background: #FFFDF9;
+    border: 1px solid #E8E0D4;
+    border-radius: 18px;
+    padding: 15px 16px;
+    margin-bottom: 10px;
+  }
+  .theme-d .ed-date {
+    font-size: 11px;
+    color: #8B8175;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+  .theme-d .ed-title {
+    font-family: Georgia, "Iowan Old Style", serif;
+    font-size: 15.5px;
+    margin-bottom: 5px;
+  }
+  .theme-d .ed-text {
+    font-size: 13px;
+    color: #524B43;
+    line-height: 1.5;
+  }
+  .theme-d .ed-footer {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+    font-size: 11px;
+  }
+  .theme-d .tag-warm {
+    background: #F2ECE2;
+    color: #65594C;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .theme-d .link-sage {
+    background: #EAF1EC;
+    color: #365C4B;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .theme-d .subtle-btn {
+    background: none;
+    border: none;
+    color: #9C5A3C;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-left: auto;
+  }
+  /* Crisp Session Panel inside D */
+  .theme-d .sess-header {
+    background: #FFFDF9;
+    border: 1px solid #E5DDD0;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .theme-d .sess-check {
+    background: #FFFDF9;
+    border: 1px solid #E5DDD0;
+    border-radius: 12px;
+    padding: 11px 12px;
+    margin-bottom: 7px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .theme-d .sess-check.cited { opacity: 0.6; }
+  .theme-d .d-circle {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    border: 2px solid #96A89D;
+    background: #FFFDF9;
+    flex-shrink: 0;
+    margin-top: 2px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFF;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .theme-d .sess-check.cited .d-circle {
+    background: #8E5238;
+    border-color: #8E5238;
+  }
+  .theme-d .sess-check.cited .sc-title { text-decoration: line-through; }
+  .theme-d .sc-title { font-size: 13px; font-weight: 600; }
+  .theme-d .sc-meta { font-size: 11px; color: #756C62; margin-top: 3px; }
+  .theme-d .share-drawer {
+    margin-top: 10px;
+    background: #F1EFE8;
+    border: 1px solid #DDD6C8;
+    border-radius: 12px;
+    padding: 11px 13px;
+    font-size: 12px;
+  }
+  .theme-d .post-box {
+    margin-top: 10px;
+    background: #FFFDF9;
+    border: 1px solid #E5DDD0;
+    border-radius: 14px;
+    padding: 12px 14px;
+  }
+</style>
+</head>
+<body>
+<div class="sketch-shell">
+  <div class="variant-bar" role="tablist">
+    <button class="v-tab active" data-v="a" onclick="switchVariant('a')">A · Editorial<span>Apple Journal / Day One</span></button>
+    <button class="v-tab" data-v="b" onclick="switchVariant('b')">B · Tátil e Nítido<span>Things 3 / Bear</span></button>
+    <button class="v-tab" data-v="c" onclick="switchVariant('c')">C · Estruturado<span>Craft / Notion</span></button>
+    <button class="v-tab" data-v="d" onclick="switchVariant('d')">D · Mistura ★<span>Vencedora + botão marrom</span></button>
+  </div>
+
+  <div class="meta-strip">
+    <span id="variant-desc"><strong>Variante A:</strong> Papel quente, títulos com serifa e sensação de caderno calmo.</span>
+    <button class="pick-btn" id="pick-btn" onclick="pickCurrent()">Escolher Variante A ★</button>
+  </div>
+  <div class="pick-toast" id="pick-toast"></div>
+
+  <div class="device-wrap">
+    <!-- ==================== VARIANT A ==================== -->
+    <div id="variant-a" class="phone-frame theme-a">
+      <div class="status-mini"><span>22:40</span><span>Privado · VPS</span></div>
+      <div class="app-head">
+        <div class="eyebrow">Caderno de Terapia</div>
+        <h1 id="a-heading">Suas notas da semana</h1>
+      </div>
+
+      <div id="a-inbox" class="screen active body-pad">
+        <div id="a-new-slot"></div>
+
+        <div class="journal-card">
+          <div class="j-date"><span>Hoje · 22 dez</span><span>Para levar</span></div>
+          <div class="j-title">Culpa no domingo por tirar tempo só para mim</div>
+          <div class="j-text">Passei a semana inteira focado na minha rotina e, quando chegou o fim de semana, bateu uma culpa estranha por querer descansar sozinho.</div>
+          <div class="j-foot">
+            <span class="soft-link">↔ Liga com 16 dez</span>
+            <button class="ghost-btn" onclick="toggleEl('a-ref-1')">Pergunta reflexiva</button>
+            <button class="ghost-btn" onclick="toggleEl('a-raw-1')">Transcrição</button>
+          </div>
+          <div id="a-ref-1" class="reflect-box hidden">O que exatamente você sente que está devendo quando reserva esse tempo para si?</div>
+          <div id="a-raw-1" class="raw-box hidden"><strong>Áudio bruto (Whisper):</strong> "tipo eu passei a semana toda focado em mim e aí no domingo bateu aquela culpa de ter tempo meu..."</div>
+        </div>
+
+        <div class="journal-card">
+          <div class="j-date"><span>19 dez</span><span>Para levar</span></div>
+          <div class="j-title">Alívio em vez de alegria ao terminar um projeto</div>
+          <div class="j-text">Entreguei o trabalho grande e o sentimento não foi comemoração, só um alívio de não ter dado errado.</div>
+          <div class="j-foot">
+            <span class="soft-link">Padrão · perfeccionismo</span>
+            <button class="ghost-btn" onclick="toggleEl('a-ref-2')">Pergunta reflexiva</button>
+          </div>
+          <div id="a-ref-2" class="reflect-box hidden">Você lembra da última vez em que terminou algo seu e sentiu alegria de fato?</div>
+        </div>
+      </div>
+
+      <div id="a-session" class="screen body-pad">
+        <div class="journal-card">
+          <div class="j-date"><span>Sessão #15 · 23 dez</span><span id="a-sess-stat">2 pendentes</span></div>
+          <div class="j-title">Pauta para levar</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;font-size:13px;">
+            <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+              <input type="checkbox" onchange="updateACount()"> <span>Culpa no domingo por tempo próprio <em style="color:#8F4F35;">(hoje)</em></span>
+            </label>
+            <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+              <input type="checkbox" onchange="updateACount()"> <span>Alívio vs. alegria ao concluir projeto <em style="color:#8F4F35;">(rolou da #14)</em></span>
+            </label>
+          </div>
+          <div class="j-foot">
+            <button class="ghost-btn" onclick="toggleEl('a-share-box')">Preparar envio seletivo (1 min)</button>
+          </div>
+          <div id="a-share-box" class="raw-box hidden">
+            <strong>Resumo privado por padrão:</strong> selecione só o que quiser compartilhar via link temporário (24h). Nenhuma nota sai sem sua confirmação.
+          </div>
+        </div>
+
+        <div class="journal-card">
+          <div class="j-date"><span>Pós-sessão #14 · 15 dez</span><span>Registrado</span></div>
+          <div class="j-title">O que ficou da última conversa</div>
+          <div class="j-text">Combinado para a semana: perceber o momento exato em que a autocobrança aparece antes de agir no piloto automático.</div>
+        </div>
+      </div>
+
+      <div class="mic-dock">
+        <button class="mic-pill" id="a-mic" onclick="simulateVoice('a')">
+          <span class="voice-dot"></span>
+          <span id="a-mic-txt">Falar uma nota rápida (Whisper)</span>
+        </button>
+        <div class="bottom-tabs">
+          <button class="btab active" id="a-t-inbox" onclick="switchSub('a','inbox')">Caderno</button>
+          <button class="btab" id="a-t-session" onclick="switchSub('a','session')">Sessões</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VARIANT B ==================== -->
+    <div id="variant-b" class="phone-frame theme-b hidden">
+      <div class="status-mini"><span>22:40</span><span>Privado · VPS</span></div>
+      <div class="app-head">
+        <div class="head-row">
+          <h1>Terapia</h1>
+          <span class="pill-count" id="b-counter">2 para levar</span>
+        </div>
+        <div class="seg-ctrl">
+          <button class="seg-btn active" id="b-t-inbox" onclick="switchSub('b','inbox')">Inbox rápido</button>
+          <button class="seg-btn" id="b-t-session" onclick="switchSub('b','session')">Sessão #15</button>
+        </div>
+      </div>
+
+      <div id="b-inbox" class="screen active body-pad">
+        <div class="quick-capture">
+          <div class="qc-input">Descarregar pensamento ou gatilho...</div>
+          <button class="qc-mic" id="b-mic" onclick="simulateVoice('b')">
+            <span class="voice-dot"></span>
+            <span id="b-mic-txt">Gravar</span>
+          </button>
+        </div>
+        <div id="b-new-slot"></div>
+
+        <div class="sec-label"><span>Esta semana</span><span>Desde 16 dez</span></div>
+
+        <div class="t-row" id="b-row-1">
+          <button class="check-circle" onclick="toggleCited('b-row-1','b')" title="Marcar como citado na sessão">✓</button>
+          <div style="flex:1;">
+            <div class="t-title">Culpa no domingo por tirar tempo próprio</div>
+            <div class="t-sub">Semana focado na rotina; no fim de semana veio culpa por descansar sozinho.</div>
+            <div class="t-meta">
+              <span class="chip">culpa</span>
+              <span class="chip">↔ 16 dez</span>
+              <button class="action-link" onclick="toggleEl('b-p-1')">+ Pergunta IA</button>
+              <button class="action-link" onclick="toggleEl('b-r-1')">Bruto</button>
+            </div>
+            <div id="b-p-1" class="prompt-card hidden">Reflexão opcional: o que muda se você encarar esse tempo como cuidado, não egoísmo?</div>
+            <div id="b-r-1" class="prompt-card hidden" style="background:#F4F5F4;border-color:#DDE2DE;color:#555;">"tipo passei a semana toda focado em mim e no domingo bateu culpa..."</div>
+          </div>
+        </div>
+
+        <div class="t-row" id="b-row-2">
+          <button class="check-circle" onclick="toggleCited('b-row-2','b')" title="Marcar como citado na sessão">✓</button>
+          <div style="flex:1;">
+            <div class="t-title">Alívio em vez de alegria ao fechar projeto</div>
+            <div class="t-sub">Conclusão trouxe sensação de alívio, não de conquista.</div>
+            <div class="t-meta">
+              <span class="chip chip-roll">Rolou da #14</span>
+              <span class="chip">alívio</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="b-session" class="screen body-pad">
+        <div class="sec-label"><span>Modo consultório · 23 dez</span><span>Toque p/ citar</span></div>
+        <div class="t-row" style="align-items:center;justify-content:space-between;">
+          <div>
+            <div class="t-title">Resumo 1 min para o terapeuta</div>
+            <div class="t-sub">Privado por padrão · 0 notas selecionadas</div>
+          </div>
+          <button class="qc-mic" style="padding:6px 10px;font-size:11px;" onclick="toggleEl('b-share')">Selecionar</button>
+        </div>
+        <div id="b-share" class="prompt-card hidden" style="margin-bottom:10px;">
+          <label style="display:block;margin-bottom:4px;"><input type="checkbox" checked> Culpa por tempo próprio (22 dez)</label>
+          <label style="display:block;margin-bottom:6px;"><input type="checkbox"> Alívio vs. alegria (16 dez)</label>
+          <span style="font-size:11px;opacity:0.85;">Link temporário (24h) gerado só para itens marcados.</span>
+        </div>
+
+        <div class="sec-label"><span>Pós-sessão #14</span><span>15 dez</span></div>
+        <div class="t-row">
+          <div>
+            <div class="t-title">Insights e combinados</div>
+            <div class="t-sub">Notar quando a necessidade de certeza absoluta trava decisões simples durante a semana.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VARIANT C ==================== -->
+    <div id="variant-c" class="phone-frame theme-c hidden">
+      <div class="status-mini"><span>22:40</span><span>Privado · VPS</span></div>
+      <div class="app-head">
+        <div class="crumb">Ciclo Atual / Sessão #15 (23 dez)</div>
+        <h1>Workspace de Terapia</h1>
+        <div class="nav-pills">
+          <button class="npill active" id="c-t-inbox" onclick="switchSub('c','inbox')">Inbox (2)</button>
+          <button class="npill" id="c-t-session" onclick="switchSub('c','session')">Pauta & Terapeuta</button>
+        </div>
+      </div>
+
+      <div id="c-inbox" class="screen active body-pad">
+        <div class="block" style="display:flex;justify-content:space-between;align-items:center;background:#FAF9F6;">
+          <span style="font-size:12px;color:#666057;">Nova entrada datada via Whisper</span>
+          <button class="mini-btn" id="c-mic" style="background:#252422;color:#FFF;border-color:#252422;" onclick="simulateVoice('c')">
+            <span class="voice-dot"></span> <span id="c-mic-txt">Gravar áudio</span>
+          </button>
+        </div>
+        <div id="c-new-slot"></div>
+
+        <div class="block">
+          <div class="prop-row">
+            <span class="badge b-pending" id="c-st-1">Para levar</span>
+            <span class="badge b-tag">22 dez</span>
+            <span class="badge b-tag">culpa</span>
+            <span class="badge b-link">↔ Alívio vs. alegria</span>
+          </div>
+          <div class="b-title">Culpa no domingo por tirar tempo só para mim</div>
+          <div class="b-text">Foco total na rotina durante a semana gerou culpa no fim de semana ao querer descanso próprio.</div>
+          <div id="c-ref-1" class="hidden" style="margin-top:8px;padding:8px;background:#F6F4EE;border-radius:6px;font-size:11.5px;color:#4C4841;">
+            <strong>Pergunta reflexiva:</strong> essa culpa aparece mais como medo de decepcionar ou obrigação?
+          </div>
+          <div class="block-actions">
+            <button class="mini-btn" onclick="toggleCStatus('c-st-1')">Alternar citado</button>
+            <button class="mini-btn" onclick="toggleEl('c-ref-1')">Pergunta IA</button>
+            <button class="mini-btn" onclick="toggleEl('c-raw-1')">Texto bruto</button>
+          </div>
+          <div id="c-raw-1" class="hidden" style="margin-top:7px;font-size:11px;color:#746E65;">Transcrição Whisper: "quando eu foco em mim na semana chega domingo eu me sinto culpado..."</div>
+        </div>
+
+        <div class="block">
+          <div class="prop-row">
+            <span class="badge b-pending" id="c-st-2">Rolou da #14</span>
+            <span class="badge b-tag">16 dez</span>
+            <span class="badge b-tag">alívio</span>
+          </div>
+          <div class="b-title">Alívio em vez de alegria ao terminar algo</div>
+          <div class="b-text">Padrão recorrente (3x no mês): ao finalizar entregas, a emoção dominante é alívio.</div>
+          <div class="block-actions">
+            <button class="mini-btn" onclick="toggleCStatus('c-st-2')">Alternar citado</button>
+            <span style="color:#7A746B;">Padrão detectado · 3 notas</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="c-session" class="screen body-pad">
+        <div class="block">
+          <div class="prop-row"><span class="badge b-cited">Pós-sessão #14 · 15 dez</span></div>
+          <div class="b-title">Resumo do que foi conversado</div>
+          <div class="b-text">• Identificar necessidade de certeza absoluta antes de decidir.<br>• Combinado: anotar episódios de culpa sem julgar na hora.</div>
+        </div>
+
+        <div class="share-card">
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:4px;">Envio seletivo p/ terapeuta (v1)</div>
+          <div style="font-size:11.5px;color:#6A645B;">Tudo nasce privado. Marque só o que entra no resumo de 1 min:</div>
+          <label class="share-row"><input type="checkbox" checked> Culpa por tempo próprio (22 dez)</label>
+          <label class="share-row"><input type="checkbox"> Alívio vs. alegria (16 dez)</label>
+          <div style="margin-top:9px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:10.5px;color:#7A746B;">Link expira em 24h</span>
+            <button class="mini-btn" style="background:#252422;color:#FFF;border-color:#252422;" onclick="toggleEl('c-link-ok')">Gerar preview</button>
+          </div>
+          <div id="c-link-ok" class="hidden" style="margin-top:7px;font-size:11px;color:#2D5C48;">Resumo de 1 min pronto (1 item selecionado · somente leitura).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VARIANT D ==================== -->
+    <div id="variant-d" class="phone-frame theme-d hidden">
+      <div class="status-mini"><span>22:40</span><span>Privado · VPS</span></div>
+      <div class="app-head">
+        <div class="top-line">
+          <div class="brand">Caderno</div>
+          <span class="priv-pill">100% privado</span>
+        </div>
+        <div class="mode-switch">
+          <button class="ms-btn active" id="d-t-inbox" onclick="switchSub('d','inbox')">Inbox rápido</button>
+          <button class="ms-btn" id="d-t-session" onclick="switchSub('d','session')">Painel da sessão</button>
+        </div>
+      </div>
+
+      <div id="d-inbox" class="screen active body-pad">
+        <div class="ed-capture">
+          <div class="ed-prompt">O que passou pela cabeça agora?</div>
+          <div class="ed-bar">
+            <button class="ed-mic" id="d-mic" onclick="simulateVoice('d')">
+              <span class="voice-dot"></span>
+              <span id="d-mic-txt">Falar nota (Whisper)</span>
+            </button>
+            <button class="ed-type" onclick="toggleEl('d-type-hint')">Escrever</button>
+          </div>
+          <div id="d-type-hint" class="hidden" style="margin-top:9px;font-size:11.5px;color:#6E655B;">Campo de texto limpo sem formulário: só digitar e salvar com data automática.</div>
+        </div>
+
+        <div id="d-new-slot"></div>
+
+        <div class="ed-note">
+          <div class="ed-date"><span>Hoje · 22 dez</span><span>Para levar</span></div>
+          <div class="ed-title">Culpa no domingo por tirar tempo próprio</div>
+          <div class="ed-text">Depois de uma semana focado na minha rotina, chegou o fim de semana e senti culpa por querer um tempo só meu.</div>
+          <div class="ed-footer">
+            <span class="tag-warm">culpa</span>
+            <span class="link-sage">↔ 16 dez</span>
+            <button class="subtle-btn" onclick="toggleEl('d-ref-1')">Refletir ✦</button>
+          </div>
+          <div id="d-ref-1" class="hidden" style="margin-top:9px;padding:9px 11px;background:#F7F3EB;border-left:2px solid #9C5A3C;border-radius:0 8px 8px 0;font-size:12px;color:#544B41;font-style:italic;">
+            Se um amigo te contasse exatamente isso, você acharia que ele está sendo egoísta?
+          </div>
+        </div>
+
+        <div class="ed-note">
+          <div class="ed-date"><span>16 dez</span><span>Rolou da #14</span></div>
+          <div class="ed-title">Alívio em vez de alegria ao terminar algo</div>
+          <div class="ed-text">Ao concluir um projeto meu, a emoção dominante é alívio, quase nunca alegria.</div>
+          <div class="ed-footer">
+            <span class="tag-warm">alívio</span>
+            <span class="link-sage">Padrão · 3x</span>
+            <button class="subtle-btn" onclick="toggleEl('d-raw-2')">Bruto</button>
+          </div>
+          <div id="d-raw-2" class="hidden" style="margin-top:8px;font-size:11px;color:#736A5F;">Transcrição Whisper: "ao concluir algo meu a emoção geralmente é de alívio e não alegria."</div>
+        </div>
+      </div>
+
+      <div id="d-session" class="screen body-pad">
+        <div class="sess-header">
+          <div>
+            <div style="font-size:13.5px;font-weight:700;">Sessão #15 · 23 dez</div>
+            <div style="font-size:11.5px;color:#72695F;" id="d-counter">2 pendentes · 1 rolou da última</div>
+          </div>
+          <button class="ed-type" style="padding:6px 10px;font-size:11px;" onclick="toggleEl('d-share')">Enviar 1 min</button>
+        </div>
+
+        <div id="d-share" class="share-drawer hidden" style="margin-bottom:10px;">
+          <strong>Envio seletivo p/ terapeuta (opcional)</strong>
+          <div style="margin:6px 0;display:flex;flex-direction:column;gap:4px;">
+            <label><input type="checkbox" checked> Culpa por tempo próprio (22 dez)</label>
+            <label><input type="checkbox"> Alívio vs. alegria (16 dez)</label>
+          </div>
+          <div style="font-size:11px;color:#4D6A5B;">Só o que você marcar entra no resumo temporário.</div>
+        </div>
+
+        <div class="sess-check" id="d-row-1">
+          <button class="d-circle" onclick="toggleCited('d-row-1','d')">✓</button>
+          <div>
+            <div class="sc-title">Culpa no domingo por tempo próprio</div>
+            <div class="sc-meta">Hoje · ligado a "Alívio vs. alegria"</div>
+          </div>
+        </div>
+
+        <div class="sess-check" id="d-row-2">
+          <button class="d-circle" onclick="toggleCited('d-row-2','d')">✓</button>
+          <div>
+            <div class="sc-title">Alívio em vez de alegria ao concluir algo</div>
+            <div class="sc-meta">16 dez · rolou da sessão #14</div>
+          </div>
+        </div>
+
+        <div class="post-box">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#82786D;margin-bottom:5px;">Pós-sessão #14 · 15 dez</div>
+          <div style="font-family:Georgia,serif;font-size:14px;margin-bottom:4px;">Combinado da semana</div>
+          <div style="font-size:12.5px;color:#564E45;">Observar o impulso de duvidar das próprias decisões antes de checar tudo duas vezes.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const meta = {
+    a: {
+      desc: '<strong>Variante A (Editorial):</strong> Papel quente, títulos com serifa e sensação de caderno íntimo calmo.',
+      label: 'Variante A (Editorial / Caderno)'
+    },
+    b: {
+      desc: '<strong>Variante B (Tátil e Nítido):</strong> Sem serifa limpa, checkboxes táteis, verde sálvia e foco em velocidade.',
+      label: 'Variante B (Tátil e Nítido)'
+    },
+    c: {
+      desc: '<strong>Variante C (Estruturado Leve):</strong> Badges de status, tags, links entre notas e envio seletivo bem explícitos.',
+      label: 'Variante C (Estruturado Leve)'
+    },
+    d: {
+      desc: '<strong>Variante D (Mistura):</strong> Calma editorial na hora de capturar/ler notas + checklist limpo no painel da sessão.',
+      label: 'Variante D (Mistura Editorial + Pauta limpa)'
+    }
+  };
+  let currentV = 'a';
+
+  function switchVariant(v) {
+    currentV = v;
+    ['a','b','c','d'].forEach(k => {
+      document.getElementById('variant-' + k).classList.toggle('hidden', k !== v);
+    });
+    document.querySelectorAll('.v-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.v === v);
+    });
+    document.getElementById('variant-desc').innerHTML = meta[v].desc;
+    document.getElementById('pick-btn').textContent = 'Escolher Variante ' + v.toUpperCase() + ' ★';
+    document.getElementById('pick-toast').style.display = 'none';
+  }
+
+  function switchSub(v, tab) {
+    document.getElementById(v + '-inbox').classList.toggle('active', tab === 'inbox');
+    document.getElementById(v + '-session').classList.toggle('active', tab === 'session');
+    document.getElementById(v + '-t-inbox').classList.toggle('active', tab === 'inbox');
+    document.getElementById(v + '-t-session').classList.toggle('active', tab === 'session');
+    if (v === 'a') {
+      document.getElementById('a-heading').textContent = tab === 'inbox' ? 'Suas notas da semana' : 'Sessões e pauta';
+    }
+  }
+
+  function toggleEl(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden');
+  }
+
+  function toggleCited(rowId, v) {
+    const row = document.getElementById(rowId);
+    row.classList.toggle('cited');
+    const rows = document.querySelectorAll('#variant-' + v + (v === 'b' ? ' .t-row[id^=b-row]' : ' .sess-check'));
+    let pending = 0;
+    rows.forEach(r => { if (!r.classList.contains('cited')) pending++; });
+    if (v === 'b') {
+      document.getElementById('b-counter').textContent = pending + ' para levar';
+    } else if (v === 'd') {
+      document.getElementById('d-counter').textContent = pending + ' pendente(s) · toque para marcar citado';
+    }
+  }
+
+  function toggleCStatus(id) {
+    const el = document.getElementById(id);
+    const isCited = el.classList.contains('b-cited');
+    el.classList.toggle('b-cited', !isCited);
+    el.classList.toggle('b-pending', isCited);
+    el.textContent = isCited ? 'Para levar' : 'Citado ✓';
+  }
+
+  function updateACount() {
+    const boxes = document.querySelectorAll('#a-session input[type=checkbox]');
+    let pending = 0;
+    boxes.forEach(b => { if (!b.checked) pending++; });
+    document.getElementById('a-sess-stat').textContent = pending + ' pendente(s)';
+  }
+
+  function simulateVoice(v) {
+    const btn = document.getElementById(v + '-mic');
+    const txt = document.getElementById(v + '-mic-txt');
+    if (btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    btn.classList.add('recording');
+    txt.textContent = 'Gravando 00:02...';
+    setTimeout(() => {
+      txt.textContent = 'Transcrevendo (Whisper)...';
+    }, 900);
+    setTimeout(() => {
+      btn.classList.remove('recording');
+      btn.dataset.busy = '0';
+      txt.textContent = v === 'b' ? 'Gravar' : (v === 'c' ? 'Gravar áudio' : 'Falar nota (Whisper)');
+      const slot = document.getElementById(v + '-new-slot');
+      if (v === 'a') {
+        slot.innerHTML = '<div class="journal-card" style="border-color:#C79277;"><div class="j-date"><span>Agora · voz</span><span>Novo · Para levar</span></div><div class="j-title">Cena de série disparou busca por certeza absoluta</div><div class="j-text">Notei que penso tanto antes de agir que travo quando não tenho 100% de garantia.</div></div>';
+      } else if (v === 'b') {
+        slot.innerHTML = '<div class="t-row" style="border-color:#93B3A4;"><button class="check-circle" onclick="this.parentElement.classList.toggle(\'cited\')">✓</button><div><div class="t-title">Cena de série disparou busca por certeza</div><div class="t-sub">Transcrito via Whisper agora · salvo em Para levar.</div><div class="t-meta"><span class="chip">voz</span><span class="chip">certeza</span></div></div></div>';
+      } else if (v === 'c') {
+        slot.innerHTML = '<div class="block" style="border-color:#252422;"><div class="prop-row"><span class="badge b-pending">Para levar</span><span class="badge b-tag">agora · Whisper</span><span class="badge b-tag">certeza</span></div><div class="b-title">Cena de série disparou busca por certeza absoluta</div><div class="b-text">Nota limpa gerada mantendo o áudio transcrito original.</div></div>';
+      } else {
+        slot.innerHTML = '<div class="ed-note" style="border-color:#87A997;"><div class="ed-date"><span>Agora · voz (Whisper)</span><span>Para levar</span></div><div class="ed-title">Cena de série disparou busca por certeza</div><div class="ed-text">Notei que penso tanto antes de agir que travo sem 100% de garantia.</div><div class="ed-footer"><span class="tag-warm">certeza</span><span class="link-sage">Nova nota</span></div></div>';
+      }
+      if (v !== 'a' && v !== 'd') switchSub(v, 'inbox');
+    }, 1700);
+  }
+
+  function pickCurrent() {
+    const msg = 'No Sketch 001, quero seguir com a ' + meta[currentV].label + '.';
+    const toast = document.getElementById('pick-toast');
+    if (window.openbotPage && typeof window.openbotPage.sendMessage === 'function') {
+      window.openbotPage.sendMessage(msg);
+      toast.textContent = 'Escolha colocada na sua caixa de mensagem: "' + msg + '" (basta enviar!).';
+    } else {
+      toast.textContent = 'Selecionada: ' + meta[currentV].label + '. Responda no chat qual variante (ou mistura de elementos) preferiu!';
+    }
+    toast.style.display = 'block';
+  }
+</script>
+</body>
+</html>
