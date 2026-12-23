@@ -142,6 +142,31 @@ describe('RecorderController', () => {
     await controller.cancel();
   });
 
+  it('flushes the data so far before an automatic pause and reports a dead track on resume', async () => {
+    const controller = await RecorderController.start({
+      recordingId: await newRow(),
+      mimeType: 'audio/webm;codecs=opus',
+    });
+    const fake = rec(0);
+    expect(fake.requestDataCalls).toBe(0);
+    controller.pause({ flush: true }); // the visibilitychange path
+    expect(fake.requestDataCalls).toBe(1);
+    expect(fake.state).toBe('paused');
+    controller.pause(); // plain pause does not ask for data
+    expect(fake.requestDataCalls).toBe(1);
+    controller.resume();
+    expect(controller.resume()).toBe('no-track'); // not paused anymore: nothing to resume
+    controller.pause();
+    expect(controller.resume()).toBe('resumed');
+    // The microphone track died while hidden (OS revoked it): no resume into silence.
+    controller.pause();
+    const track = recorderMocks.stream?.tracks[0];
+    if (track) track.readyState = 'ended';
+    expect(controller.resume()).toBe('no-track');
+    expect(fake.resumeCalls).toBe(2);
+    await controller.cancel();
+  });
+
   it('stops by itself at the limit with reason limit (injected short limit)', async () => {
     const onFinished = vi.fn();
     const id = await newRow();

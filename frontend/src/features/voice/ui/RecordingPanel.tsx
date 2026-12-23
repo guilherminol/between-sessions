@@ -36,6 +36,11 @@ export function RecordingPanel({ recorder, onFinish, onCancel, headingId }: Reco
         {strings.voice.recording.title}
       </div>
       {limitReached ? <p className="vs-note">{strings.voice.recording.limitReached}</p> : null}
+      {recorder.autoPaused ? (
+        <p className="vs-note" role="status">
+          {strings.voice.recording.autoPaused}
+        </p>
+      ) : null}
       <p className="vs-prompt">{strings.voice.recording.prompt}</p>
       <Wave levels={recorder.levels} paused={paused} />
       <div

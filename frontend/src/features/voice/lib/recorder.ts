@@ -15,6 +15,7 @@ export const AUDIO_BITS_PER_SECOND = 64_000;
 const TICK_MS = 250;
 
 export type StopReason = 'user' | 'limit' | 'external';
+export type ResumeResult = 'resumed' | 'no-track';
 
 export interface RecorderControllerOptions {
   recordingId: number;
@@ -117,17 +118,34 @@ export class RecorderController {
     return this.recorder.state;
   }
 
-  pause(): void {
+  /**
+   * `flush` asks the recorder for its data so far right before pausing (`requestData()` is
+   * spec-defined in the recording state): the chunk is on its way to IndexedDB before the
+   * tab goes dark. Used by the automatic pause on `visibilitychange` (D-18), where Android
+   * silences a background tab's microphone; the manual pause keeps the plain path.
+   */
+  pause(options: { flush?: boolean } = {}): void {
+    if (this.recorder.state !== 'recording') return;
+    if (options.flush) {
+      try {
+        this.recorder.requestData();
+      } catch {
+        /* inactive meanwhile: the onstop path finalizes what was written */
+      }
+    }
     if (this.recorder.state !== 'recording') return;
     this.pausedAt = this.now();
     this.recorder.pause();
   }
 
-  resume(): void {
-    if (this.recorder.state !== 'paused') return;
+  /** Resumes after a pause; `no-track` when the microphone track died meanwhile (ended). */
+  resume(): ResumeResult {
+    if (this.recorder.state !== 'paused') return 'no-track';
+    if (this.stream.getTracks().every((track) => track.readyState === 'ended')) return 'no-track';
     if (this.pausedAt !== null) this.pausedMs += this.now() - this.pausedAt;
     this.pausedAt = null;
     this.recorder.resume();
+    return 'resumed';
   }
 
   /** Stops everything and resolves once the row is `ready`; returns the finished record. */

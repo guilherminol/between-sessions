@@ -143,6 +143,66 @@ describe('useRecorder', () => {
     });
   });
 
+  it('pauses by itself (chunk flushed) when the tab goes hidden while recording, and says so', async () => {
+    const { result } = renderHook(() => useRecorder());
+    await act(async () => {
+      await result.current.start();
+    });
+    expect(result.current.autoPaused).toBe(false);
+    const hidden = () => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const visible = () => {
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    act(hidden);
+    expect(result.current.state).toBe('paused');
+    expect(result.current.autoPaused).toBe(true);
+    expect(rec().requestDataCalls).toBe(1); // the safe path: data on its way before the pause
+    expect(rec().pauseCalls).toBe(1);
+    act(visible); // coming back does not resume on its own: the patient decides
+    expect(result.current.state).toBe('paused');
+    expect(result.current.autoPaused).toBe(true);
+    act(() => result.current.resume());
+    expect(result.current.state).toBe('recording');
+    expect(result.current.autoPaused).toBe(false);
+    act(hidden); // hidden again while recording pauses again
+    expect(result.current.state).toBe('paused');
+    act(() => result.current.pause()); // a manual pause is not reported as automatic
+    expect(result.current.autoPaused).toBe(false);
+    act(hidden); // hidden while already paused (manual): nothing changes
+    expect(result.current.autoPaused).toBe(false);
+    await act(async () => {
+      await result.current.cancel();
+    });
+  });
+
+  it('ignores visibility changes while idle and finalizes when the track died while hidden', async () => {
+    const { result } = renderHook(() => useRecorder());
+    act(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(result.current.state).toBe('idle');
+    await act(async () => {
+      await result.current.start();
+    });
+    act(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(result.current.state).toBe('paused');
+    const track = recorderMocks.stream?.tracks[0];
+    if (track) track.readyState = 'ended';
+    act(() => result.current.resume());
+    await waitFor(() => expect(result.current.lastFinished?.state).toBe('ready'));
+    expect(result.current.state).toBe('idle');
+    expect(result.current.autoPaused).toBe(false);
+    expect(result.current.lastStopReason).toBe('external'); // what was saved is kept
+  });
+
   it('stop resolves a ready record with the elapsed duration', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { result } = renderHook(() => useRecorder());

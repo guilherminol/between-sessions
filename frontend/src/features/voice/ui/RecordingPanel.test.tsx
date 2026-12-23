@@ -19,6 +19,7 @@ function recorder(overrides: Partial<UseRecorderResult> = {}): UseRecorderResult
     error: null,
     lastStopReason: null,
     lastFinished: null,
+    autoPaused: false,
     start: vi.fn(async () => undefined),
     pause: vi.fn(),
     resume: vi.fn(),
@@ -70,6 +71,20 @@ describe('RecordingPanel', () => {
     expect(
       screen.queryByText(interpolate(strings.voice.recording.safePillOther, { n: 1 })),
     ).toBeNull();
+  });
+
+  it('explains an automatic pause calmly and keeps Retomar and Concluir e transcrever', () => {
+    render(
+      <RecordingPanel
+        recorder={recorder({ state: 'paused', autoPaused: true, chunkCount: 2 })}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+        headingId="h"
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(strings.voice.recording.autoPaused);
+    expect(screen.getByRole('button', { name: strings.voice.recording.resume })).toBeEnabled();
+    expect(screen.getByRole('button', { name: strings.voice.recording.finish })).toBeEnabled();
   });
 
   it('announces every fifth part', () => {

@@ -22,6 +22,8 @@ export interface UseRecorderResult {
   error: RecorderErrorKind;
   lastStopReason: StopReason | null;
   lastFinished: RecordingRecord | null;
+  /** True while paused because the tab went hidden (not by the patient): shown as a calm note. */
+  autoPaused: boolean;
   start: () => Promise<void>;
   pause: () => void;
   resume: () => void;
@@ -48,13 +50,20 @@ export function useRecorder(): UseRecorderResult {
   const [error, setError] = useState<RecorderErrorKind>(null);
   const [lastStopReason, setLastStopReason] = useState<StopReason | null>(null);
   const [lastFinished, setLastFinished] = useState<RecordingRecord | null>(null);
+  const [autoPaused, setAutoPaused] = useState(false);
   const controllerRef = useRef<RecorderController | null>(null);
+  // Latest state for the visibilitychange listener (installed once, outside the render).
+  const stateRef = useRef<RecorderState>('idle');
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   const start = useCallback(async () => {
     if (controllerRef.current) return;
     setError(null);
     setLastStopReason(null);
     setLastFinished(null);
+    setAutoPaused(false);
     setState('starting');
     const picked = pickMimeType();
     if (!picked) {
@@ -97,12 +106,29 @@ export function useRecorder(): UseRecorderResult {
 
   const pause = useCallback(() => {
     controllerRef.current?.pause();
+    setAutoPaused(false); // a pause asked by the patient is never reported as automatic
     setState('paused');
   }, []);
 
   const resume = useCallback(() => {
-    controllerRef.current?.resume();
-    setState('recording');
+    const controller = controllerRef.current;
+    if (!controller) return;
+    setAutoPaused(false);
+    if (controller.resume() === 'resumed') {
+      setState('recording');
+      return;
+    }
+    // The microphone track ended while the tab was hidden (OS revoked it): transcribe what
+    // was saved, through the same path as an OS kill.
+    void controller
+      .stop('external')
+      .then((finished) => {
+        setLastStopReason('external');
+        setLastFinished(finished);
+        setState('idle');
+        setLevels(null);
+      })
+      .catch(() => setState('idle'));
   }, []);
 
   const stop = useCallback(async (): Promise<RecordingRecord | null> => {
@@ -115,6 +141,7 @@ export function useRecorder(): UseRecorderResult {
     setLastFinished(finished);
     setState('idle');
     setLevels(null);
+    setAutoPaused(false);
     return finished;
   }, [lastFinished]);
 
@@ -126,6 +153,7 @@ export function useRecorder(): UseRecorderResult {
     setLevels(null);
     setChunkCount(0);
     setElapsedMs(0);
+    setAutoPaused(false);
     setState('idle');
   }, []);
 
@@ -138,6 +166,21 @@ export function useRecorder(): UseRecorderResult {
     [],
   );
 
+  // Android keeps a hidden tab alive but silences its microphone, so a recording left alone
+  // would collect silence until the patient comes back (owner's finding, 2026-12-23). Pause
+  // through the safe path (chunk flushed to IndexedDB) and say so calmly on return; a tab the
+  // browser really kills is still covered by the recovery banner (interrupted row).
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'hidden' || stateRef.current !== 'recording') return;
+      controllerRef.current?.pause({ flush: true });
+      setAutoPaused(true);
+      setState('paused');
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
   return {
     state,
     elapsedMs,
@@ -148,6 +191,7 @@ export function useRecorder(): UseRecorderResult {
     error,
     lastStopReason,
     lastFinished,
+    autoPaused,
     start,
     pause,
     resume,

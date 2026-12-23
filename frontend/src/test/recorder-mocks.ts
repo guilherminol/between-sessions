@@ -40,6 +40,7 @@ export class FakeMediaRecorder {
   pauseCalls = 0;
   resumeCalls = 0;
   stopCalls = 0;
+  requestDataCalls = 0;
   chunkBytes = 1024;
   private timer: ReturnType<typeof setInterval> | null = null;
 
@@ -57,6 +58,13 @@ export class FakeMediaRecorder {
     if (timeslice) {
       this.timer = setInterval(() => this.emit(), timeslice);
     }
+  }
+
+  /** Spec-defined in the recording state: hands over the data gathered so far. */
+  requestData(): void {
+    if (this.state === 'inactive') throw new DOMException('inactive', 'InvalidStateError');
+    this.requestDataCalls += 1;
+    this.emit();
   }
 
   pause(): void {

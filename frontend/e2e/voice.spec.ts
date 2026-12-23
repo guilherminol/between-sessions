@@ -54,12 +54,13 @@ test('dictation: record with the fake microphone, transcribe on the fake provide
   await toggle.click();
   await expect(dialog.locator('#raw-transcript')).toHaveCount(0);
 
-  // Tags: two suggested chips + one free tag.
-  await dialog.getByRole('button', { name: 'ansiedade', exact: true }).click();
-  await dialog.getByRole('button', { name: 'trabalho', exact: true }).click();
-  await dialog.getByPlaceholder('Digitar uma tag…').fill('certeza');
+  // Tags: two suggested chips + one free tag, all with a capital first letter (owner's choice).
+  await expect(dialog.getByRole('button', { name: 'Ansiedade', exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Ansiedade', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Trabalho', exact: true }).click();
+  await dialog.getByPlaceholder('Digitar uma tag…').fill('  término da terapia ');
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
-  await expect(dialog.getByRole('button', { name: 'Remover certeza' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Remover Término da terapia' })).toBeVisible();
   await expect(dialog.getByText('Áudio será apagado ao salvar.')).toBeVisible(); // keep-audio defaults to off
 
   await dialog.getByRole('button', { name: 'Salvar na pauta' }).click();
@@ -67,7 +68,12 @@ test('dictation: record with the fake microphone, transcribe on the fake provide
   const card = page.locator('.ed-note', { hasText: CLEAN_FIRST_LINE }).first();
   await expect(card).toBeVisible();
   await expect(card.locator('.tag-voice')).toHaveText('voz');
-  await expect(card.locator('.ed-tags .tag-warm')).toHaveText(['ansiedade', 'certeza', 'trabalho']);
+  // The server orders a note's tags by lower(name): Ansiedade, Trabalho, Término da terapia.
+  await expect(card.locator('.ed-tags .tag-warm')).toHaveText([
+    'Ansiedade',
+    'Trabalho',
+    'Término da terapia',
+  ]);
   await expect(card.getByText('Para levar')).toBeVisible();
 
   // The phone keeps nothing after the save, and the server kept no audio.
@@ -81,9 +87,9 @@ test('dictation: record with the fake microphone, transcribe on the fake provide
   expect(saved.source).toBe('voice');
   expect(saved.raw_transcript).toBe(RAW);
   expect(saved.tags.map((t: { name: string }) => t.name).sort()).toEqual([
-    'ansiedade',
-    'certeza',
-    'trabalho',
+    'Ansiedade',
+    'Trabalho',
+    'Término da terapia',
   ]);
   expect(saved.has_audio).toBe(false);
 
@@ -151,6 +157,42 @@ test('Regravar discards the first recording and starts a fresh one', async ({ br
   await dialog.getByRole('button', { name: 'Descartar', exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(await indexeddbCounts(page)).toEqual({ recordings: 0, chunks: 0 });
+  await page.context().close();
+});
+
+test('leaving the screen mid-recording pauses it safely (chunk flushed) and says so on return; Retomar keeps going', async ({
+  browser,
+}) => {
+  const page = await loggedInPage(browser, { microphone: true });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Falar nota' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.waitFor();
+  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes?/)).toBeVisible({
+    timeout: 15_000,
+  });
+  // Android keeps a hidden tab alive but silences its microphone: the OS hide stand-in.
+  const setVisibility = (state: 'hidden' | 'visible') =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'visibilityState', { value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  await setVisibility('hidden');
+  await expect(dialog.getByRole('button', { name: 'Retomar' })).toBeVisible();
+  await expect(dialog.getByRole('status')).toHaveText('Gravação pausada ao sair da tela.');
+  await expect(dialog.getByRole('button', { name: 'Concluir e transcrever' })).toBeEnabled();
+  const pausedChunks = (await indexeddbCounts(page)).chunks; // everything so far is on the phone
+  await page.waitForTimeout(3500); // one more slice would have landed if it were still recording
+  expect((await indexeddbCounts(page)).chunks).toBe(pausedChunks);
+  await setVisibility('visible');
+  await expect(dialog.getByRole('status')).toHaveText('Gravação pausada ao sair da tela.'); // the patient decides
+  await dialog.getByRole('button', { name: 'Retomar' }).click();
+  await expect(dialog.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  await expect(dialog.getByRole('status')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Concluir e transcrever' }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Nota limpa · editável' })).toBeVisible({
+    timeout: 15_000,
+  });
   await page.context().close();
 });
 
