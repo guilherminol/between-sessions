@@ -10,10 +10,10 @@ Notes for therapy end up scattered across chats and loose notes. Between session
 
 ## What it does (v1)
 
-- **Zero-friction capture** — open on the phone and dump a thought by voice or text in seconds. The raw transcript is always preserved.
+- **Zero-friction capture** — open on the phone and dump a thought by voice or text in seconds. The raw transcript is always preserved. Leaving the app or locking the screen while recording pauses it safely (the audio so far stays on the phone) and tells you so when you come back.
 - **Living agenda** — every note starts as "to bring to session". After the session, triage each item as discussed, rolling to the next one, or closed.
 - **Post-session record** — a short guided flow for what was talked about, what resonated and the week's commitments.
-- **Connections, tags and pattern radar** — link related notes, mark emotions and triggers in one tap, and see recurring themes over the weeks.
+- **Connections, tags and pattern radar** — link related notes, mark emotions and triggers in one tap (tags read with a capital first letter; any spelling of a name is the same tag), and see recurring themes over the weeks.
 - **Contained AI** — an organizer plus one or two optional reflective questions, only on demand. It never acts as a therapist, never coaches and never interrupts.
 - **Selective sharing** — everything is private by default. Share only the notes you choose through a temporary, revocable, read-only link.
 - **Appearance** — Automático (follows the system), Claro or Escuro, chosen in Ajustes. The dark theme is a warm "Cacau" palette (Sketch 006) with WCAG AA contrast. The `<meta name="color-scheme">` and the CSS `color-scheme` follow the choice (`only light` when Claro is forced), which opts the page out of Chrome's Auto Dark Theme; Samsung Internet's own "force dark mode for web content" can still repaint pages and has to be switched off in that browser's settings.
