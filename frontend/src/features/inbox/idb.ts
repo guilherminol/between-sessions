@@ -44,6 +44,15 @@ export function openLocalDB(): Promise<IDBPDatabase<LocalDB>> {
   return dbPromise;
 }
 
+/** Closes the connection and forgets the cached promise (used by tests and after logout). */
+export async function closeLocalDB(): Promise<void> {
+  if (dbPromise) {
+    const db = await dbPromise.catch(() => null);
+    db?.close();
+    dbPromise = null;
+  }
+}
+
 /** Empties the draft and the outbox (called on logout so no note text stays on a shared device). */
 export async function clearLocalData(): Promise<void> {
   const db = await openLocalDB();

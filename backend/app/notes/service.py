@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.models import Note, User
 from app.notes import repository
 from app.schemas import NoteCreate, NoteRead, _first_line_title
+
+# The client's date is kept exactly, but only within a sanity window: offline notes may carry an
+# old or slightly future timestamp, never before 2000 nor more than a year ahead.
+EARLIEST_OCCURRED_AT = datetime(2000, 1, 1, tzinfo=UTC)
+
+
+def validate_occurred_at(value: datetime) -> None:
+    aware = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    if aware < EARLIEST_OCCURRED_AT or aware > datetime.now(UTC) + timedelta(days=365):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "occurred_at out of range")
 
 
 def to_read(note: Note) -> NoteRead:
@@ -32,12 +44,14 @@ def create_note(db: Session, user: User, payload: NoteCreate) -> tuple[NoteRead,
     if existing is not None:
         return to_read(existing), False
 
+    validate_occurred_at(payload.occurred_at)
+
     note = Note(
         user_id=user.id,
         client_id=payload.client_id,
         title=_first_line_title(payload.body),
         body=payload.body,
-        occurred_at=payload.occurred_at.isoformat(),
+        occurred_at=payload.occurred_at.isoformat(),  # client date preserved (D-05)
         status=payload.status,
     )
     repository.add(db, note)

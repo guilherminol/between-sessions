@@ -31,6 +31,12 @@ export function subscribeQueue(listener: Listener): () => void {
   };
 }
 
+/** Test isolation: forgets any in-flight flush and syncing markers (no stored data is touched). */
+export function resetQueueForTests(): void {
+  inFlight = null;
+  syncing.clear();
+}
+
 export function isSyncing(clientId: string): boolean {
   return syncing.has(clientId);
 }
