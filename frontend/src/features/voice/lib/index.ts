@@ -14,3 +14,11 @@ export {
 } from './useRecorder';
 export { useRecovery, type UseRecoveryResult } from './useRecovery';
 export { recover, recoverPending, discardRecording } from './recovery';
+export {
+  deleteRecording,
+  getRecording,
+  patchRecording,
+  listReady,
+  listInterrupted,
+} from './recordingStore';
+export { transcribeRecording } from './transcribe';

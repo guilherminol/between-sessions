@@ -33,3 +33,15 @@ describe('i18n resource', () => {
     expect((strings as Strings).inbox.prompt).toBe('O que passou pela cabeça agora?');
   });
 });
+
+describe('voice strings', () => {
+  it('carry the Sketch 002 A copy and the suggested tags from the Copywriting Contract', () => {
+    expect(strings.voice.recording.prompt).toBe('Pode falar, eu organizo depois');
+    expect(strings.voice.recording.safePill).toBe('Salvo no celular · {n} partes');
+    expect(strings.voice.tags.suggestedEmotions).toHaveLength(8);
+    expect(strings.voice.tags.suggestedTriggers).toHaveLength(6);
+    expect(strings.voice.provider.groq).toBe('Groq API');
+    expect(strings.inbox.voice).toBe('Falar nota');
+    expect(strings.inbox.chipVoice).toBe('voz');
+  });
+});

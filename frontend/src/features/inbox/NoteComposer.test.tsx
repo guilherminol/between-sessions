@@ -21,9 +21,30 @@ describe('NoteComposer', () => {
     expect(screen.getByRole('textbox', { name: strings.inbox.composerLabel })).toBeInTheDocument();
     const save = screen.getByRole('button', { name: strings.inbox.save });
     expect(save).toBeDisabled();
+    // Phase 2: the voice button is live when the browser can record (no mock container = unsupported copy).
+    expect(screen.getByRole('button', { name: strings.voice.button.unsupported })).toBeDisabled();
+  });
+
+  it('enables Falar nota when a container is supported and opens the voice sheet', async () => {
+    const { recorderMocks } = await import('@/test/recorder-mocks');
+    recorderMocks.supported = new Set(['audio/webm;codecs=opus']);
+    const onStartRecording = vi.fn();
+    render(<NoteComposer onSave={vi.fn()} onStartRecording={onStartRecording} />);
+    const voice = screen.getByRole('button', { name: strings.inbox.voice });
+    expect(voice).toBeEnabled();
+    expect(voice).toHaveAttribute('aria-describedby', 'voice-hint');
+    expect(screen.getByText(strings.voice.button.hint)).toHaveClass('sr-only');
+    await userEvent.click(voice);
+    expect(onStartRecording).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks the voice button busy and disabled while the sheet is opening', async () => {
+    const { recorderMocks } = await import('@/test/recorder-mocks');
+    recorderMocks.supported = new Set(['audio/mp4']);
+    render(<NoteComposer onSave={vi.fn()} onStartRecording={vi.fn()} voicePending />);
     expect(screen.getByRole('button', { name: strings.inbox.voice })).toBeDisabled();
     expect(screen.getByRole('button', { name: strings.inbox.voice })).toHaveAttribute(
-      'aria-disabled',
+      'aria-busy',
       'true',
     );
   });

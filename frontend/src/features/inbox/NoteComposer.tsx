@@ -9,10 +9,17 @@ import { VoiceButton } from './VoiceButton';
 export interface NoteComposerProps {
   /** Saves through the outbox (resolves once the request settled, or immediately offline). */
   onSave: (body: string) => Promise<void>;
+  /** Opens the voice sheet (Phase 2); the button is disabled when the browser cannot record. */
+  onStartRecording?: () => void;
+  voicePending?: boolean;
 }
 
-/** Prompt over a borderless textarea; Salvar nota, Escrever and the disabled voice button. */
-export function NoteComposer({ onSave }: NoteComposerProps) {
+/** Prompt over a borderless textarea; Salvar nota, Escrever and the voice button. */
+export function NoteComposer({
+  onSave,
+  onStartRecording,
+  voicePending = false,
+}: NoteComposerProps) {
   const [body, setBody] = useState('');
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -76,7 +83,10 @@ export function NoteComposer({ onSave }: NoteComposerProps) {
         rows={expanded ? 7 : 3}
       />
       <div className="ed-bar">
-        <VoiceButton />
+        <VoiceButton
+          onStartRecording={onStartRecording ?? (() => undefined)}
+          pending={voicePending}
+        />
         <Button
           variant="secondary"
           className="ed-type"

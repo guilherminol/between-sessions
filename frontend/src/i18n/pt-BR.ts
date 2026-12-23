@@ -5,6 +5,7 @@ import inbox from './pt-BR/inbox';
 import sessions from './pt-BR/sessions';
 import settings from './pt-BR/settings';
 import shell from './pt-BR/shell';
+import voice from './pt-BR/voice';
 
 export const ptBR = {
   common,
@@ -13,6 +14,7 @@ export const ptBR = {
   auth,
   sessions,
   settings,
+  voice,
 } as const;
 
 export type PtBR = typeof ptBR;
