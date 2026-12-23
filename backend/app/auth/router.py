@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hmac
+import logging
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
@@ -28,6 +29,8 @@ from app.db import get_db
 from app.models import Credential, User, WebauthnChallenge
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+logger = logging.getLogger("between_sessions.auth")
 
 CHALLENGE_COOKIE = "wu_challenge"
 CHALLENGE_TTL_SECONDS = 5 * 60
@@ -93,7 +96,7 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _issue_challenge(db: Session, kind: str, user: User) -> str:
+def _issue_challenge(db: Session, kind: str, user: User, challenge: bytes) -> str:
     """Stores a single-use challenge and returns the opaque token the browser will hold."""
     token = secrets.token_urlsafe(32)
     db.add(
@@ -101,7 +104,7 @@ def _issue_challenge(db: Session, kind: str, user: User) -> str:
             token_hash=hash_token(token),
             kind=kind,
             user_id=user.id,
-            challenge=secrets.token_bytes(32),
+            challenge=challenge,
             expires_at=_utcnow() + timedelta(seconds=CHALLENGE_TTL_SECONDS),
         )
     )
@@ -309,8 +312,10 @@ def register_options(
     db: Session = Depends(get_db),
 ) -> Response:
     credentials = list(db.scalars(select(Credential).where(Credential.user_id == user.id)).all())
-    options_json, _challenge = webauthn.registration_options(user, credentials, settings)
-    return _options_response(options_json, _issue_challenge(db, "register", user), settings)
+    options_json, challenge = webauthn.registration_options(user, credentials, settings)
+    return _options_response(
+        options_json, _issue_challenge(db, "register", user, challenge), settings
+    )
 
 
 @router.post("/webauthn/register/verify", response_model=OkResponse)
@@ -329,6 +334,7 @@ def register_verify(
     try:
         verification = webauthn.verify_registration(payload, challenge, settings)
     except webauthn.InvalidRegistrationResponse as exc:
+        logger.warning("WebAuthn registration verification failed: %s", exc)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, PASSKEY_FAILED) from exc
     transports = payload.get("response", {}).get("transports", [])
     db.add(
@@ -359,8 +365,10 @@ def authenticate_options(
         or not db.scalars(select(Credential).where(Credential.user_id == owner.id)).first()
     ):
         raise HTTPException(status.HTTP_404_NOT_FOUND, PASSKEY_FAILED)
-    options_json, _challenge = webauthn.authentication_options(settings)
-    return _options_response(options_json, _issue_challenge(db, "authenticate", owner), settings)
+    options_json, challenge = webauthn.authentication_options(settings)
+    return _options_response(
+        options_json, _issue_challenge(db, "authenticate", owner, challenge), settings
+    )
 
 
 @router.post("/webauthn/authenticate/verify", response_model=OkResponse)

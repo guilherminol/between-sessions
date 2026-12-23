@@ -3,7 +3,9 @@
  * build host when Docker is not available. It serves the built SPA (frontend/dist) and
  * the API on E2E_BASE_URL (default http://127.0.0.1:8080) with a fresh SQLCipher file
  * under a temp directory. State is kept in a JSON file so Playwright workers (separate
- * processes) can reset/stop the stack started by the global setup.
+ * processes) can reset/stop the stack started by the global setup. The base URL defaults
+ * to http://localhost:8080 (not 127.0.0.1): WebAuthn requires a domain RP ID and Chromium
+ * only exempts `localhost` from being a registrable domain.
  *
  *   E2E_STACK=external  -> assume the Compose stack is already up at E2E_BASE_URL
  *   E2E_STACK=local     -> (default) manage the process from here
@@ -19,7 +21,7 @@ export const OWNER_PASSWORD = 'correct horse battery staple';
 
 const frontendDir = fileURLToPath(new URL('..', import.meta.url));
 const backendDir = path.resolve(frontendDir, '..', 'backend');
-export const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8080';
+export const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:8080';
 
 const stateDir = path.join(frontendDir, 'node_modules', '.cache', 'between-sessions-e2e');
 const stateFile = path.join(stateDir, 'stack.json');
@@ -108,12 +110,27 @@ export function stopLocalStack(): void {
   rmSync(stateFile, { force: true });
 }
 
+async function stopLocalStackAndWait(timeoutMs = 10_000): Promise<void> {
+  const state = readState();
+  stopLocalStack();
+  if (!state) return;
+  const deadline = Date.now() + timeoutMs;
+  while (isAlive(state.pid) && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  if (isAlive(state.pid)) {
+    try {
+      process.kill(state.pid, 'SIGKILL');
+    } catch {
+      /* gone */
+    }
+  }
+}
+
 function spawnUvicorn(): ChildProcess {
   mkdirSync(dataDir, { recursive: true });
   const port = portOf(baseURL);
   const args = [
-    'run',
-    'uvicorn',
     'app.main:app',
     '--host',
     '127.0.0.1',
@@ -123,7 +140,8 @@ function spawnUvicorn(): ChildProcess {
     '--forwarded-allow-ips',
     '127.0.0.1',
   ];
-  const child = spawn('uv', args, {
+  // The venv's uvicorn directly (no `uv run` wrapper): the tracked pid is the server itself.
+  const child = spawn(path.join(backendDir, '.venv', 'bin', 'uvicorn'), args, {
     cwd: backendDir,
     env: stackEnv(true),
     stdio: ['ignore', 'inherit', 'inherit'],
@@ -141,7 +159,7 @@ export async function ensureLocalStack(): Promise<void> {
     await waitForHealth(5_000).catch(() => stopLocalStack());
   }
   mkdirSync(stateDir, { recursive: true });
-  stopLocalStack();
+  await stopLocalStackAndWait();
   const child = spawnUvicorn();
   if (child.pid === undefined) throw new Error('could not spawn uvicorn');
   writeFileSync(stateFile, JSON.stringify({ pid: child.pid, dbFile } satisfies StackState));
@@ -159,7 +177,7 @@ export async function resetLocalStack(): Promise<void> {
     await waitForHealth(60_000);
     return;
   }
-  stopLocalStack();
+  await stopLocalStackAndWait();
   const child = spawnUvicorn();
   if (child.pid === undefined) throw new Error('could not spawn uvicorn');
   writeFileSync(stateFile, JSON.stringify({ pid: child.pid, dbFile } satisfies StackState));
