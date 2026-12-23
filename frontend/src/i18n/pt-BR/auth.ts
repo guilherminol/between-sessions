@@ -1,7 +1,66 @@
-/** Access screens (filled by plan 01-02). */
+/** Access screens: setup, login, errors and the Ajustes access panel. */
 const auth = {
   title: 'Entre Sessões',
   notConfigured: 'Acesso ainda não configurado',
+  setup: {
+    heading: 'Criar meu acesso',
+    intro: 'Primeiro acesso: defina uma senha para manter este caderno privado.',
+    setupSecretLabel: 'Código de configuração',
+    passwordLabel: 'Escolha uma senha de acesso',
+    confirmPasswordLabel: 'Confirmar senha',
+    continue: 'Continuar',
+    creating: 'Criando…',
+    mismatch: 'As senhas não coincidem.',
+    tooShort: 'Use pelo menos 10 caracteres.',
+    secretRejected: 'Código de configuração incorreto.',
+    alreadyExists: 'O acesso já foi configurado. Entre com a senha.',
+  },
+  passkeyStep: {
+    heading: 'Cadastrar uma passkey',
+    body: 'Use a biometria do celular para entrar sem digitar a senha.',
+    register: 'Cadastrar passkey',
+    skip: 'Agora não',
+  },
+  login: {
+    passwordLabel: 'Senha de acesso',
+    submit: 'Entrar',
+    submitting: 'Entrando…',
+    passkey: 'Entrar com passkey',
+  },
+  errors: {
+    wrongPassword: 'Senha incorreta.',
+    passkeyFailed: 'Não foi possível verificar a passkey. Tente de novo.',
+    tooManyAttempts: 'Muitas tentativas. Aguarde um instante antes de tentar de novo.',
+    network: 'Sem conexão. Verifique a internet e tente de novo.',
+    generic: 'Algo deu errado.',
+  },
+  rateLimitWait: 'Tentar de novo em instantes',
+  panel: {
+    title: 'Acesso',
+    passkeysHeading: 'Passkeys',
+    emptyPasskeysTitle: 'Nenhuma passkey cadastrada',
+    emptyPasskeysBody: 'Use a biometria do celular para entrar sem digitar a senha.',
+    addPasskey: 'Cadastrar passkey',
+    remove: 'Remover',
+    loading: 'Carregando…',
+    removeConfirm: 'Remover passkey: você ainda poderá entrar com a senha. Confirmar?',
+    addFailed: 'Não foi possível cadastrar a passkey.',
+    removeFailed: 'Não foi possível remover a passkey.',
+    passwordHeading: 'Senha',
+    changePassword: 'Alterar senha',
+    currentPassword: 'Senha atual',
+    newPassword: 'Nova senha',
+    confirmNewPassword: 'Confirmar nova senha',
+    savePassword: 'Salvar nova senha',
+    saving: 'Salvando…',
+    passwordChanged: 'Senha alterada.',
+    passwordMismatch: 'As senhas não coincidem.',
+    logout: 'Sair',
+    logoutAll: 'Encerrar todas as sessões',
+    logoutConfirm: 'Sair: encerra esta sessão neste dispositivo.',
+    logoutAllConfirm:
+      'Encerrar todas as sessões: você precisará entrar de novo em todos os dispositivos.',
+  },
 } as const;
 
 export default auth;

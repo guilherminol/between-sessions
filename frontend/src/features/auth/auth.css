@@ -1,10 +1,11 @@
+/* Login / setup screens and the Ajustes access panel: serif headings, 360 px column, calm errors. */
 .auth {
   max-width: 360px;
   margin: 0 auto;
   padding: calc(var(--space-6) + var(--space-2)) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: calc(var(--space-6) + var(--space-2));
   min-height: 100dvh;
   justify-content: center;
 }
@@ -19,4 +20,159 @@
 .auth__note {
   font-size: 15px;
   color: var(--color-text-muted);
+  margin-top: calc(-1 * var(--space-6));
+}
+
+.auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.auth__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.auth__error {
+  font-size: 13px;
+  color: var(--color-danger);
+  line-height: 1.45;
+}
+
+.ed-type {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 40px;
+  align-self: flex-start;
+}
+
+.ed-type:not(:disabled):hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+.ed-type:disabled {
+  opacity: 0.45;
+}
+
+/* Ajustes › Acesso panel */
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.panel__heading {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.panel__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.panel__subheading {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.panel__muted {
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
+
+.panel__empty-title {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.panel__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.panel__row-name {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel__danger {
+  background: transparent;
+  border: none;
+  color: var(--color-danger);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  padding: var(--space-1) var(--space-2);
+  min-height: 36px;
+}
+
+.panel__actions {
+  flex-direction: row;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.panel__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+}
+
+.panel__input {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  min-height: 44px;
+}
+
+.panel__error {
+  font-size: 13px;
+  color: var(--color-danger);
+  line-height: 1.45;
+}
+
+.panel__notice {
+  font-size: 13px;
+  color: var(--color-secondary-text);
 }
