@@ -79,6 +79,9 @@ export function flush(): Promise<FlushResult> {
             body: item.body,
             client_id: item.clientId,
             occurred_at: item.occurredAt,
+            ...(item.source === 'voice'
+              ? { source: 'voice', raw_transcript: item.rawTranscript, tags: item.tags ?? [] }
+              : {}),
           };
           await createNote(payload);
           await db.delete('outbox', item.id as number);

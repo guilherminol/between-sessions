@@ -1,6 +1,12 @@
 import { api } from '@/lib/api';
 import { z } from 'zod';
 
+export const tagSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  kind: z.enum(['emotion', 'trigger', 'custom']),
+});
+
 export const noteSchema = z.object({
   id: z.number(),
   client_id: z.string().uuid(),
@@ -8,6 +14,10 @@ export const noteSchema = z.object({
   body: z.string(),
   occurred_at: z.string(),
   status: z.literal('para_levar'),
+  source: z.enum(['text', 'voice']),
+  raw_transcript: z.string().nullable(),
+  tags: z.array(tagSchema),
+  has_audio: z.boolean(),
   created_at: z.string(),
 });
 
@@ -19,6 +29,10 @@ export interface CreateNotePayload {
   body: string;
   client_id: string;
   occurred_at: string;
+  /** Phase 2 (voice): present only on dictated notes. */
+  source?: 'text' | 'voice';
+  raw_transcript?: string;
+  tags?: string[];
 }
 
 /** Title = first non-empty line, truncated to 80 code points (mirrors the backend rule). */

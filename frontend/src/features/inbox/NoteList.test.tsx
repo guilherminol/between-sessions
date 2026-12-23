@@ -13,6 +13,8 @@ const note = (over: Partial<NoteView>): NoteView => ({
   body: 'Depois de uma semana focado, senti culpa por querer um tempo só meu.',
   occurredAt: '2026-12-23T22:40:00Z',
   status: 'para_levar',
+  source: 'text',
+  tags: [],
   sync: 'synced',
   ...over,
 });
@@ -60,5 +62,54 @@ describe('NoteList', () => {
     expect(screen.getByText(strings.inbox.chipParaLevar)).toBeInTheDocument();
     expect(screen.getByText(strings.inbox.chipLocal)).toBeInTheDocument();
     expect(screen.getByText(strings.inbox.chipSyncing)).toBeInTheDocument();
+  });
+});
+
+describe('voice note cards', () => {
+  it('shows the voz chip and the tags of a voice note', () => {
+    render(
+      <NoteList
+        notes={[
+          note({
+            key: 'server-2',
+            title: 'Cena de série disparou busca por certeza',
+            source: 'voice',
+            tags: [
+              { id: 1, name: 'certeza', kind: 'custom' },
+              { id: 2, name: 'Trabalho', kind: 'trigger' },
+            ],
+          }),
+        ]}
+        loading={false}
+        error={null}
+        onRetry={vi.fn()}
+      />,
+    );
+    const card = screen
+      .getByRole('heading', { name: 'Cena de série disparou busca por certeza' })
+      .closest('article');
+    expect(card).toHaveAttribute('data-source', 'voice');
+    expect(card?.querySelector('.tag-voice')).toHaveTextContent(strings.inbox.chipVoice);
+    expect(card?.querySelectorAll('.ed-tags .tag-warm')).toHaveLength(2);
+    expect(screen.getByLabelText(strings.voice.card.tagsLabel)).toBeInTheDocument();
+  });
+
+  it('shows neither the voz chip nor a tag row on a text note', () => {
+    render(<NoteList notes={[note({})]} loading={false} error={null} onRetry={vi.fn()} />);
+    expect(document.querySelector('.tag-voice')).toBeNull();
+    expect(document.querySelector('.ed-tags')).toBeNull();
+  });
+
+  it('shows the voz chip without tags on a voice note with none', () => {
+    render(
+      <NoteList
+        notes={[note({ source: 'voice', tags: [] })]}
+        loading={false}
+        error={null}
+        onRetry={vi.fn()}
+      />,
+    );
+    expect(document.querySelectorAll('.tag-voice')).toHaveLength(1);
+    expect(document.querySelector('.ed-tags')).toBeNull();
   });
 });

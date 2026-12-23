@@ -173,3 +173,51 @@ describe('outbox voice fields', () => {
     });
   });
 });
+
+describe('outbox voice fields on the wire', () => {
+  beforeEach(async () => {
+    vi.mocked(api.createNote).mockReset();
+    online(false);
+    await reset();
+  });
+
+  afterEach(async () => {
+    await reset();
+  });
+
+  it('posts a voice item with source, raw_transcript and tags; a text item without them', async () => {
+    vi.mocked(api.createNote).mockImplementation(
+      async (p) => ({ id: 1, client_id: p.client_id }) as never,
+    );
+    online(false);
+    await enqueue({
+      clientId: 'v',
+      body: 'Nota por voz',
+      occurredAt: '2026-12-23T22:42:00-03:00',
+      source: 'voice',
+      rawTranscript: '  Nota por voz  ',
+      tags: ['ansiedade', 'Trabalho'],
+    });
+    await enqueue({
+      clientId: 't',
+      body: 'Nota digitada',
+      occurredAt: '2026-12-23T22:43:00-03:00',
+    });
+    await flush();
+    const calls = vi.mocked(api.createNote).mock.calls.map((c) => c[0]);
+    expect(calls[0]).toEqual({
+      body: 'Nota por voz',
+      client_id: 'v',
+      occurred_at: '2026-12-23T22:42:00-03:00',
+      source: 'voice',
+      raw_transcript: '  Nota por voz  ',
+      tags: ['ansiedade', 'Trabalho'],
+    });
+    expect(calls[1]).toEqual({
+      body: 'Nota digitada',
+      client_id: 't',
+      occurred_at: '2026-12-23T22:43:00-03:00',
+    });
+    expect('source' in (calls[1] as object)).toBe(false);
+  });
+});

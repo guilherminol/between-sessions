@@ -7,6 +7,12 @@ import { enqueue, flush, subscribeQueue, type QueueSnapshot } from './queue';
 export type SyncState = 'synced' | 'local' | 'syncing';
 
 /** One card: a server note or a queued (local) note, merged in date order. */
+export interface NoteTagView {
+  id: number | null;
+  name: string;
+  kind: 'emotion' | 'trigger' | 'custom';
+}
+
 export interface NoteView {
   key: string;
   clientId: string;
@@ -14,6 +20,8 @@ export interface NoteView {
   body: string;
   occurredAt: string;
   status: 'para_levar';
+  source: 'text' | 'voice';
+  tags: NoteTagView[];
   sync: SyncState;
 }
 
@@ -30,7 +38,16 @@ export interface UseNotesResult {
   error: 'network' | 'generic' | null;
   refresh: () => Promise<void>;
   /** Saves a note through the outbox (optimistic card) and flushes when online; never throws. */
-  addNote: (body: string) => Promise<SaveOutcome>;
+  addNote: (body: string, extra?: AddNoteExtra) => Promise<SaveOutcome>;
+}
+
+export interface AddNoteExtra {
+  source?: 'text' | 'voice';
+  rawTranscript?: string;
+  tags?: string[];
+  /** A voice note keeps the recording's client id and date (the note is the recording). */
+  clientId?: string;
+  occurredAt?: string;
 }
 
 export function classifyError(err: unknown): 'network' | 'generic' {
@@ -45,6 +62,8 @@ function fromServer(note: Note): NoteView {
     body: note.body,
     occurredAt: note.occurred_at,
     status: note.status,
+    source: note.source,
+    tags: note.tags,
     sync: 'synced',
   };
 }
@@ -57,6 +76,8 @@ function fromOutbox(item: OutboxItem, syncing: ReadonlySet<string>): NoteView {
     body: item.body,
     occurredAt: item.occurredAt,
     status: 'para_levar',
+    source: item.source ?? 'text',
+    tags: (item.tags ?? []).map((name) => ({ id: null, name, kind: 'custom' as const })),
     sync: syncing.has(item.clientId) ? 'syncing' : 'local',
   };
 }
@@ -144,8 +165,15 @@ export function useNotes(): UseNotesResult {
   }, [serverNotes, outbox, syncing]);
 
   const addNote = useCallback(
-    async (body: string): Promise<SaveOutcome> => {
-      await enqueue({ clientId: crypto.randomUUID(), body, occurredAt: new Date().toISOString() });
+    async (body: string, extra?: AddNoteExtra): Promise<SaveOutcome> => {
+      await enqueue({
+        clientId: extra?.clientId ?? crypto.randomUUID(),
+        body,
+        occurredAt: extra?.occurredAt ?? new Date().toISOString(),
+        ...(extra?.source === 'voice'
+          ? { source: 'voice' as const, rawTranscript: extra.rawTranscript, tags: extra.tags }
+          : {}),
+      });
       if (!navigator.onLine) return { synced: false, queued: true };
       const result = await flush();
       if (result.sent > 0) await refresh();

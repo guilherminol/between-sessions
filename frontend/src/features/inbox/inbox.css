@@ -172,3 +172,36 @@
 .ed-note[data-sync='local'] {
   border-style: dashed;
 }
+
+/* Phase 2: voice chip on the date row and the tag row under the text (plain text, never buttons here) */
+.ed-date__chips {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.tag-voice {
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.ed-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+
+.ed-tags .tag-warm {
+  font-size: 11px;
+}
+
+.ed-mic:enabled:hover {
+  background: var(--color-primary-hover);
+}
+
+.ed-mic:enabled:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

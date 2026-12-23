@@ -10,20 +10,25 @@ export interface NoteCardProps {
   note: NoteView;
 }
 
-/** Dated card: relative day + status/sync chip, serif title, 3-line preview that expands on tap. */
+/** Dated card: relative day + voice/status chip, serif title, 3-line preview that expands on tap, tags. */
 export function NoteCard({ note }: NoteCardProps) {
   const [expanded, setExpanded] = useState(false);
   const preview = note.body.trim();
   const long = preview.split('\n').length > 3 || preview.length > 160;
   return (
-    <article className="ed-note" data-sync={note.sync}>
+    <article className="ed-note" data-sync={note.sync} data-source={note.source}>
       <div className="ed-date">
         <span>{formatRelativeDay(note.occurredAt)}</span>
-        {note.sync === 'synced' ? (
-          <span className="tag-warm">{strings.inbox.chipParaLevar}</span>
-        ) : (
-          <SyncIndicator state={note.sync} />
-        )}
+        <span className="ed-date__chips">
+          {note.source === 'voice' ? (
+            <span className="tag-warm tag-voice">{strings.inbox.chipVoice}</span>
+          ) : null}
+          {note.sync === 'synced' ? (
+            <span className="tag-warm">{strings.inbox.chipParaLevar}</span>
+          ) : (
+            <SyncIndicator state={note.sync} />
+          )}
+        </span>
       </div>
       <h2 className="ed-title">{note.title}</h2>
       <button
@@ -35,6 +40,15 @@ export function NoteCard({ note }: NoteCardProps) {
       >
         {preview}
       </button>
+      {note.tags.length > 0 ? (
+        <div className="ed-tags" aria-label={strings.voice.card.tagsLabel}>
+          {note.tags.map((tag) => (
+            <span key={`${tag.id ?? 'local'}-${tag.name}`} className="tag-warm">
+              {tag.name}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </article>
   );
 }
