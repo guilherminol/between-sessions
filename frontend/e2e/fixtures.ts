@@ -5,6 +5,7 @@ import {
   type Browser,
   type Page,
 } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 
 import { E2E_SETUP_SECRET, OWNER_PASSWORD, baseURL, resetLocalStack } from './local-stack';
 
@@ -74,3 +75,47 @@ export const test = base.extend({
     await use(page);
   },
 });
+
+// --- Phase 2: fake microphone and device stores (plan 02-05) ------------------------------
+
+/** Chromium's fake capture device: a real WAV file behind a granted microphone permission. */
+export const FAKE_MIC_ARGS = [
+  '--use-fake-device-for-media-stream',
+  '--use-fake-ui-for-media-stream',
+  `--use-file-for-fake-audio-capture=${fileURLToPath(new URL('./fixtures/pt-br-tone.wav', import.meta.url))}`,
+];
+
+/** Context options for a page that may record (the flags must be on the browser launch). */
+export const MICROPHONE_CONTEXT = {
+  permissions: ['microphone'],
+  launchOptions: { args: FAKE_MIC_ARGS },
+} as const;
+
+/** Counts of the device-local recording stores (what the phone keeps after the flow). */
+export async function indexeddbCounts(page: Page): Promise<{ recordings: number; chunks: number }> {
+  return page.evaluate(
+    () =>
+      new Promise<{ recordings: number; chunks: number }>((resolve, reject) => {
+        const req = indexedDB.open('between-sessions');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction(['recordings', 'chunks'], 'readonly');
+          const a = tx.objectStore('recordings').count();
+          const b = tx.objectStore('chunks').count();
+          tx.oncomplete = () => {
+            db.close();
+            resolve({ recordings: a.result, chunks: b.result });
+          };
+        };
+      }),
+  );
+}
+
+/** Falar nota → one persisted chunk → Concluir e transcrever (the review sheet opens). */
+export async function recordAndFinish(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Falar nota' }).click();
+  await page.getByRole('dialog').waitFor();
+  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes/)).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Concluir e transcrever' }).click();
+}

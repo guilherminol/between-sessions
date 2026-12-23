@@ -18,7 +18,9 @@ import {
   recover,
   recoverPending,
   resetRecoveryForTests,
+  resultIds,
   subscribeRecovery,
+  takeResult,
 } from './recovery';
 
 const OK = {
@@ -161,3 +163,28 @@ describe('recovery queue', () => {
 function fetchMockCalls(): number {
   return (fetch as unknown as { mock: { calls: unknown[] } }).mock?.calls.length ?? 0;
 }
+
+describe('background retry keeps its transcript for the review sheet', () => {
+  beforeEach(reset);
+  afterEach(reset);
+
+  it('stores the result of recoverPending and does not upload it again until taken', async () => {
+    const id = await readyRecording();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(OK))),
+    );
+    await recoverPending();
+    await until(() => resultIds().includes(id));
+    expect(fetchMockCalls()).toBe(1);
+    // A second pass does not re-upload a recording whose transcript is already waiting.
+    vi.mocked(fetch).mockClear();
+    await recoverPending();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchMockCalls()).toBe(0);
+    // The sheet takes it exactly once.
+    expect(takeResult(id)).toEqual(OK);
+    expect(takeResult(id)).toBeUndefined();
+    expect(resultIds()).toEqual([]);
+  });
+});

@@ -92,3 +92,22 @@ describe('useRecovery', () => {
     expect(await getRecording(id)).toBeUndefined();
   });
 });
+
+describe('useRecovery awaiting review', () => {
+  beforeEach(reset);
+  afterEach(reset);
+
+  it('offers a recording whose background retry already produced a transcript', async () => {
+    const id = await recording('ready');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(OK))),
+    );
+    const { recover, resultIds, takeResult } = await import('./recovery');
+    await recover(id);
+    expect(resultIds()).toEqual([id]);
+    const { result } = renderHook(() => useRecovery());
+    await waitFor(() => expect(result.current.ready.some((r) => r.id === id)).toBe(true));
+    expect(takeResult(id)).toMatchObject({ raw_transcript: 't' });
+  });
+});

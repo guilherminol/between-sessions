@@ -17,6 +17,7 @@ type Listener = (state: RecoveringState) => void;
 
 const listeners = new Set<Listener>();
 const active = new Set<number>();
+const results = new Map<number, TranscriptionResponse>();
 let inFlight: Promise<TranscriptionResponse> | null = null;
 
 function emit(): void {
@@ -36,6 +37,19 @@ export function resetRecoveryForTests(): void {
   inFlight = null;
   active.clear();
   listeners.clear();
+  results.clear();
+}
+
+/** Recordings whose transcript arrived (auto-retry) and nobody has reviewed yet. */
+export function resultIds(): number[] {
+  return [...results.keys()];
+}
+
+/** Hands the stored transcript to the review sheet exactly once. */
+export function takeResult(id: number): TranscriptionResponse | undefined {
+  const result = results.get(id);
+  results.delete(id);
+  return result;
 }
 
 export function isActive(id: number): boolean {
@@ -46,11 +60,16 @@ export function recover(id: number): Promise<TranscriptionResponse> {
   if (inFlight) return inFlight; // join the running upload (never two at once)
   active.add(id);
   emit();
-  inFlight = transcribeRecording(id).finally(() => {
-    active.delete(id);
-    inFlight = null;
-    emit();
-  });
+  inFlight = transcribeRecording(id)
+    .then((result) => {
+      results.set(id, result); // an auto-retry keeps its transcript for the review sheet
+      return result;
+    })
+    .finally(() => {
+      active.delete(id);
+      inFlight = null;
+      emit();
+    });
   return inFlight;
 }
 
@@ -62,7 +81,9 @@ export async function discardRecording(id: number): Promise<void> {
 /** When online, starts the next `ready` recording that is not already in flight. */
 export async function recoverPending(): Promise<void> {
   if (!navigator.onLine || inFlight) return;
-  const next = (await listReady()).find((r) => !active.has(r.id as number));
+  const next = (await listReady()).find(
+    (r) => !active.has(r.id as number) && !results.has(r.id as number),
+  );
   if (next) void recover(next.id as number).catch(() => undefined);
 }
 

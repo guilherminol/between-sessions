@@ -27,6 +27,8 @@ const stateDir = path.join(frontendDir, 'node_modules', '.cache', 'between-sessi
 const stateFile = path.join(stateDir, 'stack.json');
 const dataDir = path.join(stateDir, 'data');
 const dbFile = path.join(dataDir, 'between-sessions-e2e.db');
+/** Kept-audio files land here (STT_PROVIDER=fake, so no provider is ever called by e2e). */
+export const audioDir = path.join(dataDir, 'audio');
 
 export const stackMode = process.env.E2E_STACK ?? 'local';
 
@@ -49,6 +51,7 @@ export function stackEnv(fresh: boolean): NodeJS.ProcessEnv {
     const f = dbFile + suffix;
     if (fresh && existsSync(f)) rmSync(f, { force: true });
   }
+  if (fresh && existsSync(audioDir)) rmSync(audioDir, { recursive: true, force: true });
   return {
     ...process.env,
     ENV: 'development',
@@ -58,6 +61,9 @@ export function stackEnv(fresh: boolean): NodeJS.ProcessEnv {
     APP_ORIGIN: baseURL,
     RP_ID: hostOf(baseURL),
     STATIC_DIR: path.join(frontendDir, 'dist'),
+    // Phase 2: every transcription answers from the canned fake provider (no network, no key).
+    STT_PROVIDER: 'fake',
+    AUDIO_DIR: audioDir,
   };
 }
 

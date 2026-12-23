@@ -13,7 +13,7 @@ export {
   type UseRecorderResult,
 } from './useRecorder';
 export { useRecovery, type UseRecoveryResult } from './useRecovery';
-export { recover, recoverPending, discardRecording } from './recovery';
+export { recover, recoverPending, discardRecording, resultIds, takeResult } from './recovery';
 export {
   deleteRecording,
   getBlob,

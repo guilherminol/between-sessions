@@ -27,16 +27,24 @@ export function recording(overrides: Partial<RecordingRecord> = {}): RecordingRe
   };
 }
 
-/** Partial mock of the engine barrel: stores/transport mocked, hooks real. */
+/**
+ * Partial mock of the engine barrel: transport and stores mocked, hooks real. `recover` and
+ * `takeResult` (which the sheet uses) are routed to the mocked `transcribeRecording`, because the
+ * real recovery module imports `./transcribe` directly and would escape the barrel mock.
+ */
 export async function mockEngine(overrides: Record<string, unknown> = {}) {
   const actual =
     await vi.importActual<typeof import('@/features/voice/lib')>('@/features/voice/lib');
-  return {
+  const transcribe = vi.fn(async () => TRANSCRIPT);
+  const mocks: Record<string, unknown> = {
     ...actual,
-    transcribeRecording: vi.fn(async () => TRANSCRIPT),
+    transcribeRecording: transcribe,
     deleteRecording: vi.fn(async () => undefined),
     getRecording: vi.fn(async () => recording()),
     patchRecording: vi.fn(async () => undefined),
+    recover: vi.fn(async (id: number) => (mocks.transcribeRecording as (i: number) => unknown)(id)),
+    takeResult: vi.fn(() => undefined),
     ...overrides,
   };
+  return mocks;
 }

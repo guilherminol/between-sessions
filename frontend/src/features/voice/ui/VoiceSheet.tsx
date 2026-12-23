@@ -9,7 +9,8 @@ import {
   deleteRecording,
   getRecording,
   patchRecording,
-  transcribeRecording,
+  recover,
+  takeResult,
   useRecorder,
 } from '@/features/voice/lib';
 
@@ -77,7 +78,10 @@ export function VoiceSheet({
   const runTranscription = useCallback(async (recording: RecordingRecord) => {
     setPhase({ kind: 'transcribing', recording });
     try {
-      const transcript = await transcribeRecording(recording.id as number);
+      // Through the single-flight queue: joins an upload the background retry already started,
+      // or picks up a transcript that arrived while the sheet was closed.
+      const transcript =
+        takeResult(recording.id as number) ?? (await recover(recording.id as number));
       setPhase({ kind: 'review', recording, transcript });
     } catch (err) {
       if (

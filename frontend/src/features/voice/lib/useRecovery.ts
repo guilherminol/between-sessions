@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 
 import {
   type RecordingRecord,
+  getRecording,
   listInterrupted,
   listReady,
   subscribeRecordings,
 } from './recordingStore';
-import { discardRecording, recover, subscribeRecovery } from './recovery';
+import { discardRecording, recover, resultIds, subscribeRecovery } from './recovery';
 import type { TranscriptionResponse } from './transcribe';
 
 export interface UseRecoveryResult {
@@ -17,8 +18,16 @@ export interface UseRecoveryResult {
   discard: (id: number) => Promise<void>;
 }
 
-function load(): Promise<[RecordingRecord[], RecordingRecord[]]> {
-  return Promise.all([listInterrupted(), listReady()]);
+async function load(): Promise<[RecordingRecord[], RecordingRecord[]]> {
+  const [interrupted, ready] = await Promise.all([listInterrupted(), listReady()]);
+  // A recording auto-recovered in the background keeps its transcript until reviewed: offer it.
+  const awaitingReview = (await Promise.all(resultIds().map((id) => getRecording(id)))).filter(
+    (r): r is RecordingRecord => r !== undefined,
+  );
+  return [
+    interrupted,
+    [...ready, ...awaitingReview.filter((r) => !ready.some((x) => x.id === r.id))],
+  ];
 }
 
 /** UI-facing recovery (contract in 02-02-PLAN.md): lists what is waiting and recovers one at a time. */
