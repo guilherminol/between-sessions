@@ -12,8 +12,10 @@ export interface RequireAuthProps {
 
 /**
  * Route guard (UX only — the API refuses without a session): waits for the auth
- * status, renders children when authenticated, redirects to /login otherwise and
- * on every `auth:unauthorized` (401) event from any page.
+ * status, renders children when authenticated, redirects to /login when the status
+ * says there is no session and on every `auth:unauthorized` (401) event. When the
+ * status cannot be fetched (offline), the shell renders optimistically: only the
+ * device-local outbox is shown and every API call keeps failing closed.
  */
 export function RequireAuth({ children }: RequireAuthProps) {
   const navigate = useNavigate();
@@ -28,7 +30,7 @@ export function RequireAuth({ children }: RequireAuthProps) {
         else navigate('/login', { replace: true });
       })
       .catch(() => {
-        if (active) navigate('/login', { replace: true });
+        if (active) setAllowed(true); // offline: show the shell; the API still gates every read
       });
     return () => {
       active = false;

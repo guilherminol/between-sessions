@@ -17,13 +17,20 @@ export interface NoteView {
   sync: SyncState;
 }
 
+export interface SaveOutcome {
+  /** True when the note reached the server. */
+  synced: boolean;
+  /** True when the note stays in the outbox because of a network failure or offline mode. */
+  queued: boolean;
+}
+
 export interface UseNotesResult {
   notes: NoteView[];
   loading: boolean;
   error: 'network' | 'generic' | null;
   refresh: () => Promise<void>;
-  /** Saves a note through the outbox (optimistic card) and flushes when online. */
-  addNote: (body: string) => Promise<void>;
+  /** Saves a note through the outbox (optimistic card) and flushes when online; never throws. */
+  addNote: (body: string) => Promise<SaveOutcome>;
 }
 
 export function classifyError(err: unknown): 'network' | 'generic' {
@@ -136,17 +143,13 @@ export function useNotes(): UseNotesResult {
     return [...serverNotes, ...locals].sort(byDateDesc);
   }, [serverNotes, outbox, syncing]);
 
-  const addNote = useCallback(
-    async (body: string) => {
-      await enqueue({ clientId: crypto.randomUUID(), body, occurredAt: new Date().toISOString() });
-      if (navigator.onLine) {
-        const result = await flush();
-        if (result.sent > 0) await refresh();
-        return;
-      }
-    },
-    [refresh],
-  );
+  const addNote = useCallback(async (body: string): Promise<SaveOutcome> => {
+    await enqueue({ clientId: crypto.randomUUID(), body, occurredAt: new Date().toISOString() });
+    if (!navigator.onLine) return { synced: false, queued: true };
+    const result = await flush();
+    if (result.sent > 0) await refresh();
+    return { synced: !result.failed, queued: result.failed };
+  }, [refresh]);
 
   return { notes, loading, error, refresh, addNote };
 }

@@ -44,8 +44,8 @@ describe('RequireAuth', () => {
     await waitFor(() => expect(screen.queryByText('protegido')).toBeNull());
   });
 
-  it('redirects when the status request fails', async () => {
-    vi.mocked(api.getStatus).mockRejectedValue(new Error('offline'));
+  it('renders children optimistically when the status request fails (offline)', async () => {
+    vi.mocked(api.getStatus).mockRejectedValue(new Error('network error'));
     render(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
@@ -56,6 +56,7 @@ describe('RequireAuth', () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByText('login')).toBeInTheDocument();
+    expect(await screen.findByText('protegido')).toBeInTheDocument();
+    expect(screen.queryByText('login')).toBeNull();
   });
 });

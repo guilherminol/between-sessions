@@ -13,11 +13,8 @@ export function InboxPage() {
 
   const save = async (body: string) => {
     setComposerError(null);
-    try {
-      await addNote(body);
-    } catch {
-      setComposerError('network');
-    }
+    const outcome = await addNote(body);
+    if (outcome.queued) setComposerError('network'); // calm banner: the note is safe on the phone
   };
 
   const shownError = error ?? composerError;
