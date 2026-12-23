@@ -1,0 +1,22 @@
+.auth {
+  max-width: 360px;
+  margin: 0 auto;
+  padding: calc(var(--space-6) + var(--space-2)) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100dvh;
+  justify-content: center;
+}
+
+.auth__title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.auth__note {
+  font-size: 15px;
+  color: var(--color-text-muted);
+}

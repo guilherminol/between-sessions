@@ -1,0 +1,34 @@
+:root {
+  /* Palette — Calm Warm Paper + Warm Brown Primary (Sketch 001 Winner) */
+  --color-bg: #F7F4EE;
+  --color-surface: #FFFDF9;
+  --color-surface-subtle: #EFE9DF;
+  --color-border: #E5DDD0;
+  --color-text: #26221E;
+  --color-text-muted: #6E655B;
+  --color-primary: #8E5238;
+  --color-primary-hover: #75422C;
+  --color-primary-soft: #F5EAE4;
+  --color-primary-text: #7A432C;
+  --color-secondary-soft: #EAF1EC;
+  --color-secondary-text: #3F6352;
+  --color-success: #3F6A58;
+  --color-warning: #A67532;
+  --color-danger: #A94B3E;
+
+  /* Typography */
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Spacing & Shapes */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-full: 9999px;
+}

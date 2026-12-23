@@ -1,0 +1,10 @@
+dist
+dev-dist
+package-lock.json
+playwright-report
+public
+test-results
+node_modules
+
+# tokens.css is a literal copy of .planning/sketches/themes/default.css (never reformat)
+src/styles/tokens.css

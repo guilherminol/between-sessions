@@ -1,0 +1,31 @@
+.textfield {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.textfield__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.textfield__input {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  min-height: 44px;
+}
+
+.textfield__input:focus-visible {
+  border-color: var(--color-primary);
+}
+
+.textfield__error {
+  font-size: 12px;
+  color: var(--color-danger);
+}
