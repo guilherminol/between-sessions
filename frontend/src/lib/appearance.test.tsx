@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   APPEARANCE_STORAGE_KEY,
   applyAppearance,
+  colorSchemeFor,
   getAppearanceState,
   isAppearancePreference,
   readAppearancePreference,
@@ -22,7 +23,15 @@ function metas(): HTMLMetaElement[] {
   return Array.from(document.querySelectorAll('meta[name="theme-color"]'));
 }
 
+function colorSchemeMeta(): HTMLMetaElement | null {
+  return document.querySelector('meta[name="color-scheme"]');
+}
+
 function installMetas(): void {
+  const scheme = document.createElement('meta');
+  scheme.name = 'color-scheme';
+  scheme.content = 'light dark';
+  document.head.append(scheme);
   for (const theme of ['light', 'dark'] as const) {
     const meta = document.createElement('meta');
     meta.name = 'theme-color';
@@ -44,6 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const meta of metas()) meta.remove();
+  colorSchemeMeta()?.remove();
 });
 
 describe('appearance resolution', () => {
@@ -101,6 +111,27 @@ describe('applyAppearance', () => {
     for (const meta of metas()) expect(meta.content).toBe('#231714');
   });
 
+  it('maps each choice to the color-scheme meta value Samsung Internet reads', () => {
+    expect(colorSchemeFor('auto')).toBe('light dark');
+    expect(colorSchemeFor('light')).toBe('only light');
+    expect(colorSchemeFor('dark')).toBe('dark');
+  });
+
+  it('keeps the color-scheme meta in step with the choice', () => {
+    applyAppearance({ preference: 'light', resolved: 'light' });
+    expect(colorSchemeMeta()).toHaveAttribute('content', 'only light');
+    applyAppearance({ preference: 'dark', resolved: 'dark' });
+    expect(colorSchemeMeta()).toHaveAttribute('content', 'dark');
+    applyAppearance({ preference: 'auto', resolved: 'dark' });
+    expect(colorSchemeMeta()).toHaveAttribute('content', 'light dark');
+  });
+
+  it('creates the color-scheme meta when the page has none', () => {
+    colorSchemeMeta()?.remove();
+    applyAppearance({ preference: 'dark', resolved: 'dark' });
+    expect(colorSchemeMeta()).toHaveAttribute('content', 'dark');
+  });
+
   it('leaves theme-color metas it does not own alone', () => {
     const foreign = document.createElement('meta');
     foreign.name = 'theme-color';
@@ -113,16 +144,22 @@ describe('applyAppearance', () => {
 
 describe('appearance store', () => {
   it('persists the choice (auto included) and applies it', () => {
+    // jsdom answers prefers-color-scheme from the color-scheme meta (browsers use the OS only):
+    // pin the system so the store is tested, not jsdom's media evaluation
+    mockSystemAppearance('light');
     writeAppearancePreference('dark');
     expect(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)).toBe('dark');
     expect(document.documentElement).toHaveAttribute('data-appearance', 'dark');
     expect(getAppearanceState()).toEqual({ preference: 'dark', resolved: 'dark' });
+    expect(colorSchemeMeta()).toHaveAttribute('content', 'dark');
     writeAppearancePreference('auto');
     expect(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)).toBe('auto');
     expect(document.documentElement).toHaveAttribute('data-appearance', 'light');
+    expect(colorSchemeMeta()).toHaveAttribute('content', 'light dark');
   });
 
   it('applies the choice for this visit even when storage is blocked', () => {
+    mockSystemAppearance('light');
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });

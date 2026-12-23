@@ -15,8 +15,17 @@ function metas(): HTMLMetaElement[] {
   return Array.from(document.querySelectorAll('meta[name="theme-color"]'));
 }
 
+let scheme: string | null = null;
+
 function run(stored: string | null, systemDark: boolean, storageBlocked = false): string {
   const attribute = { value: '' };
+  const schemeMeta = {
+    content: null as string | null,
+    setAttribute(name: string, value: string) {
+      if (name === 'content') this.content = value;
+    },
+  };
+  scheme = null;
   const metaElements = metas().map((meta) => ({
     content: meta.content,
     media: meta.getAttribute('media'),
@@ -42,10 +51,13 @@ function run(stored: string | null, systemDark: boolean, storageBlocked = false)
       documentElement: {
         setAttribute: (_name: string, value: string) => (attribute.value = value),
       },
+      querySelector: (selector: string) =>
+        selector === 'meta[name="color-scheme"]' ? schemeMeta : null,
       querySelectorAll: (selector: string) =>
         selector.includes('data-appearance-theme') ? metaElements : [],
     },
   });
+  scheme = schemeMeta.content;
   for (const [index, meta] of metas().entries()) {
     meta.content = metaElements[index]?.content ?? meta.content;
     const media = metaElements[index]?.media;
@@ -104,11 +116,29 @@ describe('public/theme-init.js', () => {
     expect(run('dark', false, true)).toBe('light');
   });
 
-  it('shares the storage key and theme colors with src/lib/appearance.ts', async () => {
+  it('pins the color-scheme meta to the stored choice before the first paint', () => {
+    expect(run('light', true)).toBe('light');
+    expect(scheme).toBe('only light');
+    expect(run('dark', false)).toBe('dark');
+    expect(scheme).toBe('dark');
+    expect(run(null, true)).toBe('dark');
+    expect(scheme).toBe('light dark');
+    expect(run('auto', false)).toBe('light');
+    expect(scheme).toBe('light dark');
+    expect(run('purple', false)).toBe('light');
+    expect(scheme).toBe('light dark');
+    expect(run('dark', false, true)).toBe('light');
+    expect(scheme).toBe('light dark');
+  });
+
+  it('shares the storage key, theme colors and color-scheme values with src/lib/appearance.ts', async () => {
     const appearance = await import('./appearance');
     expect(source).toContain(appearance.APPEARANCE_STORAGE_KEY);
     expect(source).toContain(appearance.THEME_COLOR.light);
     expect(source).toContain(appearance.THEME_COLOR.dark);
+    expect(source).toContain(appearance.colorSchemeFor('light'));
+    expect(source).toContain(appearance.colorSchemeFor('dark'));
+    expect(source).toContain(appearance.colorSchemeFor('auto'));
     expect(KEY).toBe(appearance.APPEARANCE_STORAGE_KEY);
   });
 });

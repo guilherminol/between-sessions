@@ -79,6 +79,23 @@ export function resolveAppearance(
   return preference === 'auto' ? system : preference;
 }
 
+/** Value of `<meta name="color-scheme">` for a choice (Samsung Internet reads the meta, not the CSS). */
+export function colorSchemeFor(preference: AppearancePreference): string {
+  if (preference === 'light') return 'only light';
+  if (preference === 'dark') return 'dark';
+  return 'light dark';
+}
+
+function applyColorSchemeMeta(preference: AppearancePreference, doc: Document): void {
+  let meta = doc.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (!meta) {
+    meta = doc.createElement('meta');
+    meta.name = 'color-scheme';
+    doc.head.append(meta);
+  }
+  meta.setAttribute('content', colorSchemeFor(preference));
+}
+
 /** Theme-color metas declared in index.html with `data-appearance-theme="light|dark"`. */
 function themeColorMetas(doc: Document): HTMLMetaElement[] {
   return Array.from(doc.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')).filter(
@@ -87,11 +104,13 @@ function themeColorMetas(doc: Document): HTMLMetaElement[] {
 }
 
 /**
- * `data-appearance` on `<html>` plus the two theme-color metas: forced choices point both at
- * the chosen color (no media query), Automático keeps one meta per system appearance.
+ * `data-appearance` on `<html>`, the `color-scheme` meta (per choice) and the two theme-color
+ * metas: forced choices point both at the chosen color (no media query), Automático keeps one
+ * meta per system appearance.
  */
 export function applyAppearance(state: AppearanceState, doc: Document = document): void {
   doc.documentElement.setAttribute('data-appearance', state.resolved);
+  applyColorSchemeMeta(state.preference, doc);
   for (const meta of themeColorMetas(doc)) {
     if (state.preference === 'auto') {
       const theme = meta.getAttribute(THEME_COLOR_ATTR);

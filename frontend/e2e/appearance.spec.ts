@@ -11,15 +11,31 @@ const STORAGE_KEY = 'entre-sessoes:appearance';
 
 type Meta = { content: string; media: string | null; theme: string | null };
 
+const colorSchemeMeta = (page: import('@playwright/test').Page): Promise<string | null> =>
+  page.locator('meta[name="color-scheme"]').getAttribute('content');
+
+const colorSchemeAtReady = (page: import('@playwright/test').Page): Promise<string | null> =>
+  page
+    .evaluate(
+      () => (window as unknown as { __colorSchemeAtReady?: string | null }).__colorSchemeAtReady,
+    )
+    .then((value) => value ?? null);
+
 /** Records whether the theme was resolved before React rendered anything (no flash). */
 async function watchFirstPaint(page: import('@playwright/test').Page): Promise<void> {
   await page.addInitScript(() => {
-    const w = window as unknown as { __appearanceBeforeRender?: boolean };
+    const w = window as unknown as {
+      __appearanceBeforeRender?: boolean;
+      __colorSchemeAtReady?: string | null;
+    };
     document.addEventListener('DOMContentLoaded', () => {
       const root = document.getElementById('root');
       w.__appearanceBeforeRender =
         document.documentElement.hasAttribute('data-appearance') &&
         (root === null || root.childElementCount === 0);
+      // what theme-init.js left in the meta before React ran (Samsung Internet reads it)
+      w.__colorSchemeAtReady =
+        document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')?.content ?? null;
     });
   });
 }
@@ -66,6 +82,8 @@ test.describe('Aparência', () => {
           (window as unknown as { __appearanceBeforeRender?: boolean }).__appearanceBeforeRender,
       ),
     ).toBe(true);
+    expect(await colorSchemeAtReady(page)).toBe('light dark');
+    expect(await colorSchemeMeta(page)).toBe('light dark');
     await expect(radio(page, 'Automático')).toHaveAttribute('aria-checked', 'true');
     await expect(
       page.getByText('Automático segue a aparência do sistema. Agora: escuro.'),
@@ -74,6 +92,7 @@ test.describe('Aparência', () => {
     // The OS flips while the page is open: the theme follows without a reload
     await page.emulateMedia({ colorScheme: 'light' });
     await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+    expect(await colorSchemeMeta(page)).toBe('light dark');
     await expect(
       page.getByText('Automático segue a aparência do sistema. Agora: claro.'),
     ).toBeVisible();
@@ -94,6 +113,7 @@ test.describe('Aparência', () => {
     await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
     await radio(page, 'Claro').click();
     await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+    expect(await colorSchemeMeta(page)).toBe('only light');
     expect(await colorScheme(page)).toBe('light only');
     expect(await themeMetas(page)).toEqual([
       { content: '#F7F4EE', media: null, theme: 'light' },
@@ -105,6 +125,8 @@ test.describe('Aparência', () => {
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+    expect(await colorSchemeAtReady(page)).toBe('only light'); // pinned by theme-init.js at boot
+    expect(await colorSchemeMeta(page)).toBe('only light');
     expect(await colorScheme(page)).toBe('light only');
     expect(await themeMetas(page)).toEqual([
       { content: '#F7F4EE', media: null, theme: 'light' },
@@ -132,6 +154,7 @@ test.describe('Aparência', () => {
     await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
     await radio(page, 'Escuro').click();
     await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
+    expect(await colorSchemeMeta(page)).toBe('dark');
     expect(await colorScheme(page)).toBe('dark');
     expect(await themeMetas(page)).toEqual([
       { content: '#231714', media: null, theme: 'light' },
@@ -145,6 +168,8 @@ test.describe('Aparência', () => {
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
+    expect(await colorSchemeAtReady(page)).toBe('dark'); // pinned by theme-init.js at boot
+    expect(await colorSchemeMeta(page)).toBe('dark');
     expect(await colorScheme(page)).toBe('dark');
     await expect(radio(page, 'Escuro')).toHaveAttribute('aria-checked', 'true');
     expect(
@@ -173,6 +198,7 @@ test.describe('Aparência', () => {
     await page.keyboard.press('Home');
     await expect(radio(page, 'Automático')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+    expect(await colorSchemeMeta(page)).toBe('light dark');
 
     // The other screens under the forced Cacau theme
     await radio(page, 'Escuro').click();

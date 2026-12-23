@@ -29,6 +29,11 @@
     resolved = preference;
   }
   document.documentElement.setAttribute('data-appearance', resolved);
+  // Samsung Internet's "force dark mode for web content" decides per page from this meta tag
+  // (the CSS color-scheme on :root alone does not stop its repainting), so it follows the choice.
+  var scheme = preference === 'light' ? 'only light' : preference === 'dark' ? 'dark' : 'light dark';
+  var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+  if (schemeMeta) schemeMeta.setAttribute('content', scheme);
   if (preference !== 'auto') {
     var metas = document.querySelectorAll('meta[name="theme-color"][data-appearance-theme]');
     for (var i = 0; i < metas.length; i += 1) {

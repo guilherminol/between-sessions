@@ -16,7 +16,7 @@ Notes for therapy end up scattered across chats and loose notes. Between session
 - **Connections, tags and pattern radar** — link related notes, mark emotions and triggers in one tap, and see recurring themes over the weeks.
 - **Contained AI** — an organizer plus one or two optional reflective questions, only on demand. It never acts as a therapist, never coaches and never interrupts.
 - **Selective sharing** — everything is private by default. Share only the notes you choose through a temporary, revocable, read-only link.
-- **Appearance** — Automático (follows the system), Claro or Escuro, chosen in Ajustes. The dark theme is a warm "Cacau" palette (Sketch 006) with WCAG AA contrast; the app declares `color-scheme`, so browsers never force-invert the light theme.
+- **Appearance** — Automático (follows the system), Claro or Escuro, chosen in Ajustes. The dark theme is a warm "Cacau" palette (Sketch 006) with WCAG AA contrast. The `<meta name="color-scheme">` and the CSS `color-scheme` follow the choice (`only light` when Claro is forced), which opts the page out of Chrome's Auto Dark Theme; Samsung Internet's own "force dark mode for web content" can still repaint pages and has to be switched off in that browser's settings.
 
 ## Stack
 
@@ -120,7 +120,7 @@ The `small` model (~500 MB) is downloaded to `data/models` on first use. The two
 - Traffic to the app is HTTPS at your proxy; the session cookie is `HttpOnly`, `SameSite=Lax` and `Secure` in production.
 - On the phone, the composer draft and notes written offline live only in the browser's IndexedDB and are cleared when you log out. The service worker caches the app shell (static assets) and never caches `/api` responses.
 - Dictated notes keep the raw transcript verbatim; the raw **audio** is never written to disk by default (it goes from the upload to the provider and is dropped). With "Guardar áudio" on, the file is encrypted with AES-256-GCM under `data/audio/` (key derived from `DB_KEY`) and removed with its note. The active provider is shown to the patient in the review sheet.
-- The appearance choice is kept only in the browser's `localStorage` on that device; a tiny external script (`/theme-init.js`, allowed by the `script-src 'self'` CSP) applies it before the first paint, so no theme flashes.
+- The appearance choice is kept only in the browser's `localStorage` on that device; a tiny external script (`/theme-init.js`, allowed by the `script-src 'self'` CSP) applies it, the `color-scheme` meta and the `theme-color` metas before the first paint, so no theme flashes.
 - Export, deletion controls and the provider transparency screen arrive in Phase 5.
 
 ## License
