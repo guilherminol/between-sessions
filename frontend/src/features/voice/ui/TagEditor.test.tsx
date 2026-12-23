@@ -47,11 +47,17 @@ describe('TagEditor', () => {
 
   it('adds a free tag, rejects blank/too long/duplicate input', async () => {
     const onChange = vi.fn();
-    render(<TagEditor selected={[]} onChange={onChange} existingTags={[]} />);
+    const { rerender } = render(<TagEditor selected={[]} onChange={onChange} existingTags={[]} />);
     const input = screen.getByPlaceholderText(strings.voice.tags.placeholder);
     await userEvent.type(input, 'certeza{Enter}');
     expect(onChange).toHaveBeenLastCalledWith(['certeza']);
     expect(input).toHaveValue('');
+    // Once selected, the free tag shows as a removable chip in the "mine" group.
+    rerender(<TagEditor selected={['certeza']} onChange={onChange} existingTags={[]} />);
+    expect(screen.getByText(strings.voice.tags.mine)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: strings.voice.tags.remove.replace('{tag}', 'certeza') }),
+    ).toHaveAttribute('aria-pressed', 'true');
     await userEvent.type(input, `${'x'.repeat(41)}{Enter}`);
     expect(screen.getByText(strings.voice.tags.limitLength)).toBeInTheDocument();
     expect(TAG_MAX_CHARS).toBe(40);

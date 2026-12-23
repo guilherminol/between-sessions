@@ -62,7 +62,14 @@ export function TagEditor({ selected, onChange, existingTags }: TagEditorProps) 
     existingTags
       .filter((t) => t.kind === kind && !seedNames.has(t.name))
       .sort((a, b) => (b.usage_count ?? 0) - (a.usage_count ?? 0));
-  const custom = existing('custom');
+  // Free-typed tags the patient just added: shown as chips in the "mine" group so they can be removed.
+  const known = new Set(
+    [...existingTags.map((t) => normalizeTag(t.name)), ...seedNames].map((n) => normalizeTag(n)),
+  );
+  const freeSelected: ReviewTag[] = selected
+    .filter((name) => !known.has(normalizeTag(name)))
+    .map((name) => ({ id: null, name, kind: 'custom' as const }));
+  const custom = [...existing('custom'), ...freeSelected];
 
   const group = (title: string, tags: ReviewTag[]) => (
     <div className="vs-tag-group">

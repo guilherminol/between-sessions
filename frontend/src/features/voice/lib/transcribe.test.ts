@@ -131,10 +131,32 @@ describe('transcribe', () => {
     expect((await getRecording(id))?.state).toBe('ready');
   });
 
-  it('refuses a row that is not ready and treats an invalid response shape as retryable', async () => {
+  it('promotes an interrupted recording (state recording with chunks) and uploads it', async () => {
+    const fetchMock = vi.fn<(p: string, i: RequestInit) => Promise<Response>>(
+      async () => new Response(JSON.stringify(RESPONSE)),
+    );
+    vi.stubGlobal('fetch', fetchMock);
     const id = await readyRecording();
     const { patchRecording } = await import('./recordingStore');
-    await patchRecording(id, { state: 'recording' });
+    await patchRecording(id, {
+      state: 'recording',
+      durationMs: 0,
+      createdAt: 1_000,
+      lastChunkAt: 73_000,
+    });
+    await transcribeRecording(id);
+    const row = await getRecording(id);
+    expect(row?.state).toBe('transcribing');
+    expect(row?.durationMs).toBe(72_000); // the recovered duration comes from the last persisted chunk
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/transcriptions');
+  });
+
+  it('refuses a row that is failed or already transcribing and treats an invalid shape as retryable', async () => {
+    const id = await readyRecording();
+    const { patchRecording } = await import('./recordingStore');
+    await patchRecording(id, { state: 'failed' });
+    await expect(transcribeRecording(id)).rejects.toThrow('not ready');
+    await patchRecording(id, { state: 'transcribing' });
     await expect(transcribeRecording(id)).rejects.toThrow('not ready');
     await patchRecording(id, { state: 'ready' });
     respond({ nope: true });

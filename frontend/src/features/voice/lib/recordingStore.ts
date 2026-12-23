@@ -25,6 +25,12 @@ export interface RecordingSnapshot {
 }
 
 const listeners = new Set<Listener>();
+/** The recording the controller holds open right now (in-memory; never offered as "interrupted"). */
+let activeRecordingId: number | null = null;
+
+export function setActiveRecording(id: number | null): void {
+  activeRecordingId = id;
+}
 
 function emit(): void {
   void counts()
@@ -44,6 +50,7 @@ export function subscribeRecordings(listener: Listener): () => void {
 /** Test isolation: drops the listener set (no stored data is touched). */
 export function resetRecordingStoreForTests(): void {
   listeners.clear();
+  activeRecordingId = null;
 }
 
 export async function counts(): Promise<RecordingSnapshot> {
@@ -125,9 +132,12 @@ async function listByState(state: RecordingState): Promise<RecordingRecord[]> {
     .map((r) => ({ ...r, id: r.id as number }));
 }
 
-/** Rows still marked `recording` that already hold chunks: the OS killed the recorder (D-04). */
+/** Rows still marked `recording` that already hold chunks: the OS killed the recorder (D-04).
+ * The recording in progress right now is not interrupted. */
 export async function listInterrupted(): Promise<RecordingRecord[]> {
-  return (await listByState('recording')).filter((r) => r.chunkCount > 0);
+  return (await listByState('recording')).filter(
+    (r) => r.chunkCount > 0 && r.id !== activeRecordingId,
+  );
 }
 
 export async function listReady(): Promise<RecordingRecord[]> {

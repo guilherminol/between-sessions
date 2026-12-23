@@ -4,6 +4,7 @@ import {
   deleteRecording,
   getRecording,
   patchRecording,
+  setActiveRecording,
 } from './recordingStore';
 import { attachAnalyser } from './analyser';
 
@@ -68,6 +69,7 @@ export class RecorderController {
     });
     const controller = new RecorderController(stream, recorder, opts);
     controller.wire();
+    setActiveRecording(opts.recordingId);
     controller.startedAt = controller.now();
     recorder.start(TIMESLICE_MS);
     controller.tickTimer = setInterval(() => {
@@ -145,6 +147,7 @@ export class RecorderController {
 
   /** Throws the recording away: tracks stopped, chunks and row deleted (D-02). */
   async cancel(): Promise<void> {
+    setActiveRecording(null);
     this.teardown();
     this.recorder.onstop = null;
     this.recorder.ondataavailable = null;
@@ -165,6 +168,7 @@ export class RecorderController {
   private async finalize(reason: StopReason): Promise<void> {
     if (this.finalized) return;
     this.finalized = true;
+    setActiveRecording(null);
     if (this.tickTimer) clearInterval(this.tickTimer);
     this.tickTimer = null;
     this.detachAnalyser?.();

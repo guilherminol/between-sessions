@@ -1,9 +1,19 @@
-import { expect, cdpAuthenticator, OWNER_PASSWORD, resetStack, test } from './fixtures';
+import {
+  expect,
+  cdpAuthenticator,
+  MICROPHONE_CONTEXT,
+  OWNER_PASSWORD,
+  resetStack,
+  test,
+} from './fixtures';
 import { goOffline, goOnline, waitForSynced } from './offline';
+
+// Phase 2: the combined flow dictates one note with Chromium's fake microphone (fake provider).
+test.use(MICROPHONE_CONTEXT);
 
 const label = (tag: string) => `${tag} ${Date.now()}`;
 
-test('phase 1 as a whole: create access → passkey → log in with it → online note → two offline notes → sync → reload keeps the session → stranger 401 → no /api in cache', async ({
+test('phases 1+2 as a whole: create access → passkey → log in with it → online note → dictated note → two offline notes → sync → reload keeps the session → stranger 401 → no /api in cache', async ({
   page,
 }) => {
   await resetStack();
@@ -38,6 +48,31 @@ test('phase 1 as a whole: create access → passkey → log in with it → onlin
   await page.getByRole('button', { name: 'Salvar nota' }).click();
   await expect(page.getByRole('heading', { name: online })).toBeVisible();
   await expect(page.locator('.ed-note', { hasText: online }).getByText('Para levar')).toBeVisible();
+
+  // One dictated note (Phase 2): record → transcribe on the fake provider → review → tag → save
+  await page.getByRole('button', { name: 'Falar nota' }).click();
+  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByRole('button', { name: 'Concluir e transcrever' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('textbox', { name: 'Nota limpa · editável' })).toBeVisible({
+    timeout: 15_000,
+  });
+  await sheet.getByRole('button', { name: 'sono', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Salvar na pauta' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(
+    page
+      .locator('.ed-note', { hasText: 'Percebi que penso tanto antes de agir' })
+      .first()
+      .locator('.tag-voice'),
+  ).toHaveText('voz');
+  const dictated = (await (await page.request.get('/api/notes')).json()).find(
+    (n: { source: string }) => n.source === 'voice',
+  );
+  expect(dictated.tags.map((t: { name: string }) => t.name)).toEqual(['sono']);
+  expect(dictated.raw_transcript).toContain('Percebi que penso tanto');
 
   // Let the service worker control the page, then go offline and write two notes
   await page.evaluate(() => navigator.serviceWorker.ready);

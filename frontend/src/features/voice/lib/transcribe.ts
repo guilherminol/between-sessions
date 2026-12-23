@@ -42,7 +42,14 @@ export async function transcribeBlob(
  */
 export async function transcribeRecording(id: number): Promise<TranscriptionResponse> {
   const row: RecordingRecord | undefined = await getRecording(id);
-  if (!row || row.state !== 'ready') throw new Error('recording is not ready');
+  if (!row || (row.state !== 'ready' && row.state !== 'recording')) {
+    throw new Error('recording is not ready');
+  }
+  if (row.state === 'recording') {
+    // Interrupted by the OS (D-04): its chunks are complete up to the last slice, so promote it.
+    const durationMs = row.lastChunkAt ? row.lastChunkAt - row.createdAt : row.durationMs;
+    await patchRecording(id, { state: 'ready', durationMs });
+  }
   await patchRecording(id, { state: 'transcribing' });
   try {
     const blob = await getBlob(id);

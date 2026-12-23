@@ -54,10 +54,14 @@ export async function ensureOwner(request: APIRequestContext): Promise<void> {
 /** A fresh stack and a page on a fresh context that is already logged in (session via the API). */
 export async function loggedInPage(
   browser: Browser,
-  options?: { authenticator?: boolean },
+  options?: { authenticator?: boolean; microphone?: boolean },
 ): Promise<Page> {
   await resetLocalStack();
-  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    ...(options?.microphone ? { permissions: ['microphone' as const] } : {}),
+  });
   const page = await context.newPage();
   await ensureOwner(context.request);
   const res = await context.request.post(`${baseURL}/api/auth/login`, {
@@ -85,11 +89,16 @@ export const FAKE_MIC_ARGS = [
   `--use-file-for-fake-audio-capture=${fileURLToPath(new URL('./fixtures/pt-br-tone.wav', import.meta.url))}`,
 ];
 
-/** Context options for a page that may record (the flags must be on the browser launch). */
-export const MICROPHONE_CONTEXT = {
+type MicContext = {
+  permissions: string[];
+  launchOptions: { args: string[] };
+};
+
+/** Options for a file that may record: the flags must be on the browser launch (test.use). */
+export const MICROPHONE_CONTEXT: MicContext = {
   permissions: ['microphone'],
   launchOptions: { args: FAKE_MIC_ARGS },
-} as const;
+};
 
 /** Counts of the device-local recording stores (what the phone keeps after the flow). */
 export async function indexeddbCounts(page: Page): Promise<{ recordings: number; chunks: number }> {
@@ -116,6 +125,8 @@ export async function indexeddbCounts(page: Page): Promise<{ recordings: number;
 export async function recordAndFinish(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Falar nota' }).click();
   await page.getByRole('dialog').waitFor();
-  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes/)).toBeVisible({
+    timeout: 15_000,
+  });
   await page.getByRole('button', { name: 'Concluir e transcrever' }).click();
 }

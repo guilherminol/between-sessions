@@ -16,6 +16,7 @@ import {
   TIMESLICE_MS,
 } from './recorder';
 import {
+  appendChunk,
   createRecording,
   getRecording,
   patchRecording,
@@ -174,6 +175,29 @@ describe('RecorderController', () => {
     await until(() => onFinished.mock.calls.length > 0);
     expect(onFinished).toHaveBeenCalledWith('external');
     expect((await getRecording(id))?.state).toBe('ready');
+  });
+
+  it('the recording in progress is never listed as interrupted; a finished or cancelled one is gone', async () => {
+    const { listInterrupted } = await import('./recordingStore');
+    const id = await newRow();
+    const controller = await RecorderController.start({
+      recordingId: id,
+      mimeType: 'audio/webm;codecs=opus',
+    });
+    rec().emit();
+    await until(async () => (await getRecording(id))?.chunkCount === 1);
+    expect(await listInterrupted()).toEqual([]); // live: not interrupted
+    await controller.cancel();
+    expect(await listInterrupted()).toEqual([]);
+    // A row left in `recording` with chunks after the controller is gone (OS kill) IS interrupted.
+    const orphan = await createRecording({
+      clientId: 'orphan',
+      occurredAt: 'now',
+      mimeType: 'audio/webm',
+      extension: 'webm',
+    });
+    await appendChunk(orphan.id as number, new Blob(['x']), 0);
+    expect((await listInterrupted()).map((r) => r.id)).toEqual([orphan.id]);
   });
 
   it('cancel deletes the row and its chunks and stops every track', async () => {
