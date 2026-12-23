@@ -6,6 +6,10 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from app.config import get_settings
+from app.main import create_app
+from app.models import AudioFile
+
 RAW = "  Percebi que penso tanto   antes de agir\n\n\nque travo sempre que não tenho garantia.  "
 
 
@@ -90,3 +94,59 @@ def test_transcribe_then_save_end_to_end_with_the_fake_provider(
     assert note["raw_transcript"] == transcript["raw_transcript"]
     assert note["tags"] == [{"id": note["tags"][0]["id"], "name": "ansiedade", "kind": "emotion"}]
     assert not audio_dir.exists() or not any(audio_dir.iterdir())
+
+
+# --- opt-in audio flow (plan 02-01 Task 4) ------------------------------------------
+
+
+def test_full_opt_in_flow_attach_then_delete_cascades(
+    stt_client: TestClient, audio_dir: Path
+) -> None:
+    note = stt_client.post(
+        "/api/notes",
+        json=_voice_payload("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"),
+    ).json()
+    assert note["has_audio"] is False
+    from tests.conftest import wav_bytes
+
+    attach = stt_client.post(
+        f"/api/notes/{note['id']}/audio",
+        files={"file": ("audio.webm", wav_bytes(1), "audio/webm")},
+        data={"mime": "audio/webm", "duration_ms": "1000"},
+    )
+    assert attach.status_code == 201
+    assert len(list(audio_dir.glob("*.bin"))) == 1
+    listed = stt_client.get("/api/notes").json()
+    assert [n["has_audio"] for n in listed if n["id"] == note["id"]] == [True]
+    assert stt_client.delete(f"/api/notes/{note['id']}").status_code == 204
+    assert list(audio_dir.glob("*.bin")) == []
+    with TestClient(create_app(get_settings())) as _:
+        pass
+    from sqlalchemy import select
+
+    from app.db import engine_factory, make_session_factory
+
+    engine = engine_factory(get_settings().db_path, get_settings().db_key)
+    with make_session_factory(engine)() as db:
+        assert db.scalars(select(AudioFile)).all() == []
+    engine.dispose()
+
+
+def test_attach_requires_a_session_and_a_known_note(stt_client: TestClient, settings) -> None:  # type: ignore[no-untyped-def]
+    with TestClient(create_app(settings)) as anonymous:
+        res = anonymous.post(
+            "/api/notes/1/audio",
+            files={"file": ("a.webm", b"x", "audio/webm")},
+            data={"mime": "audio/webm", "duration_ms": "1"},
+        )
+        assert res.status_code == 401
+        assert anonymous.delete("/api/notes/1").status_code == 401
+    assert (
+        stt_client.post(
+            "/api/notes/999999/audio",
+            files={"file": ("a.webm", b"x", "audio/webm")},
+            data={"mime": "audio/webm", "duration_ms": "1"},
+        ).status_code
+        == 404
+    )
+    assert stt_client.delete("/api/notes/999999").status_code == 404

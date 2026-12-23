@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from app.config import Settings
@@ -249,3 +251,81 @@ def test_factory_builds_the_cloud_adapters_from_settings() -> None:
         )
     )
     assert openai_provider.name == "openai" and openai_provider.model == "gpt-4o-mini-transcribe"
+
+
+# --- faster-whisper-local (plan 02-01 Task 4) ---------------------------------------
+
+
+def test_local_adapter_without_the_extra_is_a_clear_error() -> None:
+    pytest.importorskip("app.stt.faster_whisper_provider")
+    from app.stt.faster_whisper_provider import FasterWhisperProvider, reset_model_cache_for_tests
+
+    reset_model_cache_for_tests()
+    provider = FasterWhisperProvider("small", 2, "/tmp/stt-models-test")
+    assert provider.name == "faster-whisper-local" and provider.model == "small"
+    try:
+        import faster_whisper  # noqa: F401
+
+        installed = True
+    except ImportError:
+        installed = False
+    if not installed:
+        with pytest.raises(ProviderError, match="local-stt extra not installed"):
+            provider.transcribe(b"abc", mime="audio/webm", filename="a", language="pt")
+    reset_model_cache_for_tests()
+
+
+def test_local_adapter_transcribes_through_a_model_double(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """With the extra "installed" (a stub module), the adapter builds WhisperModel once."""
+    import sys
+    import types
+
+    from app.stt.faster_whisper_provider import FasterWhisperProvider, reset_model_cache_for_tests
+
+    reset_model_cache_for_tests()
+    calls: list[dict[str, object]] = []
+
+    class _Model:
+        def __init__(self, name: str, **kwargs: object) -> None:
+            calls.append({"ctor": (name, kwargs)})
+
+        def transcribe(self, src: object, *, language: str, beam_size: int) -> object:
+            calls.append({"transcribe": (language, beam_size)})
+            segments = [
+                types.SimpleNamespace(text="Percebi que "),
+                types.SimpleNamespace(text="penso muito."),
+            ]
+            info = types.SimpleNamespace(duration=1.5)
+            return iter(segments), info
+
+    stub = types.ModuleType("faster_whisper")
+    stub.WhisperModel = _Model  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", stub)
+    root = tmp_path / "models"
+    provider = FasterWhisperProvider("small", 2, str(root))
+    result = provider.transcribe(b"abc", mime="audio/mp4", filename="a.mp4", language="pt")
+    assert result.text == "Percebi que penso muito." and result.model == "small"
+    assert result.duration_ms == 1500
+    ctor_name, kwargs = calls[0]["ctor"]  # type: ignore[index]
+    assert ctor_name == "small"
+    assert kwargs["device"] == "cpu" and kwargs["compute_type"] == "int8"
+    assert kwargs["cpu_threads"] == 2 and kwargs["download_root"] == str(root)
+    assert calls[1]["transcribe"] == ("pt", 5)  # type: ignore[comparison-overlap]
+    # Second call reuses the cached model (no second constructor call).
+    provider.transcribe(b"abc", mime="audio/mp4", filename="a.mp4", language="pt")
+    assert len([c for c in calls if "ctor" in c]) == 1
+    reset_model_cache_for_tests()
+
+
+def test_factory_builds_the_local_adapter_from_settings() -> None:
+    provider = get_provider(
+        _settings(
+            stt_provider="faster-whisper-local",
+            local_whisper_model="base",
+            local_whisper_threads="3",
+            audio_dir="/tmp/stt-local/audio",
+        )
+    )
+    assert provider.name == "faster-whisper-local" and provider.model == "base"

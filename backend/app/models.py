@@ -90,6 +90,7 @@ class Tag(Base):
     kind: Mapped[str] = mapped_column(String(16), nullable=False)  # emotion | trigger | custom
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
 
+
 class Note(Base):
     __tablename__ = "notes"
     __table_args__ = (UniqueConstraint("user_id", "client_id", name="uq_notes_user_client"),)
@@ -133,8 +134,6 @@ note_tags = Table(
     Column("note_id", ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True),
     Column("tag_id", ForeignKey("tags.id"), primary_key=True),
 )
-
-
 
 
 class AudioFile(Base):

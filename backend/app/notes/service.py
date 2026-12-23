@@ -8,6 +8,8 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.audio.store import AudioStore
+from app.config import Settings
 from app.models import Note, User
 from app.notes import repository
 from app.schemas import NoteCreate, NoteRead, TagRead, _first_line_title
@@ -84,3 +86,39 @@ def get_note(db: Session, user: User, note_id: int) -> NoteRead | None:
 
 def note_exists(db: Session, user: User, client_id: UUID) -> bool:
     return repository.get_by_client_id(db, user, client_id) is not None
+
+
+def get_audio_store(settings: Settings) -> AudioStore:
+    return AudioStore(settings)
+
+
+def attach_audio(
+    db: Session,
+    settings: Settings,
+    user: User,
+    note_id: int,
+    data: bytes,
+    mime: str,
+    duration_ms: int,
+) -> NoteRead:
+    """Opt-in "Guardar áudio" (D-02): encrypt and store the file next to the note."""
+    note = repository.get_by_id(db, user, note_id)
+    if note is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "note not found")
+    AudioStore(settings).save(db, user, note, data, mime, duration_ms)
+    db.refresh(note, attribute_names=["audio"])
+    return to_read(note)
+
+
+def delete_note(db: Session, settings: Settings, user: User, note_id: int) -> bool:
+    """Delete a note together with its encrypted audio and tag links; False when absent."""
+    note = repository.get_by_id(db, user, note_id)
+    if note is None:
+        return False
+    if note.audio is not None:
+        AudioStore(settings).delete(db, note.audio)  # file first, then the row
+    note.tags = []  # explicit link removal (the migration also declares ON DELETE CASCADE)
+    db.flush()
+    db.delete(note)
+    db.flush()
+    return True

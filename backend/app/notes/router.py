@@ -2,14 +2,34 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import current_user
+from app.config import Settings, get_settings
 from app.db import get_db
 from app.models import User
 from app.notes import service
-from app.schemas import NOTE_STATUSES, NoteCountResponse, NoteCreate, NoteRead
+from app.schemas import (
+    ALLOWED_AUDIO_MIMES,
+    AUDIO_MAX_DURATION_MS,
+    NOTE_STATUSES,
+    AudioAttachResponse,
+    NoteCountResponse,
+    NoteCreate,
+    NoteRead,
+)
+from app.stt.base import read_up_to
 
 router = APIRouter(prefix="/api/notes", dependencies=[Depends(current_user)], tags=["notes"])
 
@@ -51,3 +71,40 @@ def get_note(
     if note is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "note not found")
     return note
+
+
+@router.post(
+    "/{note_id}/audio", response_model=AudioAttachResponse, status_code=status.HTTP_201_CREATED
+)
+def attach_audio(
+    note_id: int,
+    file: UploadFile = File(...),
+    mime: str = Form(...),
+    duration_ms: int = Form(...),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> AudioAttachResponse:
+    """Opt-in kept audio (D-02): encrypted with AES-256-GCM, deleted together with the note."""
+    if mime not in ALLOWED_AUDIO_MIMES:
+        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "transcription_unsupported")
+    if duration_ms < 0 or duration_ms > AUDIO_MAX_DURATION_MS:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "duration out of range")
+    data = read_up_to(file, settings.max_audio_bytes)  # 413 beyond the cap
+    if not data:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "audio empty")
+    service.attach_audio(db, settings, user, note_id, data, mime, duration_ms)
+    return AudioAttachResponse(has_audio=True)
+
+
+@router.delete("/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_note(
+    note_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Remove a note; its encrypted audio file goes first. A second call answers 404."""
+    if not service.delete_note(db, settings, user, note_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "note not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -49,7 +49,7 @@ strict = true
 files = ["app"]
 
 [[tool.mypy.overrides]]
-module = ["sqlcipher3"]
+module = ["sqlcipher3", "faster_whisper", "groq", "openai", "multipart"]
 ignore_missing_imports = true
 
 [dependency-groups]

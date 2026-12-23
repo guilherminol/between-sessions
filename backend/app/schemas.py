@@ -90,6 +90,11 @@ class AudioAttachResponse(BaseModel):
     has_audio: Literal[True]
 
 
+#: Containers accepted for kept audio (same family the phone records).
+ALLOWED_AUDIO_MIMES: tuple[str, ...] = ("audio/webm", "audio/mp4", "audio/x-m4a", "audio/mpga")
+AUDIO_MAX_DURATION_MS = 10 * 60 * 1000
+
+
 class TranscriptionConfig(BaseModel):
     provider: str
     model: str

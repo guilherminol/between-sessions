@@ -45,6 +45,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 type(exc).__name__,
             )
             app.state.db_error = True
+        else:
+            # Encrypted audio consistency: drop *.bin files without a ready row (D-02, T-02-04).
+            from sqlalchemy.orm import Session as OrmSession
+
+            from app.audio.store import AudioStore
+
+            with OrmSession(engine) as sweep_session:
+                removed = AudioStore(settings).sweep_orphans(sweep_session)
+                sweep_session.commit()
+            if removed:
+                logger.info("audio orphan sweep removed %d file(s)", removed)
         yield
         engine.dispose()
 
