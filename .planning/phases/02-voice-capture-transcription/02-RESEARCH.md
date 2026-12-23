@@ -400,7 +400,7 @@ class FakeProvider: name, model = "fake", "fake-pt-BR"; transcribe() returns a c
 **Example:**
 ```python
 # Source: Groq docs "Audio Preprocessing" (ffmpeg -ar 16000 -ac 1 -map 0:a -c:a flac) — fetched 2026-12-23
-CMD = ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", "pipe:0", "-ar", "16000", "-ac", "1", "-map", "0:a", "-c:a", "flac", "-f", "flac", "pipe:1"]
+CMD = ["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-ar", "16000", "-ac", "1", "-map", "0:a", "-c:a", "flac", "-f", "flac", "pipe:1"]   # no -nostdin: stdin is the input
 def to_flac(data: bytes, *, tmp_dir: str = "/tmp") -> bytes:
     env = {**os.environ, "TMPDIR": tmp_dir}          # if ffmpeg ever needs a temp file, it lands on the tmpfs
     proc = subprocess.run(CMD, input=data, capture_output=True, env=env, timeout=120, check=False)
