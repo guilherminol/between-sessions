@@ -17,6 +17,7 @@ page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 await page.goto(url);
 await page.waitForSelector('.phone');
+{ const first = page.locator('.phone').first(); const v = await first.getAttribute('data-variant'); check('default tab is the winning variant (Cacau) and each phone renders its own theme', (await page.locator('.vtab.active').getAttribute('data-v')) === 'cacau' && (await first.getAttribute('data-theme')) === v); }
 // duplicate ids across the whole page (3 phones share templates)
 const dupIds = await page.evaluate(() => { const seen = new Map(); document.querySelectorAll('[id]').forEach((el) => seen.set(el.id, (seen.get(el.id) || 0) + 1)); return [...seen].filter(([, n]) => n > 1); });
 check('no duplicate ids on the page', dupIds.length === 0, JSON.stringify(dupIds));
@@ -57,7 +58,6 @@ for (const v of variants.slice(0, 3)) {
 await page.click('.vtab[data-v="cafe"]');
 await page.click('.segpage button[data-screen="settings"]');
 const phone = page.locator('.phone').first();
-check('default dark phone theme', (await phone.getAttribute('data-theme')) === 'cafe');
 check('dark phone declares color-scheme: dark', (await phone.evaluate((el) => getComputedStyle(el).colorScheme)) === 'dark');
 await phone.locator('[data-act="appearance"][data-value="light"]').click();
 check('Aparência Claro switches that phone to light', (await phone.getAttribute('data-theme')) === 'light' && (await phone.evaluate((el) => getComputedStyle(el).colorScheme)) === 'light');

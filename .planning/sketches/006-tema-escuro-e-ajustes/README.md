@@ -2,11 +2,14 @@
 sketch: 006
 name: tema-escuro-e-ajustes
 question: "Como deve ser o tema escuro próprio (quente) que mantém a identidade do Sketch 001 D, impede a inversão forçada de cores do navegador e dá respiro certo à tela de Ajustes?"
-winner: null
+winner: "C"
 tags: [tema-escuro, dark-mode, ajustes, espaçamento, color-scheme, mobile-pwa, acessibilidade]
 ---
 
 # Sketch 006: Tema Escuro Quente & Espaçamento de Ajustes
+
+## Decisão Vencedora
+- **Vencedora (2026-12-23, escolha do dono):** **Variante C · Cacau** como tema escuro, com a proposta padrão de **Ajustes** (`Acesso → Aparência → Privacidade`, Privacidade no mesmo estilo de card, subtítulo sob o título e 24 px de respiro entre os cards). Implementada na branch `gsd/phase-02-voice-capture` (`frontend/src/styles/tokens.css`, `frontend/src/lib/appearance.ts`, `frontend/public/theme-init.js`, `frontend/src/features/settings/`).
 
 ## Design Question
 O dono validou a Fase 1 no celular (`https://sessoes.guilhermino.tech`) e registrou dois pontos visuais: a tela de **Ajustes** ficou apertada (título colado no card Acesso, Privacidade colada em Acesso) e o navegador do celular **inverteu as cores** do tema claro para escuro por conta própria. Decisões do dono: corrigir o espaçamento **só em Ajustes** (Caderno e Sessões ficam como estão) e criar um **tema escuro próprio, quente**, que preserve a identidade editorial calma do Sketch 001 D (papel quente + castanho `#8E5238` + sálvia) e declare `color-scheme` para o navegador não inverter nada.
@@ -92,6 +95,6 @@ CSS proposto (só Ajustes; `sessions.css` e `inbox.css` não mudam): `.settings 
 5. Achado à parte: a string `safePill` do app mostra "1 partes" no singular; vale ajustar na próxima fase (não é deste sketch).
 
 ## Open Questions
-- Vencedor pendente (A, B, C ou mistura, ex. "A com a sálvia do B").
-- Ordem dos cards em Ajustes (Acesso → Aparência → Privacidade) e se "Privacidade" deve virar card com o mesmo respiro dos outros.
+- ~~Vencedor~~ → **C · Cacau** (decidido).
+- ~~Ordem dos cards em Ajustes~~ → **Acesso → Aparência → Privacidade**, Privacidade como card (decidido).
 - Teste no celular real do dono: qual navegador invertia as cores e se `color-scheme: only light` resolve na escolha "Claro"; leitura em OLED (pretos quentes vs. preto puro); Safari iOS com o PWA instalado.

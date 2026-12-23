@@ -366,9 +366,9 @@ body.annotate .screen * { cursor: crosshair; }
   <p class="lede">Três temas escuros próprios (quentes, com a identidade do Sketch 001 D: papel quente, castanho e sálvia) aplicados às telas <strong>Ajustes</strong> (com respiro proposto e seletor de aparência), <strong>Caderno</strong> e ao <strong>bottom sheet de voz</strong> (Sketch 002 A), em largura de PWA no celular (390 px). Contraste WCAG AA checado par a par — abra "Contraste AA" no canto.</p>
 
   <nav class="vbar" aria-label="Variantes">
-    <button class="vtab active" data-v="cafe" data-act="variant">A · Café<span>Espresso profundo, superfícies planas, terracota claro</span></button>
+    <button class="vtab" data-v="cafe" data-act="variant">A · Café<span>Espresso profundo, superfícies planas, terracota claro</span></button>
     <button class="vtab" data-v="casca" data-act="variant">B · Casca & Sálvia<span>Grafite quente em camadas, sálvia presente</span></button>
-    <button class="vtab" data-v="cacau" data-act="variant">C · Cacau<span>Castanho saturado, acento âmbar</span></button>
+    <button class="vtab active" data-v="cacau" data-act="variant">C · Cacau ★<span>Castanho saturado, acento âmbar</span></button>
     <button class="vtab" data-v="light" data-act="variant">Ref · Claro atual<span>Hoje vs. proposta de espaçamento</span></button>
   </nav>
 
@@ -398,7 +398,7 @@ body.annotate .screen * { cursor: crosshair; }
     <div id="contrast-body"></div>
   </details>
 </div>
-<div id="probe" data-theme="cafe" aria-hidden="true"></div>
+<div id="probe" data-theme="cacau" aria-hidden="true"></div>
 <div id="ann-tip" aria-hidden="true"></div>
 
 <div id="sketch-tools" role="toolbar" aria-label="Ferramentas do sketch">
@@ -445,7 +445,7 @@ const GROUPS = {
   inbox: { title: 'Tela 2 · Caderno', desc: 'Bloco de captura, nota de texto, nota de voz com tags e nota "no celular" (tracejada), com o botão Falar nota. Mesmo layout do tema claro: só as cores mudam.' },
   voice: { title: 'Tela 3 · Bottom sheet de voz (Sketch 002 A)', desc: 'Use "Gravando" e "Revisão" acima de cada celular. O selo do provedor, a onda, o switch Guardar áudio e os chips com ✓ são os pontos de atenção no escuro.' },
 };
-const state = { variant: 'cafe', screen: 'settings', compare: true, sheet: 'review', os: null, passkeys: 1, tags: { ansiedade: true, culpa: false, trabalho: true, familia: false }, mine: [], keep: false, raw: false, paused: false, seconds: 14 };
+const state = { variant: 'cacau', screen: 'settings', compare: true, sheet: 'review', os: null, passkeys: 1, tags: { ansiedade: true, culpa: false, trabalho: true, familia: false }, mine: [], keep: false, raw: false, paused: false, seconds: 14 };
 
 /* ---------- templates ---------- */
 const statusbar = () => `<div class="statusbar" aria-hidden="true"><span>22:42</span><span class="island"></span><span class="icons"><i></i></span></div>`;
