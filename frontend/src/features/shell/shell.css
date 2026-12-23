@@ -74,3 +74,26 @@
   background: var(--color-primary-soft);
   border-color: var(--color-primary-soft);
 }
+
+/* Secondary button from the sketch, shared by the shell and feature pages */
+.ed-type {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 40px;
+  align-self: flex-start;
+}
+
+.ed-type:not(:disabled):hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+.ed-type:disabled {
+  opacity: 0.45;
+}

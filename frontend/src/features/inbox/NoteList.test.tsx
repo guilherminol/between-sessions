@@ -1,0 +1,64 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { strings } from '@/i18n';
+
+import { NoteList } from './NoteList';
+import type { NoteView } from './useNotes';
+
+const note = (over: Partial<NoteView>): NoteView => ({
+  key: 'server-1',
+  clientId: '11111111-1111-4111-8111-111111111111',
+  title: 'Culpa no domingo',
+  body: 'Depois de uma semana focado, senti culpa por querer um tempo só meu.',
+  occurredAt: '2026-12-23T22:40:00Z',
+  status: 'para_levar',
+  sync: 'synced',
+  ...over,
+});
+
+describe('NoteList', () => {
+  it('renders the empty state heading and body', () => {
+    render(<NoteList notes={[]} loading={false} error={null} onRetry={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: strings.inbox.emptyTitle })).toBeInTheDocument();
+    expect(screen.getByText(strings.inbox.emptyBody)).toBeInTheDocument();
+  });
+
+  it('marks the region aria-busy while loading and renders no cards', () => {
+    const { container } = render(<NoteList notes={[]} loading error={null} onRetry={vi.fn()} />);
+    const region = container.querySelector('.note-list');
+    expect(region).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByText(strings.inbox.emptyTitle)).toBeNull();
+  });
+
+  it('shows the network banner with Tentar de novo and keeps the last list on error', () => {
+    const onRetry = vi.fn();
+    render(<NoteList notes={[note({})]} loading={false} error="network" onRetry={onRetry} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(strings.common.errors.network);
+    expect(screen.getByRole('button', { name: strings.common.retry })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Culpa no domingo' })).toBeInTheDocument();
+  });
+
+  it('renders one card per note with the Para levar chip for synced notes and chips for local ones', () => {
+    const notes = [
+      note({}),
+      note({
+        key: 'local-a',
+        clientId: '22222222-2222-4222-8222-222222222222',
+        sync: 'local',
+        title: 'Agora sem internet',
+      }),
+      note({
+        key: 'local-b',
+        clientId: '33333333-3333-4333-8333-333333333333',
+        sync: 'syncing',
+        title: 'Enviando',
+      }),
+    ];
+    render(<NoteList notes={notes} loading={false} error={null} onRetry={vi.fn()} />);
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+    expect(screen.getByText(strings.inbox.chipParaLevar)).toBeInTheDocument();
+    expect(screen.getByText(strings.inbox.chipLocal)).toBeInTheDocument();
+    expect(screen.getByText(strings.inbox.chipSyncing)).toBeInTheDocument();
+  });
+});

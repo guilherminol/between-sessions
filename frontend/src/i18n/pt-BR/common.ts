@@ -3,6 +3,8 @@ const common = {
   appName: 'Entre Sessões',
   loading: 'Carregando…',
   retry: 'Tentar de novo',
+  cancel: 'Cancelar',
+  confirm: 'Confirmar',
   errors: {
     network:
       'Sem conexão. Sua nota está segura no celular e sincroniza sozinha quando a internet voltar.',

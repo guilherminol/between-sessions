@@ -1,6 +1,8 @@
 import { SettingsAuthPanel } from '@/features/auth/SettingsAuthPanel';
 import { strings } from '@/i18n';
 
+import '../sessions/sessions.css';
+
 /** Ajustes: access panel (plan 01-02) + the privacy placeholder reserved for Phase 5. */
 export function SettingsPage() {
   return (

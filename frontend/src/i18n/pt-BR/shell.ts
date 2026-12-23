@@ -7,7 +7,6 @@ const shell = {
     settings: 'Ajustes',
   },
   tabBarLabel: 'Navegação principal',
-  headerLabel: 'Data de hoje',
 } as const;
 
 export default shell;

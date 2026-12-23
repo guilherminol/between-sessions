@@ -2,7 +2,9 @@
 const sessions = {
   title: 'Sessões',
   heading: 'Suas sessões chegam na próxima fase',
-  body: 'A pauta viva, a linha do tempo e o registro pós-sessão vão morar aqui.',
+  bodyWithoutCount: 'A pauta viva, a linha do tempo e o registro pós-sessão vão morar aqui.',
+  bodyWithCount:
+    'A pauta viva, a linha do tempo e o registro pós-sessão vão morar aqui. Por enquanto, há {n} nota(s) para levar.',
 } as const;
 
 export default sessions;

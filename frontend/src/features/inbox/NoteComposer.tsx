@@ -1,23 +1,36 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { strings } from '@/i18n';
 
-import { type CreateNotePayload, createNote } from './api';
-import { saveDraft } from './draft';
-import { enqueue } from './queue';
+import { clearDraft, readDraft, saveDraft } from './draft';
 import { VoiceButton } from './VoiceButton';
 
 export interface NoteComposerProps {
-  onSaved: (note: Awaited<ReturnType<typeof createNote>>) => void;
-  onNetworkError?: () => void;
+  /** Saves through the outbox (resolves once the request settled, or immediately offline). */
+  onSave: (body: string) => Promise<void>;
 }
 
-/** Prompt + borderless textarea + Salvar nota; the voice button sits disabled next to Escrever. */
-export function NoteComposer({ onSaved, onNetworkError }: NoteComposerProps) {
+/** Prompt over a borderless textarea; Salvar nota, Escrever and the disabled voice button. */
+export function NoteComposer({ onSave }: NoteComposerProps) {
   const [body, setBody] = useState('');
   const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const canSave = body.trim().length > 0 && !saving;
+
+  // A non-empty draft is restored on reopen; whitespace-only drafts are discarded.
+  useEffect(() => {
+    let active = true;
+    readDraft()
+      .then((draft) => {
+        if (active && draft && draft.body.trim()) setBody(draft.body);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const onChange = (value: string) => {
     setBody(value);
@@ -27,24 +40,10 @@ export function NoteComposer({ onSaved, onNetworkError }: NoteComposerProps) {
   const save = async () => {
     if (!canSave) return;
     setSaving(true);
-    const payload: CreateNotePayload = {
-      body,
-      client_id: crypto.randomUUID(),
-      occurred_at: new Date().toISOString(),
-    };
     try {
-      const note = await createNote(payload);
+      await onSave(body);
       setBody('');
-      saveDraft('');
-      onSaved(note);
-    } catch {
-      // Offline (or the server is unreachable): keep the note in the outbox for the next flush.
-      await enqueue({
-        clientId: payload.client_id,
-        body: payload.body,
-        occurredAt: payload.occurred_at,
-      });
-      onNetworkError?.();
+      await clearDraft();
     } finally {
       setSaving(false);
     }
@@ -54,20 +53,34 @@ export function NoteComposer({ onSaved, onNetworkError }: NoteComposerProps) {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void save();
   };
 
+  const toggleWrite = () => {
+    setExpanded((v) => !v);
+    textareaRef.current?.focus();
+  };
+
   return (
     <section className="ed-capture">
-      <p className="ed-prompt">{strings.inbox.prompt}</p>
+      <label className="ed-prompt" htmlFor="note-body">
+        {strings.inbox.prompt}
+      </label>
       <textarea
+        id="note-body"
+        ref={textareaRef}
         className="ed-textarea"
         aria-label={strings.inbox.composerLabel}
         value={body}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKey}
-        rows={3}
+        rows={expanded ? 7 : 3}
       />
       <div className="ed-bar">
         <VoiceButton />
-        <Button variant="secondary" className="ed-type">
+        <Button
+          variant="secondary"
+          className="ed-type"
+          aria-expanded={expanded}
+          onClick={toggleWrite}
+        >
           {strings.inbox.write}
         </Button>
         <Button variant="primary" disabled={!canSave} onClick={() => void save()}>

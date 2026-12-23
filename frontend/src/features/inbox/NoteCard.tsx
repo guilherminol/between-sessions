@@ -3,30 +3,35 @@ import { useState } from 'react';
 import { strings } from '@/i18n';
 import { formatRelativeDay } from '@/lib/datetime';
 
-import type { Note } from './api';
+import { SyncIndicator } from './SyncIndicator';
+import type { NoteView } from './useNotes';
 
 export interface NoteCardProps {
-  note: Note;
+  note: NoteView;
 }
 
-/** Dated card: relative day + status chip, serif title, 3-line preview that expands on tap. */
+/** Dated card: relative day + status/sync chip, serif title, 3-line preview that expands on tap. */
 export function NoteCard({ note }: NoteCardProps) {
   const [expanded, setExpanded] = useState(false);
   const preview = note.body.trim();
-  const lines = preview.split('\n').length;
-  const long = lines > 1 || preview.length > 160;
+  const long = preview.split('\n').length > 3 || preview.length > 160;
   return (
-    <article className="ed-note">
+    <article className="ed-note" data-sync={note.sync}>
       <div className="ed-date">
-        <span>{formatRelativeDay(note.occurred_at)}</span>
-        <span className="tag-warm">{strings.inbox.chipParaLevar}</span>
+        <span>{formatRelativeDay(note.occurredAt)}</span>
+        {note.sync === 'synced' ? (
+          <span className="tag-warm">{strings.inbox.chipParaLevar}</span>
+        ) : (
+          <SyncIndicator state={note.sync} />
+        )}
       </div>
       <h2 className="ed-title">{note.title}</h2>
       <button
         type="button"
         className="ed-text"
         aria-expanded={long ? expanded : undefined}
-        onClick={() => long && setExpanded((v) => !v)}
+        aria-label={long ? (expanded ? strings.inbox.collapse : strings.inbox.expand) : undefined}
+        onClick={long ? () => setExpanded((v) => !v) : undefined}
       >
         {preview}
       </button>

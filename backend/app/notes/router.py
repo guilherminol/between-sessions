@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import current_user
 from app.db import get_db
 from app.models import User
 from app.notes import service
-from app.schemas import NoteCreate, NoteRead
+from app.schemas import NOTE_STATUSES, NoteCountResponse, NoteCreate, NoteRead
 
 router = APIRouter(prefix="/api/notes", dependencies=[Depends(current_user)], tags=["notes"])
 
@@ -28,9 +28,19 @@ def create_note(
     return note
 
 
-@router.get("", response_model=list[NoteRead])
-def list_notes(user: User = Depends(current_user), db: Session = Depends(get_db)) -> list[NoteRead]:
-    return service.list_notes(db, user)
+@router.get("", response_model=None)
+def list_notes(
+    status_filter: str | None = Query(None, alias="status"),
+    count_only: int = Query(0, ge=0, le=1),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> list[NoteRead] | NoteCountResponse:
+    """Notes newest first; `?status=para_levar&count_only=1` answers `{count}` (Sessões tab)."""
+    if status_filter is not None and status_filter not in NOTE_STATUSES:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "unknown status")
+    if count_only:
+        return NoteCountResponse(count=service.count_notes(db, user, status_filter))
+    return service.list_notes(db, user, status_filter)
 
 
 @router.get("/{note_id}", response_model=NoteRead)

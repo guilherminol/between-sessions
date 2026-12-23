@@ -112,3 +112,15 @@ def test_security_headers_and_no_store_on_notes(client: TestClient) -> None:
     res = client.get("/api/notes")
     assert res.headers["cache-control"] == "no-store"
     assert "frame-ancestors 'none'" in res.headers["content-security-policy"]
+
+
+def test_count_only_and_status_filter(client: TestClient) -> None:
+    res = client.get("/api/notes?status=para_levar&count_only=1")
+    assert res.status_code == 200
+    assert res.json() == {"count": 0}
+    _post(client, "uma", "2026-12-23T10:00:00Z").raise_for_status()
+    _post(client, "duas", "2026-12-23T11:00:00Z").raise_for_status()
+    assert client.get("/api/notes?status=para_levar&count_only=1").json() == {"count": 2}
+    assert len(client.get("/api/notes?status=para_levar").json()) == 2
+    assert client.get("/api/notes?status=citado").status_code == 422
+    assert client.get("/api/notes?count_only=2").status_code == 422

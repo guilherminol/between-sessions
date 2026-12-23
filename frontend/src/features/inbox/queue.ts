@@ -1,14 +1,27 @@
-import { createNote, type Note } from './api';
+import { type CreateNotePayload, createNote } from './api';
 import { type OutboxItem, openLocalDB } from './idb';
 
-type Listener = (pending: number) => void;
+export interface QueueSnapshot {
+  pending: number;
+  /** client_ids currently in flight (one at a time). */
+  syncing: ReadonlySet<string>;
+}
+
+type Listener = (snapshot: QueueSnapshot) => void;
+
+export interface FlushResult {
+  sent: number;
+  failed: boolean;
+  networkError: boolean;
+}
 
 const listeners = new Set<Listener>();
-let inFlight: Promise<void> | null = null;
-const syncingIds = new Set<string>();
+let inFlight: Promise<FlushResult> | null = null;
+const syncing = new Set<string>();
 
-function notify(pending: number): void {
-  for (const listener of listeners) listener(pending);
+function emit(pending: number): void {
+  const snapshot: QueueSnapshot = { pending, syncing };
+  for (const listener of listeners) listener(snapshot);
 }
 
 export function subscribeQueue(listener: Listener): () => void {
@@ -19,7 +32,7 @@ export function subscribeQueue(listener: Listener): () => void {
 }
 
 export function isSyncing(clientId: string): boolean {
-  return syncingIds.has(clientId);
+  return syncing.has(clientId);
 }
 
 export async function pendingCount(): Promise<number> {
@@ -27,43 +40,52 @@ export async function pendingCount(): Promise<number> {
   return db.count('outbox');
 }
 
-/** Adds a note to the outbox and flushes right away when online. */
+/** Adds a note to the outbox; flushes right away when online (never blocks when offline). */
 export async function enqueue(item: Omit<OutboxItem, 'id'>): Promise<OutboxItem> {
   const db = await openLocalDB();
   const id = await db.add('outbox', item);
   const stored: OutboxItem = { ...item, id };
-  notify(await pendingCount());
+  emit(await pendingCount());
   if (navigator.onLine) void flush();
   return stored;
 }
 
-/** Sends queued notes in order; stops at the first failure and keeps the rest. */
-export function flush(): Promise<void> {
+function isNetworkError(err: unknown): boolean {
+  return err instanceof Error && err.message === 'network error';
+}
+
+/**
+ * Sends queued notes in FIFO order with a single in-flight request; stops at the first
+ * network/5xx failure and keeps the rest. A repeated client_id answers 200 (idempotent).
+ */
+export function flush(): Promise<FlushResult> {
   if (inFlight) return inFlight;
-  inFlight = (async () => {
+  inFlight = (async (): Promise<FlushResult> => {
+    let sent = 0;
     try {
       const db = await openLocalDB();
-      const items = await db.getAll('outbox');
+      const items = (await db.getAll('outbox')).sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
       for (const item of items) {
-        syncingIds.add(item.clientId);
-      }
-      for (const item of items) {
+        syncing.add(item.clientId);
+        emit(items.length - sent);
         try {
-          syncingIds.add(item.clientId);
-          await createNote({
+          const payload: CreateNotePayload = {
             body: item.body,
             client_id: item.clientId,
             occurred_at: item.occurredAt,
-          });
+          };
+          await createNote(payload);
           await db.delete('outbox', item.id as number);
-        } catch {
-          break;
+          sent += 1;
+        } catch (err) {
+          return { sent, failed: true, networkError: isNetworkError(err) };
         } finally {
-          syncingIds.delete(item.clientId);
+          syncing.delete(item.clientId);
         }
       }
-      notify(await pendingCount());
+      return { sent, failed: false, networkError: false };
     } finally {
+      emit(await pendingCount().catch(() => 0));
       inFlight = null;
     }
   })();
@@ -75,5 +97,3 @@ if (typeof window !== 'undefined') {
     void flush();
   });
 }
-
-export type { Note };

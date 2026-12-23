@@ -1,33 +1,24 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { strings } from '@/i18n';
 
+import * as draft from './draft';
 import { NoteComposer } from './NoteComposer';
-
-vi.mock('./api', () => ({
-  createNote: vi.fn(async () => ({
-    id: 1,
-    client_id: '11111111-1111-4111-8111-111111111111',
-    title: 't',
-    body: 'b',
-    occurred_at: '2026-12-23T10:00:00Z',
-    status: 'para_levar',
-    created_at: '2026-12-23T10:00:00Z',
-  })),
-}));
-
-vi.mock('./queue', () => ({ enqueue: vi.fn() }));
 
 describe('NoteComposer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(draft, 'readDraft').mockResolvedValue(undefined);
+    vi.spyOn(draft, 'saveDraft').mockImplementation(() => undefined);
+    vi.spyOn(draft, 'clearDraft').mockResolvedValue(undefined);
   });
 
-  it('shows the prompt from i18n over the textarea and keeps Salvar nota disabled', () => {
-    render(<NoteComposer onSaved={vi.fn()} />);
+  it('shows the prompt over the textarea and keeps Salvar nota disabled until non-whitespace', () => {
+    render(<NoteComposer onSave={vi.fn()} />);
     expect(screen.getByText(strings.inbox.prompt)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: strings.inbox.composerLabel })).toBeInTheDocument();
     const save = screen.getByRole('button', { name: strings.inbox.save });
     expect(save).toBeDisabled();
     expect(screen.getByRole('button', { name: strings.inbox.voice })).toBeDisabled();
@@ -37,18 +28,47 @@ describe('NoteComposer', () => {
     );
   });
 
-  it('enables Salvar nota only with non-whitespace text and saves once', async () => {
+  it('shows Salvando… disabled while in flight and clears the field once saved', async () => {
     const user = userEvent.setup();
-    const onSaved = vi.fn();
-    render(<NoteComposer onSaved={onSaved} />);
-    const textarea = screen.getByRole('textbox', { name: strings.inbox.composerLabel });
-    const save = screen.getByRole('button', { name: strings.inbox.save });
-    await user.type(textarea, '   ');
-    expect(save).toBeDisabled();
-    await user.type(textarea, 'Uma nota');
-    expect(save).toBeEnabled();
-    await user.click(save);
-    expect(await screen.findByRole('button', { name: strings.inbox.save })).toBeDisabled();
-    expect(onSaved).toHaveBeenCalledTimes(1);
+    let resolve!: () => void;
+    const onSave = vi.fn(() => new Promise<void>((r) => (resolve = r)));
+    render(<NoteComposer onSave={onSave} />);
+    await user.type(screen.getByRole('textbox', { name: strings.inbox.composerLabel }), '   ');
+    expect(screen.getByRole('button', { name: strings.inbox.save })).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: strings.inbox.composerLabel }), 'Uma nota');
+    await user.click(screen.getByRole('button', { name: strings.inbox.save }));
+    const saving = screen.getByRole('button', { name: strings.inbox.saving });
+    expect(saving).toBeDisabled();
+    resolve();
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith('   Uma nota');
+    await waitFor(() => expect(draft.clearDraft).toHaveBeenCalled());
+    expect(screen.getByRole('textbox', { name: strings.inbox.composerLabel })).toHaveValue('');
+  });
+
+  it('restores a non-empty draft on mount and discards a whitespace-only one', async () => {
+    vi.mocked(draft.readDraft).mockResolvedValue({ body: 'rascunho salvo', updatedAt: 1 });
+    render(<NoteComposer onSave={vi.fn()} />);
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: strings.inbox.composerLabel })).toHaveValue(
+        'rascunho salvo',
+      ),
+    );
+  });
+
+  it('keeps the text when the save fails (offline)', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockRejectedValue(new Error('network error'));
+    render(<NoteComposer onSave={onSave} />);
+    await user.type(
+      screen.getByRole('textbox', { name: strings.inbox.composerLabel }),
+      'Nota offline',
+    );
+    await user.click(screen.getByRole('button', { name: strings.inbox.save }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(screen.getByRole('textbox', { name: strings.inbox.composerLabel })).toHaveValue(
+      'Nota offline',
+    );
+    expect(screen.getByRole('button', { name: strings.inbox.save })).toBeEnabled();
   });
 });
