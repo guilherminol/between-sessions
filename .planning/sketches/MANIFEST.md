@@ -3,6 +3,8 @@
 ## Design Direction
 Calmo e acolhedor em tons claros suaves (papel quente `#F7F4EE`, cartões `#FFFDF9`), com linguagem híbrida **Editorial + Pauta Limpa (Variante D)** e cor principal **Castanho (`#8E5238`)**. Captura e leitura de notas com serifa acolhedora e respiro generoso; painel da sessão com checklist tátil, conexões visíveis, pós-sessão e envio seletivo privado por padrão.
 
+**Tema escuro (em avaliação, Sketch 006):** tema escuro próprio e quente (espresso/casca/cacau) que mantém papel quente, castanho e sálvia com contraste WCAG AA, declara `color-scheme` para o navegador não inverter cores, e dá respiro (24 px entre cards) só à tela de Ajustes.
+
 ## Reference Points
 - **Variante A:** Editorial / Caderno (Apple Journal, Day One) — *origem do botão marrom quente e da calma editorial*
 - **Variante B:** Tátil e Nítido (Things 3, Bear) — *origem dos checkboxes táteis da pauta*
@@ -18,3 +20,4 @@ Calmo e acolhedor em tons claros suaves (papel quente `#F7F4EE`, cartões `#FFFD
 | 003 | `detalhe-nota-e-conexoes` | Como abrir uma nota, ver texto bruto, explorar conexões antigas e acionar a pergunta reflexiva opcional? | **★ Síntese A+C (Folha + conexões inline + gavetas)** | `nota`, `conexoes`, `ia-reflexiva` |
 | 004 | `registro-pos-sessao` | Como registrar o que foi conversado na sessão, insights e combinados da semana sem parecer formulário chato? | **★ Variante A (3 passos curtos + triagem 3 estados)** | `pos-sessao`, `ciclo` |
 | 005 | `envio-seletivo-terapeuta` | Como selecionar notas e gerar/revisar o resumo de 1 min (privado por padrão) para o terapeuta? | **★ Variante A (2 passos + prévia exata + cópia fácil do link)** | `terapeuta`, `privacidade`, `v1` |
+| 006 | `tema-escuro-e-ajustes` | Qual tema escuro quente mantém a identidade do Sketch 001 D (com AA validado e sem inversão forçada do navegador), e quanto respiro a tela de Ajustes precisa? | *(pendente: A Café · B Casca & Sálvia · C Cacau)* | `tema-escuro`, `ajustes`, `color-scheme`, `acessibilidade`, `mobile-pwa` |

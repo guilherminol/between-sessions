@@ -1,0 +1,22 @@
+/* Sketch 006 — Variante C — Cacau (castanho saturado, acento âmbar). Validated by ../006-tema-escuro-e-ajustes/contrast-check.mjs (WCAG AA). */
+:root {
+  --color-bg: #231714;
+  --color-surface: #31221C;
+  --color-surface-subtle: #3E2B24;
+  --color-border: #4E382E;
+  --color-card-border: #4E382E;
+  --color-border-strong: #8A6D5A;
+  --color-text: #F5EDE3;
+  --color-text-muted: #C0AE9E;
+  --color-primary: #E3A75B;
+  --color-primary-hover: #EFB66E;
+  --color-on-primary: #231714;
+  --color-primary-soft: #46301F;
+  --color-primary-text: #F0C58C;
+  --color-secondary-soft: #31392C;
+  --color-secondary-text: #C2D2B2;
+  --color-success: #A6C9A0;
+  --color-warning: #E8B96C;
+  --color-danger: #F09C8E;
+  --color-danger-soft: #46261F;
+}

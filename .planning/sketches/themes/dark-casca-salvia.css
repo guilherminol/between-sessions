@@ -1,0 +1,22 @@
+/* Sketch 006 — Variante B — Casca & Sálvia (grafite quente em camadas). Validated by ../006-tema-escuro-e-ajustes/contrast-check.mjs (WCAG AA). */
+:root {
+  --color-bg: #1C1B17;
+  --color-surface: #2A2923;
+  --color-surface-subtle: #36352D;
+  --color-border: #3B3931;
+  --color-card-border: transparent;
+  --color-border-strong: #7C7866;
+  --color-text: #F1EEE6;
+  --color-text-muted: #B7B2A4;
+  --color-primary: #C9956C;
+  --color-primary-hover: #D6A57E;
+  --color-on-primary: #1C1B17;
+  --color-primary-soft: #3A3026;
+  --color-primary-text: #E5BE9A;
+  --color-secondary-soft: #2B3A33;
+  --color-secondary-text: #BBD3C1;
+  --color-success: #A3C9AE;
+  --color-warning: #DCAE6C;
+  --color-danger: #E89A90;
+  --color-danger-soft: #3F2A27;
+}

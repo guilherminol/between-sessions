@@ -16,6 +16,12 @@
   --color-warning: #A67532;
   --color-danger: #A94B3E;
 
+  /* Sketch 006 additions (proposal, not yet in frontend/src/styles/tokens.css):
+     text on the primary button, 3:1 borders for inputs/chips/switches, soft danger background. */
+  --color-on-primary: #FFFDF9;
+  --color-border-strong: #8E8274;
+  --color-danger-soft: #F6E6E2;
+
   /* Typography */
   --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;

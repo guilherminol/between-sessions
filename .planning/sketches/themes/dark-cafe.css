@@ -1,0 +1,22 @@
+/* Sketch 006 — Variante A — Café (espresso profundo, superfícies planas). Validated by ../006-tema-escuro-e-ajustes/contrast-check.mjs (WCAG AA). */
+:root {
+  --color-bg: #1B1613;
+  --color-surface: #251E1A;
+  --color-surface-subtle: #2F2722;
+  --color-border: #3A302A;
+  --color-card-border: #3A302A;
+  --color-border-strong: #7C6A5B;
+  --color-text: #F3ECE4;
+  --color-text-muted: #B9AC9E;
+  --color-primary: #D08A64;
+  --color-primary-hover: #DD9A74;
+  --color-on-primary: #1B1613;
+  --color-primary-soft: #3D2C23;
+  --color-primary-text: #E9B896;
+  --color-secondary-soft: #283530;
+  --color-secondary-text: #B5D0BF;
+  --color-success: #9BC7A8;
+  --color-warning: #E0AE68;
+  --color-danger: #EF9A8C;
+  --color-danger-soft: #3F2622;
+}
