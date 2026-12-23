@@ -13,7 +13,7 @@ import {
  * a row still `recording` with chunks after the app reopens is an interrupted recording.
  */
 
-export type { RecordingRecord };
+export type { RecordingRecord, RecordingState };
 
 type Listener = (snapshot: RecordingSnapshot) => void;
 
