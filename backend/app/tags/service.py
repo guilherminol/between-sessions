@@ -32,12 +32,23 @@ def normalize_tag(name: str) -> str:
     return " ".join(name.split()).lower()
 
 
+def display_tag_name(name: str) -> str:
+    """Stored and shown form: whitespace collapsed, first letter uppercase, diacritics kept.
+
+    ``"término da terapia"`` -> ``"Término da terapia"``. De-duplication still goes through
+    ``normalize_tag`` (the ``normalized`` column), so ``ansiedade`` and ``Ansiedade`` are one tag.
+    """
+    collapsed = " ".join(name.split())
+    return collapsed[:1].upper() + collapsed[1:]
+
+
 def resolve_tags(
     db: Session, user: User, names: list[str], kinds: dict[str, str] | None = None
 ) -> list[Tag]:
     """Return the user's tag rows for ``names`` (in order, de-duplicated), creating missing ones.
 
-    An existing tag keeps its stored ``name`` and ``kind``; a new tag takes the kind from
+    An existing tag keeps its stored ``name`` and ``kind``; a new tag is stored with its display
+    name (``display_tag_name``, owner's choice 2026-12-23) and takes the kind from
     ``kinds[normalized]`` or ``custom``.
     """
     kinds = kinds or {}
@@ -54,7 +65,7 @@ def resolve_tags(
         if existing is None:
             existing = Tag(
                 user_id=user.id,
-                name=raw.strip(),
+                name=display_tag_name(raw),
                 normalized=normalized,
                 kind=kinds.get(normalized, "custom"),
             )

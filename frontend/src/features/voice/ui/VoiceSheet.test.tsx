@@ -165,13 +165,13 @@ describe('VoiceSheet', () => {
     const { onClose, onSave } = renderSheet();
     await recordAndFinish();
     await screen.findByText(strings.voice.review.cleanLabel);
-    await userEvent.click(screen.getByRole('button', { name: 'ansiedade' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ansiedade' }));
     await userEvent.click(screen.getByRole('button', { name: strings.voice.review.save }));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const input = onSave.mock.calls[0]?.[0];
     expect(input).toMatchObject({
       body: TRANSCRIPT.cleaned_text,
-      tags: ['ansiedade'],
+      tags: ['Ansiedade'],
       keepAudio: false,
     });
     expect(input?.recording.state).toBe('ready');

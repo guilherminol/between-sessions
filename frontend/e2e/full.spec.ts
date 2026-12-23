@@ -59,7 +59,7 @@ test('phases 1+2 as a whole: create access → passkey → log in with it → on
   await expect(sheet.getByRole('textbox', { name: 'Nota limpa · editável' })).toBeVisible({
     timeout: 15_000,
   });
-  await sheet.getByRole('button', { name: 'sono', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Sono', exact: true }).click();
   await sheet.getByRole('button', { name: 'Salvar na pauta' }).click();
   await expect(sheet).toBeHidden();
   await expect(
@@ -71,7 +71,7 @@ test('phases 1+2 as a whole: create access → passkey → log in with it → on
   const dictated = (await (await page.request.get('/api/notes')).json()).find(
     (n: { source: string }) => n.source === 'voice',
   );
-  expect(dictated.tags.map((t: { name: string }) => t.name)).toEqual(['sono']);
+  expect(dictated.tags.map((t: { name: string }) => t.name)).toEqual(['Sono']);
   expect(dictated.raw_transcript).toContain('Percebi que penso tanto');
 
   // Let the service worker control the page, then go offline and write two notes

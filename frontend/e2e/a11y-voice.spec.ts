@@ -66,16 +66,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
     await dialog.getByRole('button', { name: 'Ver texto bruto' }).click();
     for (const name of [
-      'ansiedade',
-      'culpa',
-      'tristeza',
-      'raiva',
-      'alívio',
-      'gratidão',
-      'cansaço',
-      'esperança',
-      'trabalho',
-      'família',
+      'Ansiedade',
+      'Culpa',
+      'Tristeza',
+      'Raiva',
+      'Alívio',
+      'Gratidão',
+      'Cansaço',
+      'Esperança',
+      'Trabalho',
+      'Família',
     ]) {
       await dialog.getByRole('button', { name, exact: true }).click();
     }

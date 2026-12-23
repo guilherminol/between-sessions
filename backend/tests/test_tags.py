@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.models import Tag, User
-from app.tags.service import SUGGESTED_KINDS, normalize_tag, resolve_tags
+from app.tags.service import SUGGESTED_KINDS, display_tag_name, normalize_tag, resolve_tags
 from tests.conftest import TEST_SETUP_SECRET, _setup_owner
 
 
@@ -17,20 +17,76 @@ def test_normalize_keeps_diacritics_and_collapses_whitespace() -> None:
     assert SUGGESTED_KINDS["alívio"] == "emotion" and SUGGESTED_KINDS["trabalho"] == "trigger"
 
 
+def test_display_name_capitalizes_the_first_letter_utf8_safe() -> None:
+    assert display_tag_name("término da terapia") == "Término da terapia"
+    assert display_tag_name("  áudio   do carro ") == "Áudio do carro"
+    assert display_tag_name("ansiedade") == "Ansiedade"
+    assert display_tag_name("SONO") == "SONO"  # only the first letter is touched
+    assert display_tag_name("a") == "A"
+    assert display_tag_name("") == ""
+
+
+def test_new_tags_are_stored_capitalized_and_dedup_ignores_case(
+    db_session: Session, client: TestClient
+) -> None:
+    user = db_session.get(User, 1)
+    assert user is not None
+    first = resolve_tags(db_session, user, ["término da terapia", "ansiedade"], SUGGESTED_KINDS)
+    assert [(t.name, t.normalized, t.kind) for t in first] == [
+        ("Término da terapia", "término da terapia", "custom"),
+        ("Ansiedade", "ansiedade", "emotion"),
+    ]
+    # Any casing maps to the same row (unique user_id + normalized), stored name unchanged.
+    again = resolve_tags(db_session, user, ["ANSIEDADE", "Término Da Terapia"], SUGGESTED_KINDS)
+    assert [t.id for t in again] == [first[1].id, first[0].id]
+    assert [t.name for t in again] == ["Ansiedade", "Término da terapia"]
+    db_session.rollback()
+
+
+def test_rows_stored_lowercase_before_capitalization_list_capitalized(
+    db_session: Session, client: TestClient
+) -> None:
+    user = db_session.get(User, 1)
+    assert user is not None
+    # What the earlier frontend sent: free and seed tags stored lowercase.
+    db_session.add_all(
+        [
+            Tag(user_id=user.id, name="certeza", normalized="certeza", kind="custom"),
+            Tag(user_id=user.id, name="saúde", normalized="saúde", kind="trigger"),
+        ]
+    )
+    db_session.commit()
+    assert [t["name"] for t in client.get("/api/tags").json()] == ["Certeza", "Saúde"]
+    # And a note saved with the capitalized form reuses those rows instead of creating twins.
+    res = client.post(
+        "/api/notes",
+        json={
+            "body": "Nota com tags antigas",
+            "client_id": "22222222-2222-4222-8222-222222222222",
+            "occurred_at": "2026-12-23T22:42:00-03:00",
+            "tags": ["Certeza", "SAÚDE"],
+        },
+    )
+    assert res.status_code == 201, res.text
+    assert sorted(t["name"] for t in res.json()["tags"]) == ["Certeza", "Saúde"]
+    listed = client.get("/api/tags").json()
+    assert len(listed) == 2 and all(t["usage_count"] == 1 for t in listed)
+
+
 def test_resolve_creates_normalizes_and_keeps_existing_kind(
     db_session: Session, client: TestClient
 ) -> None:
     user = db_session.get(User, 1)
     assert user is not None
-    first = resolve_tags(db_session, user, ["certeza", "Trabalho"], SUGGESTED_KINDS)
+    first = resolve_tags(db_session, user, ["certeza", "TRABALHO"], SUGGESTED_KINDS)
     assert [(t.name, t.normalized, t.kind) for t in first] == [
-        ("certeza", "certeza", "custom"),
-        ("Trabalho", "trabalho", "trigger"),
+        ("Certeza", "certeza", "custom"),
+        ("TRABALHO", "trabalho", "trigger"),
     ]
     # Second time: same names with other casing reuse the rows and keep the stored kind/name.
     again = resolve_tags(db_session, user, ["trabalho", "CERTEZA"], SUGGESTED_KINDS)
     assert [t.id for t in again] == [first[1].id, first[0].id]
-    assert again[0].name == "Trabalho" and again[1].kind == "custom"
+    assert again[0].name == "TRABALHO" and again[1].kind == "custom"
     # Duplicates inside one request collapse to one row.
     assert len(resolve_tags(db_session, user, ["a", "A", " a "])) == 1
     db_session.commit()
@@ -43,7 +99,7 @@ def test_list_tags_orders_by_usage_then_name(db_session: Session, client: TestCl
     db_session.commit()  # the app reads through its own connection
     listed = client.get("/api/tags").json()
     # No note uses any tag yet: all zero, ordered by name.
-    assert [t["name"] for t in listed] == ["alfa", "beta", "zeta"]
+    assert [t["name"] for t in listed] == ["Alfa", "Beta", "Zeta"]
     assert all(t["usage_count"] == 0 for t in listed)
     assert {t["kind"] for t in listed} == {"custom"}
     assert len(tags) == 3
@@ -63,9 +119,9 @@ def test_voice_note_counts_tag_usage_and_lists_it(client: TestClient) -> None:
     )
     listed = client.get("/api/tags").json()
     counts = {t["name"]: t["usage_count"] for t in listed}
-    assert counts["ansiedade"] == 1 and counts["trabalho"] == 1
+    assert counts["Ansiedade"] == 1 and counts["Trabalho"] == 1
     by_name = {t["name"]: t for t in listed}
-    assert by_name["ansiedade"]["kind"] == "emotion" and by_name["trabalho"]["kind"] == "trigger"
+    assert by_name["Ansiedade"]["kind"] == "emotion" and by_name["Trabalho"]["kind"] == "trigger"
 
 
 @pytest.mark.parametrize(

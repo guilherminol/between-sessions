@@ -92,6 +92,8 @@ describe('voice note cards', () => {
     expect(card).toHaveAttribute('data-source', 'voice');
     expect(card?.querySelector('.tag-voice')).toHaveTextContent(strings.inbox.chipVoice);
     expect(card?.querySelectorAll('.ed-tags .tag-warm')).toHaveLength(2);
+    // Stored lowercase before capitalization, shown with a capital first letter.
+    expect(card?.querySelectorAll('.ed-tags .tag-warm')[0]).toHaveTextContent('Certeza');
     expect(screen.getByLabelText(strings.voice.card.tagsLabel)).toBeInTheDocument();
   });
 

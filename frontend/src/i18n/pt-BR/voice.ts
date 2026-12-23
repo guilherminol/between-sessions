@@ -23,6 +23,7 @@ const voice = {
     genericError: 'Não foi possível gravar. Tente de novo.',
     close: 'Fechar',
     timerLabel: 'Tempo de gravação',
+    autoPaused: 'Gravação pausada ao sair da tela.',
   },
   transcribing: {
     title: 'Transcrevendo…',
@@ -59,17 +60,19 @@ const voice = {
     limitCount: 'Até 10 tags por nota.',
     limitLength: 'Cada tag tem até 40 letras.',
     remove: 'Remover {tag}',
+    // Shown and stored with a capital first letter (owner's choice 2026-12-23); the backend
+    // still matches them case-insensitively through the normalized column.
     suggestedEmotions: [
-      'ansiedade',
-      'culpa',
-      'tristeza',
-      'raiva',
-      'alívio',
-      'gratidão',
-      'cansaço',
-      'esperança',
+      'Ansiedade',
+      'Culpa',
+      'Tristeza',
+      'Raiva',
+      'Alívio',
+      'Gratidão',
+      'Cansaço',
+      'Esperança',
     ],
-    suggestedTriggers: ['trabalho', 'família', 'relacionamento', 'sono', 'dinheiro', 'saúde'],
+    suggestedTriggers: ['Trabalho', 'Família', 'Relacionamento', 'Sono', 'Dinheiro', 'Saúde'],
   },
   keepAudio: {
     label: 'Guardar áudio',

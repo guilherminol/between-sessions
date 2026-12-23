@@ -5,7 +5,14 @@ import { TextField } from '@/components/ui/TextField';
 import { strings } from '@/i18n';
 import { interpolate } from '@/lib/format';
 
-import { type ReviewTag, type TagError, TAG_LIMIT, normalizeTag, validateTag } from './tagRules';
+import {
+  type ReviewTag,
+  type TagError,
+  TAG_LIMIT,
+  displayTag,
+  normalizeTag,
+  validateTag,
+} from './tagRules';
 
 export type { ReviewTag };
 
@@ -37,7 +44,7 @@ export function TagEditor({ selected, onChange, existingTags }: TagEditorProps) 
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const name = draft.trim();
+    const name = displayTag(draft); // stored capitalized, whatever the patient typed
     if (!name) return;
     const problem = validateTag(name, selected);
     if (problem) {
@@ -57,14 +64,18 @@ export function TagEditor({ selected, onChange, existingTags }: TagEditorProps) 
       ? strings.voice.tags.suggestedEmotions
       : strings.voice.tags.suggestedTriggers
     ).map((name) => ({ id: null, name, kind }) as ReviewTag);
-  const seedNames = new Set([...seeds('emotion'), ...seeds('trigger')].map((s) => s.name));
+  // Seeds are matched case-insensitively: a seed stored lowercase before capitalization
+  // must not show up twice (as the seed chip and again as an owner tag).
+  const seedKeys = new Set(
+    [...seeds('emotion'), ...seeds('trigger')].map((s) => normalizeTag(s.name)),
+  );
   const existing = (kind: ReviewTag['kind']) =>
     existingTags
-      .filter((t) => t.kind === kind && !seedNames.has(t.name))
+      .filter((t) => t.kind === kind && !seedKeys.has(normalizeTag(t.name)))
       .sort((a, b) => (b.usage_count ?? 0) - (a.usage_count ?? 0));
   // Free-typed tags the patient just added: shown as chips in the "mine" group so they can be removed.
   const known = new Set(
-    [...existingTags.map((t) => normalizeTag(t.name)), ...seedNames].map((n) => normalizeTag(n)),
+    [...existingTags.map((t) => normalizeTag(t.name)), ...seedKeys].map((n) => normalizeTag(n)),
   );
   const freeSelected: ReviewTag[] = selected
     .filter((name) => !known.has(normalizeTag(name)))
@@ -77,19 +88,18 @@ export function TagEditor({ selected, onChange, existingTags }: TagEditorProps) 
       <div className="vs-chips">
         {tags.map((tag) => {
           const on = selectedSet.has(normalizeTag(tag.name));
+          const label = displayTag(tag.name); // tags saved lowercase before still read capitalized
           return (
             <button
-              key={`${tag.kind}-${tag.name}`}
+              key={`${tag.kind}-${normalizeTag(tag.name)}`}
               type="button"
               className={on ? 'vs-chip vs-chip--on' : 'vs-chip'}
               aria-pressed={on}
-              aria-label={
-                on ? interpolate(strings.voice.tags.remove, { tag: tag.name }) : undefined
-              }
-              title={tag.name}
+              aria-label={on ? interpolate(strings.voice.tags.remove, { tag: label }) : undefined}
+              title={label}
               onClick={() => toggle(tag.name)}
             >
-              {tag.name}
+              {label}
             </button>
           );
         })}

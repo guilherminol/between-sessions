@@ -95,7 +95,7 @@ describe('ReviewPanel', () => {
         onClose={vi.fn()}
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'trabalho' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Trabalho' }));
     await userEvent.click(screen.getByRole('switch', { name: strings.voice.keepAudio.label }));
     await userEvent.click(screen.getByRole('button', { name: strings.voice.review.save }));
     expect(screen.getByRole('button', { name: strings.voice.review.saving })).toBeDisabled();
@@ -104,7 +104,7 @@ describe('ReviewPanel', () => {
     await vi.waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave.mock.calls[0]?.[0]).toMatchObject({
       body: TRANSCRIPT.cleaned_text,
-      tags: ['trabalho'],
+      tags: ['Trabalho'],
       keepAudio: true,
     });
   });

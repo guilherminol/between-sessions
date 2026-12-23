@@ -34,7 +34,7 @@ def test_voice_note_keeps_raw_transcript_source_and_tags(stt_client: TestClient)
     assert note["body"].startswith("Percebi que penso tanto antes")
     assert note["title"] == "Percebi que penso tanto antes de agir"
     assert [(t["name"], t["kind"]) for t in note["tags"]] == [
-        ("certeza", "custom"),
+        ("Certeza", "custom"),
         ("Trabalho", "trigger"),
     ]
     assert note["has_audio"] is False
@@ -92,7 +92,7 @@ def test_transcribe_then_save_end_to_end_with_the_fake_provider(
     assert res.status_code == 201
     note = res.json()
     assert note["raw_transcript"] == transcript["raw_transcript"]
-    assert note["tags"] == [{"id": note["tags"][0]["id"], "name": "ansiedade", "kind": "emotion"}]
+    assert note["tags"] == [{"id": note["tags"][0]["id"], "name": "Ansiedade", "kind": "emotion"}]
     assert not audio_dir.exists() or not any(audio_dir.iterdir())
 
 

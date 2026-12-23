@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { strings } from '@/i18n';
 import { formatRelativeDay } from '@/lib/datetime';
+import { displayTag } from '@/features/voice/ui/tagRules';
 
 import { SyncIndicator } from './SyncIndicator';
 import type { NoteView } from './useNotes';
@@ -44,7 +45,7 @@ export function NoteCard({ note }: NoteCardProps) {
         <div className="ed-tags" aria-label={strings.voice.card.tagsLabel}>
           {note.tags.map((tag) => (
             <span key={`${tag.id ?? 'local'}-${tag.name}`} className="tag-warm">
-              {tag.name}
+              {displayTag(tag.name)}
             </span>
           ))}
         </div>

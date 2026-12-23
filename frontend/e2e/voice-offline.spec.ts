@@ -47,7 +47,7 @@ test('an interrupted recording comes back in the banner; offline recovery keeps 
   await expect(dialog.getByRole('textbox', { name: 'Nota limpa · editável' })).toBeVisible({
     timeout: 15_000,
   });
-  await dialog.getByRole('button', { name: 'ansiedade', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Ansiedade', exact: true }).click(); // capitalized
   await dialog.getByRole('button', { name: 'Salvar na pauta' }).click();
   await expect(dialog).toBeHidden();
   const card = page
@@ -58,7 +58,7 @@ test('an interrupted recording comes back in the banner; offline recovery keeps 
   expect(await indexeddbCounts(page)).toEqual({ recordings: 0, chunks: 0 });
   const list = await page.request.get('/api/notes');
   const saved = (await list.json()).find((n: { source: string }) => n.source === 'voice');
-  expect(saved.tags.map((t: { name: string }) => t.name)).toEqual(['ansiedade']);
+  expect(saved.tags.map((t: { name: string }) => t.name)).toEqual(['Ansiedade']);
   expect(saved.raw_transcript).toContain('Percebi que penso tanto');
   await page.context().close();
 });
@@ -96,7 +96,7 @@ test('a reviewed voice note saved offline appears as a local card with its tag a
   await expect(dialog.getByRole('textbox', { name: 'Nota limpa · editável' })).toBeVisible({
     timeout: 15_000,
   });
-  await dialog.getByRole('button', { name: 'trabalho', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Trabalho', exact: true }).click();
 
   await goOffline(page.context(), page);
   await dialog.getByRole('button', { name: 'Salvar na pauta' }).click();
@@ -106,7 +106,7 @@ test('a reviewed voice note saved offline appears as a local card with its tag a
     .first();
   await expect(card).toBeVisible();
   await expect(card.getByText('no celular')).toBeVisible();
-  await expect(card.locator('.ed-tags .tag-warm')).toHaveText(['trabalho']);
+  await expect(card.locator('.ed-tags .tag-warm')).toHaveText(['Trabalho']);
   expect(await indexeddbCounts(page)).toEqual({ recordings: 0, chunks: 0 }); // no kept audio: chunks go at once
 
   await goOnline(page.context(), page);
@@ -114,7 +114,7 @@ test('a reviewed voice note saved offline appears as a local card with its tag a
   await expect(card.getByText('Para levar')).toBeVisible();
   const list = await page.request.get('/api/notes');
   const saved = (await list.json()).find((n: { source: string }) => n.source === 'voice');
-  expect(saved.tags.map((t: { name: string }) => t.name)).toEqual(['trabalho']);
+  expect(saved.tags.map((t: { name: string }) => t.name)).toEqual(['Trabalho']);
   expect(saved.raw_transcript).toContain('Percebi que penso tanto');
   await page.context().close();
 });
