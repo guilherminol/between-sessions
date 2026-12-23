@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 
 import { clearLocalData } from '@/features/inbox/idb';
 import { strings } from '@/i18n';
+import { formatDayMonth } from '@/lib/datetime';
+import { interpolate } from '@/lib/format';
 
 import {
   changePassword,
@@ -35,6 +37,13 @@ function panelErrorCopy(kind: Exclude<PanelError, null>): string {
     default:
       return strings.auth.errors.generic;
   }
+}
+
+/** "Adicionada em 22 dez" for a passkey row; empty when the creation date cannot be read. */
+function passkeyAddedOn(credential: Credential): string {
+  const created = new Date(credential.created_at);
+  if (Number.isNaN(created.getTime())) return '';
+  return interpolate(strings.settings.passkeyAddedOn, { date: formatDayMonth(created) });
 }
 
 /** Ajustes › Acesso: passkeys, password and session (copy identical with zero, one or many passkeys). */
@@ -130,18 +139,24 @@ export function SettingsAuthPanel() {
           </div>
         ) : (
           <ul className="panel__list">
-            {credentials.map((credential) => (
-              <li key={credential.id} className="panel__row">
-                <span className="panel__row-name">{credential.name}</span>
-                <button
-                  type="button"
-                  className="panel__danger"
-                  onClick={() => void remove(credential)}
-                >
-                  {strings.auth.panel.remove}
-                </button>
-              </li>
-            ))}
+            {credentials.map((credential) => {
+              const addedOn = passkeyAddedOn(credential);
+              return (
+                <li key={credential.id} className="panel__row">
+                  <span className="panel__row-name">
+                    {credential.name}
+                    {addedOn ? <span className="panel__row-meta">{addedOn}</span> : null}
+                  </span>
+                  <button
+                    type="button"
+                    className="panel__danger"
+                    onClick={() => void remove(credential)}
+                  >
+                    {strings.auth.panel.remove}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
         <button type="button" className="ed-type" disabled={busy} onClick={() => void addPasskey()}>

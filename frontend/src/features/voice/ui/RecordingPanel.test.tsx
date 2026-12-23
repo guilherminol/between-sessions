@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { strings } from '@/i18n';
-import type { UseRecorderResult } from '@/features/voice/lib';
+import { type UseRecorderResult } from '@/features/voice/lib';
+import { interpolate } from '@/lib/format';
 
 import { RecordingPanel } from './RecordingPanel';
 import { Wave } from './Wave';
@@ -34,7 +35,7 @@ describe('RecordingPanel', () => {
     );
     expect(screen.getByText('00:00')).toBeInTheDocument();
     expect(
-      screen.getByText(strings.voice.recording.safePill.replace('{n}', '0')),
+      screen.getByText(interpolate(strings.voice.recording.safePillOther, { n: 0 })),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings.voice.recording.finish })).toBeDisabled();
     expect(screen.getByRole('timer')).toHaveAttribute('aria-live', 'off');
@@ -51,10 +52,24 @@ describe('RecordingPanel', () => {
       />,
     );
     expect(screen.getByRole('button', { name: strings.voice.recording.finish })).toBeEnabled();
-    expect(
-      screen.getByText(strings.voice.recording.safePill.replace('{n}', '1')),
-    ).toBeInTheDocument();
+    // 1 to 4 chunks all announce the first part, in the singular
+    expect(screen.getByText(strings.voice.recording.safePillOne)).toBeInTheDocument();
     expect(screen.getByText('01:05')).toBeInTheDocument();
+  });
+
+  it('reads 1 parte in the singular for one chunk, never "1 partes"', () => {
+    render(
+      <RecordingPanel
+        recorder={recorder({ chunkCount: 1 })}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+        headingId="h"
+      />,
+    );
+    expect(screen.getByText(strings.voice.recording.safePillOne)).toBeInTheDocument();
+    expect(
+      screen.queryByText(interpolate(strings.voice.recording.safePillOther, { n: 1 })),
+    ).toBeNull();
   });
 
   it('announces every fifth part', () => {
@@ -67,7 +82,7 @@ describe('RecordingPanel', () => {
       />,
     );
     expect(
-      screen.getByText(strings.voice.recording.safePill.replace('{n}', '10')),
+      screen.getByText(interpolate(strings.voice.recording.safePillOther, { n: 10 })),
     ).toBeInTheDocument();
   });
 

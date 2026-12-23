@@ -41,20 +41,20 @@
   line-height: 1.45;
 }
 
-/* Ajustes › Acesso panel */
+/* Ajustes › Acesso panel (and the Aparência card), with the Sketch 006 breathing room */
 .panel {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-4);
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .panel__heading {
   font-family: var(--font-serif);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -62,9 +62,16 @@
 .panel__block {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
+  gap: var(--space-3);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);
+}
+
+/* The block right under the heading breathes without a line (the heading is the separator).
+   Not :first-of-type: the password form is a <form>, the first of its tag among its siblings. */
+.panel__heading + .panel__block {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .panel__subheading {
@@ -98,7 +105,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2) 0;
+  min-height: 48px;
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -107,6 +115,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 44 px touch target for the text-only danger actions too (Remover, Encerrar todas as sessões) */
+.panel .panel__danger {
+  min-height: 44px;
+}
+
+/* Second line of a row (the passkey creation date) */
+.panel__row-meta {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-muted);
 }
 
 .panel__danger {
@@ -126,6 +146,18 @@
   flex-wrap: wrap;
 }
 
+/* 44 px touch targets for the panel buttons (the pills keep their shape otherwise) */
+.panel .btn,
+.panel .ed-type {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font-size: 13px;
+}
+
+.panel__actions .ed-type {
+  align-self: center;
+}
+
 .panel__label {
   font-size: 12px;
   font-weight: 500;
@@ -135,7 +167,7 @@
 
 .panel__input {
   width: 100%;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   background: var(--color-surface);
   color: var(--color-text);
   padding: var(--space-3) var(--space-4);

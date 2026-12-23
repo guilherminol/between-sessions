@@ -48,7 +48,9 @@ export function RecordingPanel({ recorder, onFinish, onCancel, headingId }: Reco
       </div>
       <div className="vs-pill-row">
         <span className="vs-safe-pill" aria-live="polite">
-          {interpolate(strings.voice.recording.safePill, { n: announced })}
+          {announced === 1
+            ? strings.voice.recording.safePillOne
+            : interpolate(strings.voice.recording.safePillOther, { n: announced })}
         </span>
       </div>
       {confirming ? (

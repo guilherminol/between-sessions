@@ -4,8 +4,7 @@
   gap: var(--space-3);
 }
 
-.sess__title,
-.settings__title {
+.sess__title {
   font-family: var(--font-serif);
   font-size: 22px;
   font-weight: 600;

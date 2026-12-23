@@ -37,7 +37,8 @@ describe('i18n resource', () => {
 describe('voice strings', () => {
   it('carry the Sketch 002 A copy and the suggested tags from the Copywriting Contract', () => {
     expect(strings.voice.recording.prompt).toBe('Pode falar, eu organizo depois');
-    expect(strings.voice.recording.safePill).toBe('Salvo no celular · {n} partes');
+    expect(strings.voice.recording.safePillOne).toBe('Salvo no celular · 1 parte');
+    expect(strings.voice.recording.safePillOther).toBe('Salvo no celular · {n} partes');
     expect(strings.voice.tags.suggestedEmotions).toHaveLength(8);
     expect(strings.voice.tags.suggestedTriggers).toHaveLength(6);
     expect(strings.voice.provider.groq).toBe('Groq API');

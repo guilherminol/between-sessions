@@ -1,0 +1,75 @@
+/* Ajustes tab (Sketch 006): breathing room between the title and the cards, plus the appearance segmented control. Only this screen uses these rules; Sessões and Caderno keep their layout. */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.settings__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 2px;
+}
+
+.settings__title {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.settings__lede {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* Privacidade keeps the sessions header markup, as a card in the same style as the panels above it. */
+.settings .sess-header {
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+}
+
+/* Segmented control (radiogroup): Automático / Claro / Escuro */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-strong);
+}
+
+.seg__option {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  min-height: 38px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.seg__option:hover {
+  color: var(--color-text);
+}
+
+/* After :hover so the checked option keeps its on-primary text while hovered */
+.seg__option[aria-checked='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.panel__hint {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}

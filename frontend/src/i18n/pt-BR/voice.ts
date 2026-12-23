@@ -8,7 +8,8 @@ const voice = {
   recording: {
     title: 'Gravando áudio',
     prompt: 'Pode falar, eu organizo depois',
-    safePill: 'Salvo no celular · {n} partes',
+    safePillOne: 'Salvo no celular · 1 parte',
+    safePillOther: 'Salvo no celular · {n} partes',
     pause: 'Pausar',
     resume: 'Retomar',
     finish: 'Concluir e transcrever',
