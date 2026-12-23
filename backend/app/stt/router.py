@@ -15,7 +15,7 @@ from app.config import Settings, get_settings
 from app.models import User
 from app.schemas import TranscriptionConfig, TranscriptionResponse
 from app.stt import get_provider, service
-from app.stt.base import ALLOWED_MIMES, read_up_to
+from app.stt.base import ALLOWED_MIMES, normalize_mime, read_up_to
 from app.stt.cleanup import light_clean
 
 router = APIRouter(
@@ -40,7 +40,7 @@ def transcribe(
 ) -> TranscriptionResponse:
     if language != settings.stt_language:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "unsupported language")
-    mime = file.content_type or "application/octet-stream"
+    mime = normalize_mime(file.content_type or "application/octet-stream")
     if mime not in ALLOWED_MIMES:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "transcription_unsupported")
     data = read_up_to(file, settings.max_audio_bytes)  # 413 beyond the cap

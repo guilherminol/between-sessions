@@ -15,6 +15,16 @@ from pydantic import BaseModel
 #: Containers the backend accepts from the phone (CAP-04) and forwards to the provider.
 ALLOWED_MIMES: tuple[str, ...] = ("audio/webm", "audio/mp4", "audio/x-m4a", "audio/mpga")
 
+
+def normalize_mime(mime: str) -> str:
+    """Container type without parameters: `audio/webm;codecs=opus` → `audio/webm`.
+
+    Browsers label recorded blobs with their codec parameters; providers and the allow-list only
+    care about the container.
+    """
+    return mime.split(";", 1)[0].strip().lower()
+
+
 #: Provider statuses that mean "this container is not acceptable" (STT-02 fallback).
 REJECTED_STATUS_CODES: frozenset[int] = frozenset({400, 415, 422})
 

@@ -189,3 +189,12 @@ def test_empty_transcript_is_422(stt_client: TestClient, monkeypatch: pytest.Mon
     res = _upload(stt_client, wav_bytes(1))
     assert res.status_code == 422
     assert res.json() == {"detail": "empty transcript"}
+
+
+@pytest.mark.parametrize(
+    "mime", ["audio/webm;codecs=opus", "audio/mp4; codecs=mp4a.40.2", "AUDIO/WEBM"]
+)
+def test_container_parameters_are_stripped_before_the_allow_list(
+    stt_client: TestClient, mime: str
+) -> None:
+    assert _upload(stt_client, wav_bytes(1), mime).status_code == 200

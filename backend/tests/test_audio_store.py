@@ -245,3 +245,26 @@ def test_startup_sweep_runs_on_app_start(stt_client, audio_dir: Path) -> None:  
 
 
 from fastapi.testclient import TestClient  # noqa: E402
+
+
+def test_attach_stores_the_container_without_codec_parameters(stt_client, audio_dir: Path) -> None:  # type: ignore[no-untyped-def]
+    note_id = stt_client.post(
+        "/api/notes",
+        json={
+            "body": "Com codecs",
+            "client_id": "abababab-abab-4bab-8bab-abababababab",
+            "occurred_at": "2026-12-23T22:42:00-03:00",
+        },
+    ).json()["id"]
+    res = stt_client.post(
+        f"/api/notes/{note_id}/audio",
+        files={"file": ("a.webm", wav_bytes(1), "audio/webm;codecs=opus")},
+        data={"mime": "audio/webm;codecs=opus", "duration_ms": "1000"},
+    )
+    assert res.status_code == 201
+    from sqlalchemy import select
+
+    from app.models import AudioFile
+
+    row = stt_client.app.state.session_factory().scalars(select(AudioFile)).first()  # type: ignore[attr-defined]
+    assert row.mime == "audio/webm"

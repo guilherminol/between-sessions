@@ -29,7 +29,7 @@ from app.schemas import (
     NoteCreate,
     NoteRead,
 )
-from app.stt.base import read_up_to
+from app.stt.base import normalize_mime, read_up_to
 
 router = APIRouter(prefix="/api/notes", dependencies=[Depends(current_user)], tags=["notes"])
 
@@ -86,6 +86,7 @@ def attach_audio(
     settings: Settings = Depends(get_settings),
 ) -> AudioAttachResponse:
     """Opt-in kept audio (D-02): encrypted with AES-256-GCM, deleted together with the note."""
+    mime = normalize_mime(mime)
     if mime not in ALLOWED_AUDIO_MIMES:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "transcription_unsupported")
     if duration_ms < 0 or duration_ms > AUDIO_MAX_DURATION_MS:
