@@ -1,0 +1,37 @@
+# Between Sessions behind Nginx (TLS terminated here).
+#
+# Prerequisite: a certificate for the hostname (e.g. certbot --nginx) and DNS pointing to
+# this server. Replace sessoes.example.com with your RP_ID (the same value as in .env).
+# The app already sends Content-Security-Policy and the other security headers; Nginx only
+# adds HSTS once the hostname is final.
+
+server {
+    listen 80;
+    server_name sessoes.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name sessoes.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/sessoes.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/sessoes.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # Session cookies are HttpOnly and Secure; never log request bodies.
+    client_max_body_size 1m;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}

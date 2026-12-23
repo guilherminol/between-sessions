@@ -2,7 +2,7 @@
 
 > A privacy-first, self-hostable PWA for therapy patients: capture thoughts between sessions by voice or text, keep a living agenda for the next appointment, record what happened after each session, and share a selective, temporary summary with your therapist — without asking them to create an account.
 
-**Status:** Planning. The repository holds the GSD planning artifacts, the approved design sketches and the technical spike; no application code exists yet.
+**Status:** Phase 1 (Foundation & Text Capture) implemented on the phase branch: installable PWA with private access (password + passkey), offline text capture over an SQLCipher-encrypted database, self-hosted through Docker Compose. Voice, sessions panel, contained AI and selective sharing arrive in Phases 2–5.
 
 ## Why
 
@@ -30,8 +30,67 @@ Private by default. One-click export and deletion. Encryption in transit and at 
 
 ## Repository layout
 
+- `backend/` — FastAPI (Python 3.12) over a single SQLCipher-encrypted SQLite file: access API (Argon2id password, WebAuthn passkeys, opaque sessions), notes API, health, security headers, Alembic migrations, pytest suite.
+- `frontend/` — React 19 + Vite 8 PWA (TypeScript): shell, Inbox with offline-first capture (IndexedDB draft and outbox), PT-BR string module, Vitest unit tests, Playwright end-to-end and accessibility tests.
+- `Dockerfile`, `docker-compose.yml`, `.env.example`, `deploy/` — the self-hosting package (one service, one volume, published on `127.0.0.1` only) with Caddy and Nginx examples.
 - `.planning/` — GSD spec-driven planning: `PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `STATE.md`, the technical spike (`.planning/spikes/`) and the approved design sketches (`.planning/sketches/`).
-- Application code (React + Vite PWA frontend and FastAPI backend) is added in Phase 1.
+
+## Development
+
+```bash
+# backend (Python 3.12 via uv): tests, lint, types
+cd backend && uv sync && uv run pytest -q && uv run ruff check app tests && uv run mypy app
+
+# frontend (Node 24): unit tests, build, end-to-end (starts the stack locally when Docker is absent)
+cd frontend && npm ci && npm test
+```
+
+The end-to-end suite talks to `http://localhost:8080` by default (`E2E_BASE_URL`); with `E2E_STACK=external` it expects the Compose stack below to be running.
+
+## Self-hosting
+
+Requirements: Docker with the Compose plugin, a hostname whose DNS points to your server, and an HTTPS reverse proxy (Caddy, Nginx or the one you already run). The whole stack is one container limited to 512 MiB and 1 CPU.
+
+1. Clone the repository and enter the directory:
+
+   ```bash
+   git clone https://github.com/guilherminol/between-sessions.git
+   cd between-sessions
+   ```
+
+2. Create your environment file from the example and fill it in:
+
+   ```bash
+   cp .env.example .env
+   openssl rand -hex 32   # paste as DB_KEY (64 hex chars): the key that encrypts the database
+   openssl rand -hex 16   # paste as SETUP_SECRET: needed once to create your access
+   ```
+
+   Set `RP_ID` to your hostname (no scheme, no port) and `APP_ORIGIN` to `https://<RP_ID>`. Passkeys are bound to this hostname: choose it once. Keep `.env` and the `data/` directory together — the key in `.env` is required to read the encrypted file.
+
+3. Build and start:
+
+   ```bash
+   docker compose up -d --build
+   curl -fsS http://127.0.0.1:8080/api/health   # {"status":"ok","db":"ok"}
+   ```
+
+4. Add the proxy site block from `deploy/Caddyfile.example` (or `deploy/nginx.conf.example`) pointing at `127.0.0.1:8080` and reload your proxy. Only the proxy reaches the app; the container publishes nothing else.
+
+5. Open `https://<RP_ID>`, create your access with the setup secret and a password (10+ characters), optionally register a passkey with your phone's biometric, then add the app to your home screen.
+
+6. Back up the `data/` directory (the encrypted database) together with `.env`.
+
+7. Update with `git pull && docker compose up -d --build`.
+
+Note on forwarded headers: uvicorn trusts `X-Forwarded-*` only from `127.0.0.1`. With Docker's port publishing the proxy may appear inside the container as the bridge gateway address; if your proxy logs show the app ignoring the forwarded scheme, either switch the service to `network_mode: host` or add the gateway IP to `--forwarded-allow-ips`. Secure cookies do not depend on it (they follow `ENV=production`).
+
+## Privacy in this phase
+
+- Every note is stored in a single SQLite file encrypted as a whole by SQLCipher; the key lives only in `.env` (`DB_KEY`) and never in the image, the repository or logs. Changing your password never changes the key.
+- Traffic to the app is HTTPS at your proxy; the session cookie is `HttpOnly`, `SameSite=Lax` and `Secure` in production.
+- On the phone, the composer draft and notes written offline live only in the browser's IndexedDB and are cleared when you log out. The service worker caches the app shell (static assets) and never caches `/api` responses.
+- Export, deletion and provider transparency arrive in Phase 5.
 
 ## License
 

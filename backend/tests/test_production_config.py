@@ -1,0 +1,110 @@
+"""PLT-04 / PRV-03: production settings fail fast on unsafe values (plan 01-04)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import get_settings
+from app.main import create_app
+from tests.conftest import TEST_SETUP_SECRET
+
+
+def _env(monkeypatch: pytest.MonkeyPatch, **overrides: str) -> None:
+    base = {
+        "ENV": "production",
+        "DB_KEY": "0f" * 32,
+        "DB_PATH": "/tmp/between-sessions-prod-test.db",
+        "SETUP_SECRET": TEST_SETUP_SECRET,
+        "APP_ORIGIN": "https://sessions.example.com",
+        "RP_ID": "sessions.example.com",
+        "STATIC_DIR": "/tmp/between-sessions-no-static",
+    }
+    base.update(overrides)
+    for key, value in base.items():
+        monkeypatch.setenv(key, value)
+    get_settings.cache_clear()
+
+
+def test_production_settings_are_valid_and_cookies_are_secure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _env(monkeypatch)
+    settings = get_settings()
+    assert settings.cookie_secure is True
+    assert settings.allowed_origins == ("https://sessions.example.com",)
+    get_settings.cache_clear()
+
+
+def test_development_cookies_are_not_secure(monkeypatch: pytest.MonkeyPatch) -> None:
+    _env(monkeypatch, ENV="development", APP_ORIGIN="http://127.0.0.1:8080", RP_ID="127.0.0.1")
+    assert get_settings().cookie_secure is False
+    assert "http://localhost:5173" in get_settings().allowed_origins
+    get_settings.cache_clear()
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"APP_ORIGIN": "http://sessions.example.com"},  # not https
+        {"APP_ORIGIN": "https://other.example.com"},  # not the RP_ID host
+        {"APP_ORIGIN": "https://sessions.example.com:8443"},  # port is not part of RP_ID
+    ],
+)
+def test_origin_must_equal_https_rp_id_in_production(
+    monkeypatch: pytest.MonkeyPatch, overrides: dict[str, str]
+) -> None:
+    _env(monkeypatch, **overrides)
+    with pytest.raises(RuntimeError, match="APP_ORIGIN"):
+        get_settings()
+    get_settings.cache_clear()
+
+
+@pytest.mark.parametrize(
+    "key",
+    ["", "abc", "AB" * 32, "0f" * 31, "0f" * 33, "zz" * 32, "0f" * 32 + "@x"],
+)
+def test_db_key_must_be_64_lowercase_hex(monkeypatch: pytest.MonkeyPatch, key: str) -> None:
+    _env(monkeypatch, DB_KEY=key)
+    with pytest.raises(RuntimeError, match="DB_KEY"):
+        get_settings()
+    get_settings.cache_clear()
+
+
+def test_empty_setup_secret_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    _env(monkeypatch, SETUP_SECRET="")
+    with pytest.raises(RuntimeError, match="SETUP_SECRET"):
+        get_settings()
+    get_settings.cache_clear()
+
+
+def test_app_refuses_to_start_with_unsafe_production_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _env(monkeypatch, APP_ORIGIN="http://sessions.example.com")
+    with pytest.raises(RuntimeError):
+        create_app()  # type: ignore[call-arg]
+    get_settings.cache_clear()
+
+
+def test_wrong_key_in_production_reports_503_not_data(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    _env(monkeypatch, DB_PATH=str(tmp_path / "prod.db"))
+    app: Any = create_app(get_settings())
+    with TestClient(app) as client:
+        client.post(
+            "/api/auth/setup",
+            json={"setup_secret": TEST_SETUP_SECRET, "password": "correct horse battery staple"},
+        )
+        assert client.get("/api/health").status_code == 200
+    get_settings.cache_clear()
+    _env(monkeypatch, DB_KEY="f0" * 32, DB_PATH=str(tmp_path / "prod.db"))
+    broken: Any = create_app(get_settings())
+    with TestClient(broken, raise_server_exceptions=False) as client:
+        res = client.get("/api/health")
+        assert res.status_code == 503
+        assert res.json() == {"status": "error", "db": "error"}
+    get_settings.cache_clear()

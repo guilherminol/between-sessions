@@ -1,0 +1,17 @@
+# Between Sessions behind Caddy (automatic HTTPS).
+#
+# Prerequisite: the hostname's DNS already points to this server and ports 80/443 are
+# reachable. Replace sessoes.example.com with your RP_ID (the same value as in .env:
+# passkeys are bound to this hostname, so choose it once).
+#
+# The app already sends its own security headers (CSP, nosniff, referrer, frame options);
+# do not duplicate the Content-Security-Policy here. Caddy adds HSTS only if you enable it
+# below — enable it once you are sure the hostname is final.
+
+sessoes.example.com {
+	encode gzip
+	reverse_proxy 127.0.0.1:8080
+	# header {
+	# 	Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	# }
+}
