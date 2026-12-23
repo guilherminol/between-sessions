@@ -51,7 +51,9 @@
     "post_planning_gaps": true,
     "security_enforcement": true,
     "security_asvs_level": 1,
-    "security_block_on": "high"
+    "security_block_on": "high",
+    "test_command": "cd frontend && npm test",
+    "build_command": "docker compose build"
   },
   "ship": {
     "pr_body_sections": [

@@ -55,7 +55,7 @@ export function NoteComposer({ onSaved, onNetworkError }: NoteComposerProps) {
   };
 
   return (
-    <section className="ed-capture" aria-label={strings.inbox.composerLabel}>
+    <section className="ed-capture">
       <p className="ed-prompt">{strings.inbox.prompt}</p>
       <textarea
         className="ed-textarea"
@@ -64,7 +64,6 @@ export function NoteComposer({ onSaved, onNetworkError }: NoteComposerProps) {
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKey}
         rows={3}
-        placeholder=""
       />
       <div className="ed-bar">
         <VoiceButton />

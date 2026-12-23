@@ -1,0 +1,30 @@
+# Self-contained production stack: one service, one volume, published on 127.0.0.1 only.
+# TLS terminates at the host's reverse proxy (see deploy/Caddyfile.example).
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    image: between-sessions:local
+    container_name: between-sessions-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ENV: ${ENV:-production}
+      DB_PATH: /data/between-sessions.db
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8000"
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    cpus: 1.0
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

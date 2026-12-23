@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { NoteComposer } from './NoteComposer';
 import { NoteList } from './NoteList';
 import { useNotes } from './useNotes';
+import './inbox.css';
 
 export function InboxPage() {
   const { notes, loading, error, refresh, addNote } = useNotes();

@@ -12,6 +12,7 @@ router = APIRouter(prefix="/api", tags=["health"])
 
 
 @router.get("/health")
+@router.head("/health", include_in_schema=False)
 def health(request: Request) -> Response:
     engine = request.app.state.engine
     if check_connection(engine) is None:

@@ -25,11 +25,25 @@ A patient opening the app in a phone browser can type a thought in the Inbox, ta
 
 ## Stack Touched in Phase 1
 
-- [ ] Project scaffold (framework, build, lint, test runner) — `backend/` (uv, pytest, ruff, mypy) and `frontend/` (Vite, Vitest, Playwright, ESLint, Prettier)
-- [ ] Routing — at least one real route — `/` (Inbox), `/login`, `/sessions`, `/settings`
-- [ ] Database — at least one real read AND one real write — `POST /api/notes` and `GET /api/notes` on the encrypted file (plus FTS5 table and triggers)
-- [ ] UI — at least one interactive element wired to the API — the Inbox composer → `Salvar nota` → dated card
-- [ ] Deployment — running on dev environment OR documented local full-stack run command — `docker compose up` on `http://127.0.0.1:8080` (documented in README)
+Proven on 2026-12-23 (plan 01-01). The execution host has no Docker daemon, so the
+tracer ran the same uvicorn command as the Dockerfile `CMD` directly on the host
+(`frontend/e2e/local-stack.ts`); the Compose build itself is verified at deploy time.
+
+- [x] Project scaffold (framework, build, lint, test runner) — `backend/` (uv 0.13.15 lock, pytest 9.2, ruff 0.17.8, mypy 2.5) and `frontend/` (Vite 8.4.5, Vitest 5.1.2, Playwright 1.66.1 with Chromium 1260, ESLint 10.17, Prettier 3.10)
+- [x] Routing — at least one real route — `/` (Inbox), `/login`, `/sessions`, `/settings` in React Router 7.18; `/sessions` served by the SPA fallback on hard reload
+- [x] Database — at least one real read AND one real write — `POST /api/notes` → 201 and `GET /api/notes` on the SQLCipher 4.22.0 file (cipher_version `4.22.0 community`), FTS5 table and triggers from Alembic `0001_initial`; wrong key → `file is not a database`, `/api/health` → 503 `db: error`
+- [x] UI — at least one interactive element wired to the API — the Inbox composer → `Salvar nota` → dated card (`e2e/skeleton.spec.ts`: 1 passed)
+- [x] Deployment — documented local full-stack run command — `docker compose up` on `http://127.0.0.1:8080` (Dockerfile + compose written and YAML-validated; image build/inspect pending a Docker host)
+
+### Measured on the execution host (2026-12-23)
+
+| Metric | Value | How |
+|---|---|---|
+| Backend unit tests | 25 passed (`uv run pytest -q`, 9.7 s) | pytest 9.2.0 |
+| Frontend unit tests | 15 passed (`npm run test:unit`) | Vitest 5.1.2 |
+| Stack RSS at idle | ~27 MiB (uvicorn process, after health + notes + SPA requests) | `/proc/<pid>/status` VmRSS (stand-in for `docker stats`) |
+| Frontend bundle | 410 kB JS (127 kB gzip) + 4.7 kB CSS; Workbox precache 16 entries / 436 KiB | `npm run build` |
+| Docker image size / user | not measurable here (no Docker daemon) — `docker image inspect` at deploy | — |
 
 ## Out of Scope (Deferred to Later Slices)
 
