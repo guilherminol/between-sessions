@@ -99,11 +99,11 @@ test('phases 1+2 as a whole: create access → passkey → log in with it → on
   await expect(page.getByRole('alert')).toContainText('Sem conexão');
   await expect(page.locator('.tag-sync')).toHaveCount(2);
 
-  // Back online: both sync, chips disappear, all three notes come from the server
+  // Back online: both sync, chips disappear, all four notes (typed, dictated, two offline) come from the server
   await goOnline(page.context(), page);
   await waitForSynced(page);
   await expect(page.getByRole('heading', { name: online })).toBeVisible();
-  await expect(page.locator('.ed-note')).toHaveCount(3);
+  await expect(page.locator('.ed-note')).toHaveCount(4);
   const list = (await (await page.request.get('/api/notes')).json()) as {
     body: string;
     client_id: string;
@@ -113,7 +113,7 @@ test('phases 1+2 as a whole: create access → passkey → log in with it → on
   expect(bodies).toContain(online);
   expect(bodies).toContain(first);
   expect(bodies).toContain(second);
-  expect(list).toHaveLength(3);
+  expect(list).toHaveLength(4);
   for (const n of list) expect(n.client_id).toMatch(/^[0-9a-f-]{36}$/);
   // Order: the offline notes were written after the online one
   expect(bodies.indexOf(second)).toBeLessThan(bodies.indexOf(online));

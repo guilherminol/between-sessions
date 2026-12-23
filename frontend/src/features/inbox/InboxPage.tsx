@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ErrorBanner } from '@/features/shell/ErrorBanner';
 import { ApiError } from '@/lib/api';
@@ -37,6 +37,7 @@ export function InboxPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [recoverId, setRecoverId] = useState<number | null>(null);
   const [pendingAttach, setPendingAttach] = useState<RecordingRecord[]>([]);
+  const attachingRef = useRef(new Set<number>()); // one attach per recording, however often the effect re-runs
 
   useEffect(() => {
     let active = true;
@@ -115,19 +116,19 @@ export function InboxPage() {
     let active = true;
     (async () => {
       for (const row of pendingAttach) {
+        const id = row.id as number;
+        if (attachingRef.current.has(id)) continue; // already uploading: never a second POST
         const note = notes.find((n) => n.clientId === row.clientId && n.serverId !== null);
         if (!note?.serverId) continue;
+        attachingRef.current.add(id);
         try {
-          await attachAudio(
-            note.serverId,
-            await getBlob(row.id as number),
-            row.mimeType,
-            row.durationMs,
-          );
-          await deleteRecording(row.id as number);
+          await attachAudio(note.serverId, await getBlob(id), row.mimeType, row.durationMs);
+          await deleteRecording(id);
         } catch (err) {
           if (err instanceof ApiError && err.status >= 500) continue; // retry on the next pass
-          await deleteRecording(row.id as number); // the server will never take it: do not loop forever
+          await deleteRecording(id); // the server will never take it: do not loop forever
+        } finally {
+          attachingRef.current.delete(id);
         }
         if (!active) return;
       }

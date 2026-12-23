@@ -15,6 +15,7 @@ from pathlib import Path
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.audio.crypto import decrypt_file, derive_audio_key, encrypt_file, file_aad
@@ -53,7 +54,7 @@ class AudioStore:
     ) -> AudioFile:
         if note.user_id != user.id:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "note not found")
-        existing = db.scalars(select(AudioFile).where(AudioFile.note_id == note.id)).first()
+        existing = self._existing(db, note.id)
         if existing is not None:
             raise HTTPException(status.HTTP_409_CONFLICT, "audio already attached")
         if len(data) > self._settings.max_audio_bytes:
@@ -73,7 +74,12 @@ class AudioStore:
             status=PENDING,
         )
         db.add(audio)
-        db.flush()  # the row exists before the file lands (sweep_orphans can see it)
+        try:
+            db.flush()  # the row exists before the file lands (sweep_orphans can see it)
+        except IntegrityError as exc:
+            # Two attaches raced past the lookup above: one row per note, the other answers 409.
+            db.rollback()
+            raise HTTPException(status.HTTP_409_CONFLICT, "audio already attached") from exc
 
         target = self._path(public_id)
         tmp = target.with_suffix(".bin.tmp")
@@ -87,6 +93,9 @@ class AudioStore:
         db.flush()
         _ = directory
         return audio
+
+    def _existing(self, db: Session, note_id: int) -> AudioFile | None:
+        return db.scalars(select(AudioFile).where(AudioFile.note_id == note_id)).first()
 
     def read(self, db: Session, user: User, note_id: int) -> tuple[AudioFile, bytes]:
         """Owner-checked decrypt (tests and the Phase 5 export)."""

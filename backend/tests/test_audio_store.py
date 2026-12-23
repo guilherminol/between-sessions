@@ -268,3 +268,36 @@ def test_attach_stores_the_container_without_codec_parameters(stt_client, audio_
 
     row = stt_client.app.state.session_factory().scalars(select(AudioFile)).first()  # type: ignore[attr-defined]
     assert row.mime == "audio/webm"
+
+
+def test_two_attaches_that_race_answer_409_not_500(
+    stt_client, monkeypatch: pytest.MonkeyPatch
+) -> None:  # type: ignore[no-untyped-def]
+    """Both requests pass the lookup, the second flush hits the unique note_id → 409."""
+    note_id = stt_client.post(
+        "/api/notes",
+        json={
+            "body": "Corrida",
+            "client_id": "acacacac-acac-4cac-8cac-acacacacacac",
+            "occurred_at": "2026-12-23T22:42:00-03:00",
+        },
+    ).json()["id"]
+    real_lookup = AudioStore._existing
+    monkeypatch.setattr(AudioStore, "_existing", lambda self, db, nid: None)
+    try:
+        first = stt_client.post(
+            f"/api/notes/{note_id}/audio",
+            files={"file": ("a.webm", wav_bytes(1), "audio/webm")},
+            data={"mime": "audio/webm", "duration_ms": "1000"},
+        )
+        assert first.status_code == 201
+        second = stt_client.post(
+            f"/api/notes/{note_id}/audio",
+            files={"file": ("a.webm", wav_bytes(1), "audio/webm")},
+            data={"mime": "audio/webm", "duration_ms": "1000"},
+        )
+        assert second.status_code == 409
+        assert second.json() == {"detail": "audio already attached"}
+    finally:
+        monkeypatch.setattr(AudioStore, "_existing", real_lookup)
+    assert real_lookup
