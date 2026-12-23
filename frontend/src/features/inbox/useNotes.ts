@@ -15,6 +15,8 @@ export interface NoteTagView {
 
 export interface NoteView {
   key: string;
+  /** Numeric server id once synced (needed to attach kept audio); null while queued. */
+  serverId: number | null;
   clientId: string;
   title: string;
   body: string;
@@ -57,6 +59,7 @@ export function classifyError(err: unknown): 'network' | 'generic' {
 function fromServer(note: Note): NoteView {
   return {
     key: `server-${note.id}`,
+    serverId: note.id,
     clientId: note.client_id,
     title: note.title,
     body: note.body,
@@ -71,6 +74,7 @@ function fromServer(note: Note): NoteView {
 function fromOutbox(item: OutboxItem, syncing: ReadonlySet<string>): NoteView {
   return {
     key: `local-${item.clientId}`,
+    serverId: null,
     clientId: item.clientId,
     title: deriveTitle(item.body),
     body: item.body,

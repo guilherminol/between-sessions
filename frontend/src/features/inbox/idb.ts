@@ -32,6 +32,8 @@ export interface RecordingRecord {
   sizeBytes: number;
   chunkCount: number;
   lastChunkAt: number | null;
+  /** Set when the patient chose "Guardar áudio" and the note is still queued offline (D-02). */
+  keepAudio?: boolean;
 }
 
 export interface ChunkRecord {

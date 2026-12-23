@@ -8,6 +8,7 @@ import type { NoteView } from './useNotes';
 
 const note = (over: Partial<NoteView>): NoteView => ({
   key: 'server-1',
+  serverId: 1,
   clientId: '11111111-1111-4111-8111-111111111111',
   title: 'Culpa no domingo',
   body: 'Depois de uma semana focado, senti culpa por querer um tempo só meu.',

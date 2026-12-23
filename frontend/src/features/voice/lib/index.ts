@@ -16,6 +16,7 @@ export { useRecovery, type UseRecoveryResult } from './useRecovery';
 export { recover, recoverPending, discardRecording } from './recovery';
 export {
   deleteRecording,
+  getBlob,
   getRecording,
   patchRecording,
   listReady,
