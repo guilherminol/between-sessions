@@ -143,13 +143,16 @@ export function useNotes(): UseNotesResult {
     return [...serverNotes, ...locals].sort(byDateDesc);
   }, [serverNotes, outbox, syncing]);
 
-  const addNote = useCallback(async (body: string): Promise<SaveOutcome> => {
-    await enqueue({ clientId: crypto.randomUUID(), body, occurredAt: new Date().toISOString() });
-    if (!navigator.onLine) return { synced: false, queued: true };
-    const result = await flush();
-    if (result.sent > 0) await refresh();
-    return { synced: !result.failed, queued: result.failed };
-  }, [refresh]);
+  const addNote = useCallback(
+    async (body: string): Promise<SaveOutcome> => {
+      await enqueue({ clientId: crypto.randomUUID(), body, occurredAt: new Date().toISOString() });
+      if (!navigator.onLine) return { synced: false, queued: true };
+      const result = await flush();
+      if (result.sent > 0) await refresh();
+      return { synced: !result.failed, queued: result.failed };
+    },
+    [refresh],
+  );
 
   return { notes, loading, error, refresh, addNote };
 }

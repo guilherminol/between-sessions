@@ -44,6 +44,8 @@ export function NoteComposer({ onSave }: NoteComposerProps) {
       await onSave(body);
       setBody('');
       await clearDraft();
+    } catch {
+      // Unexpected failure: the text stays in the composer and the draft keeps it safe.
     } finally {
       setSaving(false);
     }

@@ -98,8 +98,18 @@ export function flush(): Promise<FlushResult> {
   return inFlight;
 }
 
-if (typeof window !== 'undefined') {
-  window.addEventListener('online', () => {
-    void flush();
+/** Retries the outbox when the device is online. iOS PWAs do not always deliver `online`, so the
+ * queue also reacts to the app coming back to the foreground and to a slow periodic retry. */
+function flushIfOnline(): void {
+  if (!navigator.onLine) return;
+  void pendingCount().then((pending) => (pending > 0 ? flush() : undefined));
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.addEventListener('online', flushIfOnline);
+  window.addEventListener('focus', flushIfOnline);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') flushIfOnline();
   });
+  window.setInterval(flushIfOnline, 20_000);
 }

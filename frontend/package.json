@@ -12,12 +12,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "test": "npm run test:unit && npm run build && npm run test:e2e && npm run test:a11y",
+    "test": "npm run test:unit && npm run build && npm run test:e2e && npm run test:a11y && npm run test:wrongkey",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:a11y": "playwright test e2e/a11y-shell.spec.ts e2e/a11y-auth.spec.ts",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "test:wrongkey": "node scripts/check-wrong-key.mjs"
   },
   "dependencies": {
     "@simplewebauthn/browser": "14.2.0",
