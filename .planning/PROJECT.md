@@ -53,6 +53,7 @@ Hypotheses until shipped and validated. Full list with IDs in `.planning/REQUIRE
   - **004 Post-session record** — Winner: Variant A, 3 short skippable steps (Agenda → What resonated, with optional dictation → Weekly commitments) with 3-state triage `✓ Citado` · `→ Rola` · `· Não rolar`.
   - **005 Selective sharing** — Winner: Variant A, 2 steps (explicit checklist → exact preview of the ~1-minute card) with a validity selector (`Expira 24h`, `1 leitura`, `Só texto`), one-tap `Copiar link` next to the URL plus a thumb-zone button with `✓ Link copiado!`, and `Revogar` visually separated to avoid accidental taps.
 - **Workflow rules (owner).** Every decision is relayed to the owner through the Secreatário before planning or executing any phase; the GSD Discuss step must cover all topics before Plan or Execute. No `git push`, pull request or remote change without explicit approval. Commits as `guilherminol <guilherminolucasc@gmail.com>` using the global git config, never with bot co-authorship.
+- **Phase 1 planning (2026-12-23).** The six Phase 1 topics were discussed and approved by the owner (database, access, key management, offline capture, visual scope, deploy) and recorded in `.planning/phases/01-foundation-text-capture/01-CONTEXT.md` (D-01…D-15); research, validation strategy, UI design contract, pattern map, walking skeleton and five plans in three waves are in the same directory, awaiting the owner's approval before `/gsd-execute-phase 1`.
 
 ## Constraints
 
@@ -79,11 +80,15 @@ Hypotheses until shipped and validated. Full list with IDs in `.planning/REQUIRE
 | AI as organizer + 1–2 reflective questions on demand; never therapist or coach, never unprompted | The main complaint about competitors is AI fatigue | ✓ Locked |
 | English for code, docs, planning and commits; PT-BR UI structured for i18n | International AI-engineering portfolio | ✓ Locked |
 | Design: Variant D (Editorial + Clean Agenda) + Castanho `#8E5238`; per-flow winners 002 A, 003 A+C, 004 A, 005 A | Approved in the 5 sketches on 2026-12-22 | ✓ Locked |
-| Vertical MVP roadmap — each phase delivers an end-to-end user capability | Solo owner and one implementer; dogfood early on the VPS | — Pending |
-| Database: SQLite + FTS5 vs PostgreSQL | SQLite fits the VPS and self-hosting with zero operations; PostgreSQL only if search needs exceed it | — Pending |
-| Authentication for the personal MVP and self-hosted deployments (reverse-proxy basic auth, single token or app-level password) | Must be simple, privacy-preserving and work in a mobile PWA | — Pending |
+| Vertical MVP roadmap — each phase delivers an end-to-end user capability | Solo owner and one implementer; dogfood early on the VPS | ✓ Locked |
+| Database: SQLite encrypted as a whole by SQLCipher, FTS5 inside the encrypted file, single file on the Docker volume (Phase 1 D-01) | Zero extra service on the 1 vCPU VPS; FTS5 available for Phase 3 without a migration; binding verified in `01-RESEARCH.md` | ✓ Locked |
+| Authentication: Passkey (WebAuthn, phone biometric) + backup password; secure session cookie; calm in-app login; owner bootstrap protected by a one-time setup secret (Phase 1 D-02, D-03) | Private single-user access without Basic Auth; passkey-first matches the phone usage | ✓ Locked |
+| Master key only via the Compose `.env` (`DB_KEY`), documented in `.env.example`; password changes never touch the key (Phase 1 D-04) | Secrets out of git; data survives credential changes | ✓ Locked |
+| Text capture with no form, auto-draft and offline queue in IndexedDB, automatic sync with a discreet indicator; client date preserved (Phase 1 D-05) | Instant capture is the core value; nothing is lost offline | ✓ Locked |
+| Phase 1 ships the full Sketch 001 Variant D shell (Inbox, Sessões preview, Ajustes) with the voice button positioned and disabled; all strings in one typed PT-BR module; installable PWA with no API caching (Phase 1 D-06, D-07, D-08) | Approved design direction; future i18n; privacy (notes never cached by the service worker) | ✓ Locked |
+| Self-contained Docker Compose bound to `127.0.0.1` behind the existing HTTPS proxy, with Caddy/Nginx examples; VPS changes only with owner approval; package list approved before any install (Phase 1 D-09, D-10, D-11) | Fits the shared VPS; owner keeps control of production and of the supply chain | ✓ Locked |
 | LLM provider abstraction for the organizer AI (external API with ZDR vs local Ollama; one interface or per-deployment) | Mirrors the `STTProvider` design; depends on which API and terms are confirmed | — Pending |
-| Search approach for connections and the pattern radar (FTS5, embeddings or both) | Determines the database choice and whether a vector store is needed | — Pending |
+| Search approach for connections and the pattern radar (FTS5 inside SQLCipher, embeddings or both) | FTS5 is already available in the encrypted file; embeddings would need a vector store — decide in Phase 3/4 | — Pending |
 | Whether the ~1-minute share summary is assembled from cleaned notes only or with AI assistance | Decides whether the sharing phase depends on the AI phase | — Pending |
 | Consent flow wording and placement (first run vs before first AI use on sensitive data) | LGPD Art. 11, I requires specific and highlighted consent | — Pending |
 </decisions>
@@ -106,4 +111,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-23 after initialization*
+*Last updated: 2026-12-23 after Phase 1 planning (decisions D-01…D-11 locked)*

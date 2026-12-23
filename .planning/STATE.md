@@ -5,16 +5,16 @@ milestone_name: Personal MVP
 current_phase: 1
 current_phase_name: Foundation & Text Capture
 status: planning
-stopped_at: Project initialized — ROADMAP (5 phases) and REQUIREMENTS (34 v1) awaiting owner review; no application code yet
-last_updated: "2026-12-23T04:30:47.000Z"
+stopped_at: Phase 1 planned — 01-CONTEXT, 01-RESEARCH, 01-VALIDATION, 01-UI-SPEC, 01-PATTERNS, 01-SKELETON and 5 plans in 3 waves committed on gsd/phase-01-foundation-text-capture; awaiting owner approval before /gsd-execute-phase 1; no application code yet
+last_updated: "2026-12-23T05:19:01.211Z"
 last_activity: 2026-12-23
-last_activity_desc: Project initialized via /gsd-new-project
+last_activity_desc: Phase 1 planned (5 plans in 3 waves)
+state_head: 164374b65d296db2014ffe7fc10dd91895f6e4dc
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 0
+  total_plans: 5
   completed_plans: 0
-  percent: 0
 ---
 
 # Project State
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** The patient can discharge a thought in seconds — by voice or text — and trust it becomes a dated, organized note that feeds the next session, with everything private by default and the raw transcript always preserved.
-**Current focus:** Phase 1 — Foundation & Text Capture (awaiting owner review before Discuss)
+**Current focus:** Phase 1 — Foundation & Text Capture (planned: 5 plans in 3 waves; awaiting owner approval before `/gsd-execute-phase 1`)
 
 ## Current Position
 
 Phase: 1 of 5 (Foundation & Text Capture)
-Plan: 0 of TBD in current phase
-Status: Ready to discuss (after owner review of the roadmap)
-Last activity: 2026-12-23 — Project initialized via /gsd-new-project
+Plan: 0 of 5 in current phase
+Status: Ready to execute (after owner approval of the plans)
+Last activity: 2026-12-23 — Phase 1 planned: context, research, validation, UI-SPEC, patterns, skeleton and plans
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -52,10 +52,11 @@ Progress: [░░░░░░░░░░] 0%
 
 ### Decisions
 
-Full log in `.planning/PROJECT.md` Key Decisions (10 locked, 7 pending). Recent highlights:
+Full log in `.planning/PROJECT.md` Key Decisions (16 locked, 4 pending). Recent highlights:
 
 - [Init]: Name `between-sessions` ("Between Sessions" / "Entre Sessões"), AGPL-3.0, React + Vite PWA + FastAPI, pluggable `STTProvider` (Groq `whisper-large-v3-turbo` default), English docs + PT-BR UI, approved design direction from sketches 001–005.
-- [Init]: Open decisions for the Phase 1 discussion — database (SQLite + FTS5 vs PostgreSQL), auth strategy, encryption approach, LLM provider abstraction, search approach, AI-assisted share summary, consent wording.
+- [Phase 1 planning]: SQLCipher-encrypted SQLite with FTS5 via `sqlcipher3` 0.7.0 + SQLAlchemy `pysqlcipher` dialect + Alembic; passkey (py_webauthn 3.1 + @simplewebauthn/browser 14.2) + Argon2id password with server-side secure sessions; key only in Compose `.env`; offline draft/outbox with idempotent sync; Sketch 001 Variant D shell; TypeScript pinned to 6.0.3 (typescript-eslint peer `<6.1.0`).
+- [Still pending]: LLM provider abstraction (Phase 4), search approach (FTS5 now available; embeddings TBD in Phase 3/4), AI-assisted share summary and consent wording (Phase 5).
 
 ### Pending Todos
 
@@ -65,6 +66,7 @@ None yet.
 
 - [Spike open items]: Confirm the STT provider's Zero Data Retention policy for the actual plan and reconfirm API pricing before production (`.planning/spikes/001-vps-stt-audio-pwa-lgpd/README.md` § 5).
 - [Repository]: Remote `guilherminol/between-sessions` does not exist on GitHub yet; nothing pushed. No `git push` without owner approval.
+- [Phase 1 gates]: blocking-human checkpoint on the pinned package list before any install (plan 01-01, D-11); VPS deploy approval (plan 01-04, D-10); owner verification on a real phone (plan 01-05, D-12). Execution to verify at run time: CDP virtual authenticator parameters, `uv`/Docker availability on the execution host, iOS cookie persistence in the installed PWA.
 
 ## Deferred Items
 
@@ -74,6 +76,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-23 04:30 UTC
-Stopped at: Project initialized — PROJECT.md, REQUIREMENTS.md (34 v1), ROADMAP.md (5 phases), config.json, research SUMMARY, imported exploration/spike/sketches; awaiting owner review
-Resume file: None
+Last session: 2026-12-23 05:20 UTC
+Stopped at: Phase 1 planned on `gsd/phase-01-foundation-text-capture` — 01-CONTEXT.md, 01-RESEARCH.md, 01-VALIDATION.md, 01-UI-SPEC.md, 01-PATTERNS.md, 01-SKELETON.md and 01-01…01-05-PLAN.md committed; plans validated (61 verify commands, 13/13 decisions, 7/7 requirements, UI gate passed)
+Resume file: .planning/phases/01-foundation-text-capture/01-01-PLAN.md (start at Task 1, the package-list checkpoint)

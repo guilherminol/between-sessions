@@ -6,7 +6,7 @@ The project delivers the personal MVP of Between Sessions (Entre Sessões) in fi
 
 ## Milestones
 
-- 🚧 **v1.0 Personal MVP** - Phases 1-5 (planning; no code yet)
+- 🚧 **v1.0 Personal MVP** - Phases 1-5 (Phase 1 planned, ready to execute after owner approval; no code yet)
 - 📋 **v2.0 Therapist Space** - therapist accounts, per-note visibility and light two-way (planned, pending CFP review; not in this roadmap)
 
 ## Phases
@@ -36,7 +36,18 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Anyone who is not the owner is refused access; no note content is readable without passing the access gate.
   4. Note bodies are unreadable at rest without the server key, and the app is only served over HTTPS.
   5. `docker compose up` on the VPS brings frontend and backend up together within the 1 vCPU / 3.8 GiB budget, alongside the services already running there.
-**Plans**: TBD (defined after the complete Discuss of Phase 1 — open decisions: database, auth strategy, encryption approach, library versions)
+**Plans**: 5 plans in 3 waves (parallel Wave 2 on disjoint files; owner gates: package list before any install, VPS deploy approval, real-phone verification)
+Plans:
+**Wave 1**
+- [ ] 01-01-PLAN.md — Walking Skeleton: backend + frontend scaffolds, SQLCipher (FTS5) through SQLAlchemy/Alembic, PT-BR string module, tokens and basic shell, PWA config, Compose on 127.0.0.1; tracer: note → encrypted file → dated card; **blocking gate: pinned package list (D-11)** (CAP-02, PLT-01, PLT-02, PLT-03, PLT-04, PRV-03)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 01-02-PLAN.md — Passkey + backup password, bootstrap, secure session cookie, rate limit, Ajustes access panel, passkey e2e with the virtual authenticator; runs in parallel with 03 and 04 on disjoint files (ACC-01, PRV-03) — wave 2
+- [ ] 01-03-PLAN.md — Full shell of Sketch 001 D (Inbox, Sessões preview, Ajustes layout), offline draft + outbox with idempotent sync, PWA installability and no-API-caching e2e, a11y (CAP-02, PLT-01, PLT-02, PLT-03)
+- [ ] 01-04-PLAN.md — Production image and Compose hardening, `.env.example`, Caddy/Nginx examples, README self-hosting; **blocking gate: VPS deploy approval (D-10)** (PLT-04, PRV-03, ACC-01)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 01-05-PLAN.md — Full suites on the Compose stack, combined e2e flow (access → passkey → offline → sync → 401), wrong-key 503; **blocking gate: owner verification on a real phone (D-12)** (CAP-02, PLT-01, ACC-01, PRV-03)
 **UI hint**: yes
 
 ### Phase 2: Voice Capture & Transcription
@@ -102,7 +113,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 1. Foundation & Text Capture | v1.0 | 0/TBD | Not started | - |
+| 1. Foundation & Text Capture | v1.0 | 0/5 | Planned | - |
 | 2. Voice Capture & Transcription | v1.0 | 0/TBD | Not started | - |
 | 3. Sessions Panel — Agenda, Timeline & Post-Session | v1.0 | 0/TBD | Not started | - |
 | 4. Contained AI — Organizer & Reflective Questions | v1.0 | 0/TBD | Not started | - |

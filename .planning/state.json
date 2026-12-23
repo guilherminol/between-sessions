@@ -1,0 +1,38 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v1.0 — Personal MVP",
+  "phases": [
+    {
+      "number": "1",
+      "name": "Foundation & Text Capture",
+      "status": "pending"
+    },
+    {
+      "number": "2",
+      "name": "Voice Capture & Transcription",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "Sessions Panel — Agenda, Timeline & Post-Session",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "Contained AI — Organizer & Reflective Questions",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Selective Sharing & Privacy Controls",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step (plan phase 1)",
+    "reason": "Phase 1 of 5 — needs a plan"
+  },
+  "updated_at": "2026-12-23T05:19:01.239Z"
+}
