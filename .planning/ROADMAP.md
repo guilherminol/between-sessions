@@ -6,7 +6,7 @@ The project delivers the personal MVP of Between Sessions (Entre Sessões) in fi
 
 ## Milestones
 
-- 🚧 **v1.0 Personal MVP** - Phases 1-5 (Phase 1 planned, ready to execute after owner approval; no code yet)
+- 🚧 **v1.0 Personal MVP** - Phases 1-5 (Phase 1 executing on its branch, paused at the VPS deploy and real-phone gates; Phase 2 planned, awaiting owner approval; Phases 3-5 not started)
 - 📋 **v2.0 Therapist Space** - therapist accounts, per-note visibility and light two-way (planned, pending CFP review; not in this roadmap)
 
 ## Phases
@@ -61,7 +61,18 @@ Plans:
   3. The same recording flow works on Android Chrome (`audio/webm;codecs=opus`) and iOS Safari (`audio/mp4`) with no manual format choice.
   4. After saving, the raw audio is deleted by default; with "keep audio" turned on, the file stays attached to the note.
   5. Changing the `STT_PROVIDER` environment variable switches the transcription backend without code changes (Groq default; the OpenAI adapter transcribes the same upload).
-**Plans**: TBD (defined after the complete Discuss of Phase 2 — includes the real-iPhone test plan and the ZDR check)
+**Plans**: 5 plans in 3 waves (parallel Waves 1 and 2 on disjoint files; owner gates: new-package list before any install, ZDR + pricing confirmation before real keys, real iPhone + Android recording/lock/recovery check)
+Plans:
+**Wave 1**
+- [ ] 02-01-PLAN.md — Backend tracer: dependencies, STT settings, migration 0003 (tags, note_tags, audio_files), `STTProvider` protocol + `fake`, light cleanup, `POST /api/transcriptions`, voice notes with `raw_transcript`/tags, groq/openai adapters, `ffmpeg` FLAC fallback, `faster-whisper-local` adapter, AES-256-GCM audio store with delete cascade; **blocking gate: new-package list (D-11)** (CAP-01, CAP-05, CAP-06, STT-01, STT-02) — runs in parallel with 02-02 on disjoint files
+- [ ] 02-02-PLAN.md — Frontend recorder engine: `IndexedDB` v2 (recordings/chunks), runtime MIME detection, `MediaRecorder` 3 s chunks, cloned-stream `AnalyserNode`, 10-minute cap, `useRecorder`, multipart client, recovery queue with single in-flight (CAP-03, CAP-04, STT-02)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 02-03-PLAN.md — Voice UI per Sketch 002 A: sheet with focus trap, live wave, safe pill, transcribing + provider badge, review (clean/raw/tags/keep-audio), recovery banner, live voice button, voice note card, outbox voice fields — depends on 02-02 (CAP-01, CAP-03, CAP-05, CAP-06, STT-01)
+- [ ] 02-04-PLAN.md — Packaging: `ffmpeg` layer + `INSTALL_LOCAL_STT` build arg in the Dockerfile, Compose profile `local-stt`, `.env.example` STT variables, README "Transcription providers" (ZDR, pricing, local profile) — depends on 02-01 (STT-01, STT-02)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 02-05-PLAN.md — Integration: e2e with the fake microphone on the `fake` provider (record → transcribe → review → save; keep-audio; interrupted → recovery; offline save → sync), axe on the voice states, voice step in the combined flow, both full suites; **blocking gates: owner check on a real iPhone + Android (D-12) and ZDR + pricing confirmation (D-07)** (CAP-01, CAP-03, CAP-04, CAP-05, CAP-06, STT-01, STT-02)
 **UI hint**: yes
 
 ### Phase 3: Sessions Panel — Agenda, Timeline & Post-Session
@@ -114,7 +125,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 1. Foundation & Text Capture | v1.0 | 3/5 | In Progress | - |
-| 2. Voice Capture & Transcription | v1.0 | 0/TBD | Not started | - |
+| 2. Voice Capture & Transcription | v1.0 | 0/5 | Ready to execute | - |
 | 3. Sessions Panel — Agenda, Timeline & Post-Session | v1.0 | 0/TBD | Not started | - |
 | 4. Contained AI — Organizer & Reflective Questions | v1.0 | 0/TBD | Not started | - |
 | 5. Selective Sharing & Privacy Controls | v1.0 | 0/TBD | Not started | - |
