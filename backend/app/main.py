@@ -22,6 +22,8 @@ from app.db import engine_factory, make_session_factory, run_migrations
 from app.notes import router as notes_router
 from app.security_headers import SecurityHeadersMiddleware
 from app.spa import mount_spa
+from app.stt import router as stt_router
+from app.tags import router as tags_router
 
 logger = logging.getLogger("between_sessions")
 
@@ -63,6 +65,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth_router.router)
     app.include_router(notes_router.router)
+    app.include_router(tags_router.router)
+    app.include_router(stt_router.router)
 
     mount_spa(app, settings.static_dir)
     return app

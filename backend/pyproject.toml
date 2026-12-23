@@ -7,13 +7,23 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic==1.20.1",
     "argon2-cffi==25.1.0",
+    "cryptography==51.0.1",
     "fastapi==0.168.4",
+    "groq==1.7.0",
+    "httpx==0.29.0",
+    "openai==3.58.0",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
+    "python-multipart==0.0.37",
     "sqlalchemy==2.1.10",
     "sqlcipher3==0.7.0",
     "uvicorn==0.58.0",
     "webauthn==3.1.0",
+]
+
+[project.optional-dependencies]
+local-stt = [
+    "faster-whisper==1.2.1",
 ]
 
 [tool.uv]

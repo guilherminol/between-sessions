@@ -21,6 +21,7 @@ def _env(monkeypatch: pytest.MonkeyPatch, **overrides: str) -> None:
         "APP_ORIGIN": "https://sessions.example.com",
         "RP_ID": "sessions.example.com",
         "STATIC_DIR": "/tmp/between-sessions-no-static",
+        "GROQ_API_KEY": "test-key-not-real",  # Phase 2: production requires the provider key
     }
     base.update(overrides)
     for key, value in base.items():

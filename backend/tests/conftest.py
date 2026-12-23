@@ -153,6 +153,58 @@ def production_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iter
     monkeypatch.setenv("APP_ORIGIN", "https://sessions.example.com")
     monkeypatch.setenv("RP_ID", "sessions.example.com")
     monkeypatch.setenv("STATIC_DIR", str(tmp_path / "no-static"))
+    # Phase 2: production requires the key of the configured provider (groq by default).
+    monkeypatch.setenv("GROQ_API_KEY", "test-key-not-real")
     get_settings.cache_clear()
     yield Settings()
     get_settings.cache_clear()
+
+
+# --- speech-to-text fixtures (plan 02-01) ---------------------------------------
+
+
+def wav_bytes(seconds: float = 3.0, rate: int = 16000, freq: float = 440.0) -> bytes:
+    """A 16 kHz mono 16-bit sine with a RIFF/WAVE header (content is irrelevant to providers)."""
+    import io
+    import math
+    import struct
+
+    n = int(seconds * rate)
+    data = bytearray(n * 2)
+    for i in range(n):
+        struct.pack_into("<h", data, i * 2, int(math.sin(2 * math.pi * freq * i / rate) * 8000))
+    buf = io.BytesIO()
+    buf.write(b"RIFF")
+    buf.write(struct.pack("<I", 36 + len(data)))
+    buf.write(b"WAVEfmt ")
+    buf.write(struct.pack("<IHHIIHH", 16, 1, 1, rate, rate * 2, 2, 16))
+    buf.write(b"data")
+    buf.write(struct.pack("<I", len(data)))
+    buf.write(bytes(data))
+    return buf.getvalue()
+
+
+@pytest.fixture
+def stt_settings(settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Settings:
+    """Development settings on the fake provider with a temporary audio directory."""
+    audio_dir = tmp_path / "audio"
+    monkeypatch.setenv("STT_PROVIDER", "fake")
+    monkeypatch.setenv("AUDIO_DIR", str(audio_dir))
+    get_settings.cache_clear()
+    s = Settings()
+    s.audio_dir = str(audio_dir)
+    s.max_audio_bytes = 20 * 1024 * 1024
+    return s
+
+
+@pytest.fixture
+def stt_client(stt_settings: Settings) -> Iterator[TestClient]:
+    """Logged-in stack on the fake provider (the audio directory stays observable)."""
+    with TestClient(create_app(stt_settings)) as c:
+        _setup_owner(c)
+        yield c
+
+
+@pytest.fixture
+def audio_dir(stt_settings: Settings) -> Path:
+    return Path(stt_settings.audio_dir)

@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Note, User
 from app.notes import repository
-from app.schemas import NoteCreate, NoteRead, _first_line_title
+from app.schemas import NoteCreate, NoteRead, TagRead, _first_line_title
+from app.tags.service import SUGGESTED_KINDS, resolve_tags
 
 # The client's date is kept exactly, but only within a sanity window: offline notes may carry an
 # old or slightly future timestamp, never before 2000 nor more than a year ahead.
@@ -31,6 +32,10 @@ def to_read(note: Note) -> NoteRead:
         body=note.body,
         occurred_at=note.occurred_at,  # type: ignore[arg-type]
         status=note.status,  # type: ignore[arg-type]
+        source=note.source,  # type: ignore[arg-type]
+        raw_transcript=note.raw_transcript,
+        tags=[TagRead(id=tag.id, name=tag.name, kind=tag.kind) for tag in note.tags],  # type: ignore[arg-type]
+        has_audio=note.audio is not None,
         created_at=note.created_at,
     )
 
@@ -53,8 +58,14 @@ def create_note(db: Session, user: User, payload: NoteCreate) -> tuple[NoteRead,
         body=payload.body,
         occurred_at=payload.occurred_at.isoformat(),  # client date preserved (D-05)
         status=payload.status,
+        source=payload.source,
+        raw_transcript=payload.raw_transcript,
     )
     repository.add(db, note)
+    if payload.tags:
+        note.tags = resolve_tags(db, user, payload.tags, SUGGESTED_KINDS)
+        db.flush()
+        db.refresh(note, attribute_names=["tags"])  # canonical order (lower(name), id)
     return to_read(note), True
 
 

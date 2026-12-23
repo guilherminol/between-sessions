@@ -35,6 +35,20 @@ class Settings(BaseSettings):
     setup_secret: str
     session_ttl_seconds: int = 30 * 24 * 3600
     static_dir: str = "/app/static"
+    # Speech-to-text (Phase 2): provider selected by env, keys never in code or logs.
+    stt_provider: Literal["groq", "openai", "faster-whisper-local", "fake"] = "groq"
+    stt_language: str = "pt"
+    groq_api_key: str = ""
+    groq_stt_model: str = "whisper-large-v3-turbo"
+    openai_api_key: str = ""
+    openai_stt_model: str = "whisper-1"
+    local_whisper_model: str = "small"
+    local_whisper_threads: int = 2
+    audio_dir: str = "/data/audio"
+    max_audio_bytes: int = 20 * 1024 * 1024
+    max_audio_seconds: int = 600
+    ffmpeg_bin: str = "ffmpeg"
+    ffprobe_bin: str = "ffprobe"
 
     @property
     def cookie_secure(self) -> bool:
@@ -57,6 +71,16 @@ class Settings(BaseSettings):
             raise RuntimeError("APP_ORIGIN must equal https://<RP_ID> in production")
         if not self.rp_id:
             raise RuntimeError("RP_ID must not be empty")
+        # Phase 2: the fake provider exists for automated tests only (D-14).
+        if self.stt_provider == "fake" and self.env == "production":
+            raise RuntimeError("STT_PROVIDER=fake is only allowed in development")
+        # Provider keys are required in production only; the local stack and tests run without.
+        if self.env == "production" and self.stt_provider == "groq" and not self.groq_api_key:
+            raise RuntimeError("GROQ_API_KEY is required when STT_PROVIDER=groq")
+        if self.env == "production" and self.stt_provider == "openai" and not self.openai_api_key:
+            raise RuntimeError("OPENAI_API_KEY is required when STT_PROVIDER=openai")
+        if self.max_audio_seconds > 600 or self.max_audio_bytes > 20 * 1024 * 1024:
+            raise RuntimeError("audio limits cannot exceed 10 minutes / 20 MB")
 
 
 @lru_cache
