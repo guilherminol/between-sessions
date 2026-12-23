@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -109,3 +110,63 @@ def test_wrong_key_in_production_reports_503_not_data(
         assert res.status_code == 503
         assert res.json() == {"status": "error", "db": "error"}
     get_settings.cache_clear()
+
+
+# --- Phase 2 packaging (plan 02-04): ffmpeg, the local-stt profile, documented STT variables
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _read(name: str) -> str:
+    return (ROOT / name).read_text(encoding="utf-8")
+
+
+def test_dockerfile_installs_ffmpeg_and_gates_the_local_extra() -> None:
+    dockerfile = _read("Dockerfile")
+    assert "apt-get install -y --no-install-recommends ffmpeg" in dockerfile
+    assert "rm -rf /var/lib/apt/lists/*" in dockerfile
+    assert "--extra local-stt" in dockerfile
+    assert "ARG INSTALL_LOCAL_STT=0" in dockerfile
+    assert "AUDIO_DIR=/data/audio" in dockerfile
+    # The ffmpeg layer sits before the non-root switch, so apt can write as root.
+    assert dockerfile.index("--no-install-recommends ffmpeg") < dockerfile.index("USER app")
+
+
+def test_compose_has_opt_in_local_stt_profile() -> None:
+    compose = _read("docker-compose.yml")
+    assert "app-local-stt" in compose
+    assert "profiles:" in compose and 'profiles: ["local-stt"]' in compose
+    assert "STT_PROVIDER: faster-whisper-local" in compose
+    assert "mem_limit: 2g" in compose and "cpus: 4.0" in compose
+    assert 'INSTALL_LOCAL_STT: "1"' in compose
+    # The default topology is unchanged and repeated per service.
+    assert compose.count("read_only: true") == 2
+    assert compose.count("127.0.0.1:${APP_PORT:-8080}:8000") == 2
+    assert "mem_limit: 512m" in compose  # the default service keeps its small limit
+
+
+def test_env_example_documents_stt_without_secrets() -> None:
+    env_example = _read(".env.example")
+    for var in (
+        "STT_PROVIDER",
+        "GROQ_API_KEY",
+        "OPENAI_API_KEY",
+        "OPENAI_STT_MODEL",
+        "STT_LANGUAGE",
+        "LOCAL_WHISPER_MODEL",
+        "LOCAL_WHISPER_THREADS",
+    ):
+        assert f"{var}=" in env_example, var
+    # Keys are documented empty (a newline follows), never pre-filled.
+    for line in env_example.splitlines():
+        assert not (line.startswith("GROQ_API_KEY=") and line[len("GROQ_API_KEY=") :].strip())
+        assert not (line.startswith("OPENAI_API_KEY=") and line[len("OPENAI_API_KEY=") :].strip())
+
+
+def test_readme_documents_providers() -> None:
+    readme = _read("README.md")
+    assert "### Transcription providers" in readme
+    assert "local-stt" in readme
+    assert "Zero Data Retention" in readme
+    assert "whisper-large-v3-turbo" in readme

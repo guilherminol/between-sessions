@@ -1,5 +1,8 @@
 # Self-contained production stack: one service, one volume, published on 127.0.0.1 only.
 # TLS terminates at the host's reverse proxy (see deploy/Caddyfile.example).
+#
+# Transcription providers (plan 02-04): the default `app` service uses STT_PROVIDER from .env
+# (groq by default). The opt-in `local-stt` profile at the bottom runs 100% offline instead.
 services:
   app:
     build:
@@ -21,6 +24,44 @@ services:
       - /tmp
     mem_limit: 512m
     cpus: 1.0
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional local Whisper image (faster-whisper, int8 on CPU) for self-hosters with more hardware:
+  # ~500 MB model downloaded to /data/models on first use; needs ~1 GB free RAM and 4+ cores for
+  # comfort. Not built by default: docker compose --profile local-stt up -d --build app-local-stt
+  # The two services share the port and the data volume; run one of them, never both.
+  app-local-stt:
+    build:
+      context: .
+      target: runtime
+      args:
+        INSTALL_LOCAL_STT: "1"
+    image: between-sessions:local-stt
+    container_name: between-sessions-app-local-stt
+    restart: unless-stopped
+    profiles: ["local-stt"]
+    env_file: .env
+    environment:
+      ENV: ${ENV:-production}
+      DB_PATH: /data/between-sessions.db
+      STT_PROVIDER: faster-whisper-local
+      LOCAL_WHISPER_MODEL: ${LOCAL_WHISPER_MODEL:-small}
+      LOCAL_WHISPER_THREADS: ${LOCAL_WHISPER_THREADS:-4}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8000"
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 2g
+    cpus: 4.0
     security_opt:
       - no-new-privileges:true
     logging:
