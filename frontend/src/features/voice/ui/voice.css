@@ -30,7 +30,7 @@
 .vs-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(38 34 30 / 0.38);
+  background: var(--scrim);
 }
 
 .vs-sheet {
@@ -44,7 +44,7 @@
   padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
   max-height: 90dvh;
   overflow-y: auto;
-  box-shadow: 0 -8px 24px rgb(38 34 30 / 0.12);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.12);
 }
 
 .vs-handle {
@@ -269,7 +269,7 @@
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-bg);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   padding: var(--space-3);
   resize: vertical;
@@ -321,8 +321,10 @@
 .vs-chip {
   display: inline-flex;
   align-items: center;
+  /* Only felt once a selected chip's check mark (::before) adds a second flex item. */
+  gap: var(--space-1);
   max-width: 100%;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
@@ -341,6 +343,12 @@
   background: var(--color-primary-soft);
   color: var(--color-primary-text);
   font-weight: 600;
+}
+
+/* Selected chips lead with a check mark (Sketch 006). The chip's own padding and height stay; the
+   chip already carries an aria-label when selected, so the glyph never enters its accessible name. */
+.vs-chip--on::before {
+  content: '✓';
 }
 
 .vs-tag-form {
@@ -374,7 +382,7 @@
   width: 40px;
   height: 24px;
   border-radius: var(--radius-full);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   background: var(--color-surface-subtle);
   cursor: pointer;
   padding: 0;
@@ -388,8 +396,14 @@
   height: 18px;
   border-radius: 50%;
   background: var(--color-surface);
-  box-shadow: 0 1px 2px rgb(38 34 30 / 0.25);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
   transition: left 120ms ease;
+}
+
+/* Escuro (Sketch 006): the surface-coloured knob would sink into the dark track, so it takes the
+   text colour. Declared before the checked rule on purpose: same specificity, later one wins. */
+:root[data-appearance='dark'] .vs-switch__knob {
+  background: var(--color-text);
 }
 
 .vs-switch[aria-checked='true'] {
@@ -399,6 +413,7 @@
 
 .vs-switch[aria-checked='true'] .vs-switch__knob {
   left: 18px;
+  background: var(--color-on-primary);
 }
 
 .vs-keep__label {

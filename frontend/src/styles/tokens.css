@@ -1,13 +1,19 @@
 :root {
+  /* Follows the system until data-appearance (theme-init.js / lib/appearance.ts) picks a theme. */
+  color-scheme: light dark;
+
   /* Palette — Calm Warm Paper + Warm Brown Primary (Sketch 001 Winner) */
   --color-bg: #F7F4EE;
   --color-surface: #FFFDF9;
   --color-surface-subtle: #EFE9DF;
   --color-border: #E5DDD0;
+  --color-card-border: #E5DDD0;
+  --color-border-strong: #8E8274;
   --color-text: #26221E;
   --color-text-muted: #6E655B;
   --color-primary: #8E5238;
   --color-primary-hover: #75422C;
+  --color-on-primary: #FFFDF9;
   --color-primary-soft: #F5EAE4;
   --color-primary-text: #7A432C;
   --color-secondary-soft: #EAF1EC;
@@ -15,6 +21,10 @@
   --color-success: #3F6A58;
   --color-warning: #A67532;
   --color-danger: #A94B3E;
+  --color-danger-soft: #F6E6E2;
+
+  /* Scrim behind sheets and dialogs */
+  --scrim: rgb(38 34 30 / 0.38);
 
   /* Typography */
   --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
@@ -26,9 +36,46 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 18px;
   --radius-full: 9999px;
+}
+
+/* Claro forced by the user: `only light` is also the opt-out of Chrome's Auto Dark Theme, so an
+   Android whose system is dark never gets the warm paper re-painted by the browser. */
+:root[data-appearance='light'] {
+  color-scheme: only light;
+}
+
+/* Escuro — Sketch 006, Variante C · Cacau (saturated brown, amber accent). The same 19 color
+   names as the light palette, so every component re-themes through its tokens. Values are a
+   literal copy of .planning/sketches/themes/dark-cacau.css (WCAG AA, see its CONTRAST.md);
+   src/styles/tokens.test.ts keeps the two in sync. Typography, spacing and radii stay in :root. */
+:root[data-appearance='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #231714;
+  --color-surface: #31221C;
+  --color-surface-subtle: #3E2B24;
+  --color-border: #4E382E;
+  --color-card-border: #4E382E;
+  --color-border-strong: #8A6D5A;
+  --color-text: #F5EDE3;
+  --color-text-muted: #C0AE9E;
+  --color-primary: #E3A75B;
+  --color-primary-hover: #EFB66E;
+  --color-on-primary: #231714;
+  --color-primary-soft: #46301F;
+  --color-primary-text: #F0C58C;
+  --color-secondary-soft: #31392C;
+  --color-secondary-text: #C2D2B2;
+  --color-success: #A6C9A0;
+  --color-warning: #E8B96C;
+  --color-danger: #F09C8E;
+  --color-danger-soft: #46261F;
+
+  --scrim: rgb(0 0 0 / 0.55);
 }

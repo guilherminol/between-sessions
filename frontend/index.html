@@ -3,7 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#8E5238" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="theme-color"
+      content="#F7F4EE"
+      media="(prefers-color-scheme: light)"
+      data-appearance-theme="light"
+    />
+    <meta
+      name="theme-color"
+      content="#231714"
+      media="(prefers-color-scheme: dark)"
+      data-appearance-theme="dark"
+    />
+    <!-- Appearance bootstrap (Sketch 006): classic external script because the CSP is script-src
+      'self'. Runs before the first paint, so a stored Claro/Escuro choice never flashes. -->
+    <script src="/theme-init.js"></script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Entre Sessões" />

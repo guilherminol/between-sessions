@@ -14,6 +14,7 @@ import {
   useRecorder,
 } from '@/features/voice/lib';
 
+import './voice.css';
 import { ProviderBadge } from './ProviderBadge';
 import { RecordingPanel } from './RecordingPanel';
 import { ReviewPanel, type ReviewInput, type ReviewTag } from './ReviewPanel';

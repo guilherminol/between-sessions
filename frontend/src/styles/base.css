@@ -1,4 +1,5 @@
-/* Global rules over the design tokens (tokens.css is a literal copy of the sketch theme). */
+/* Global rules over the design tokens (tokens.css holds the Sketch 001 light palette and the
+   Sketch 006 · Cacau dark palette). */
 *,
 *::before,
 *::after {
@@ -87,4 +88,18 @@ svg {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Dark theme refinements (Sketch 006 · Cacau): on the dark surfaces the regular border fades
+   away, so secondary buttons take the stronger border, like in the approved sketch. Hover keeps
+   the sketch's lighter border: both selectors tie with the component :hover rules in specificity
+   and base.css is bundled after them, so the hover state is spelled out here to stay order-proof. */
+:root[data-appearance='dark'] .ed-type,
+:root[data-appearance='dark'] .btn--secondary {
+  border-color: var(--color-border-strong);
+}
+
+:root[data-appearance='dark'] .ed-type:not(:disabled):hover,
+:root[data-appearance='dark'] .btn--secondary:not(:disabled):hover {
+  border-color: var(--color-text-muted);
 }
