@@ -166,16 +166,16 @@ status: complete
 
 ## Files Created/Modified
 
-- `backend/app/{config,db,models,schemas,main,security_headers,spa,health}.py` — settings, engine factory, ORM, schemas, app factory, headers, SPA, health
+- `backend/app/config.py`, `db.py`, `models.py`, `schemas.py`, `main.py`, `security_headers.py`, `spa.py`, `health.py` — settings, engine factory, ORM, schemas, app factory, headers, SPA, health
 - `backend/app/auth/dependencies.py` — `current_user` (development stub; plan 01-02 replaces it)
-- `backend/app/notes/{repository,service,router}.py` — notes CRUD, idempotent create, router
-- `backend/alembic/{env.py,versions/0001_initial.py}` — migrations through the engine factory
+- `backend/app/notes/repository.py`, `service.py`, `router.py` — notes CRUD, idempotent create, router
+- `backend/alembic/env.py`, `backend/alembic/versions/0001_initial.py` — migrations through the engine factory
 - `backend/tests/*` — encryption, health, notes, SPA, headers (25 tests)
-- `frontend/{vite,vitest,playwright}.config.ts`, `tsconfig.json`, `eslint.config.js`, `index.html` — tooling
+- `frontend/vite.config.ts`, `vitest.config.ts`, `playwright.config.ts`, `tsconfig.json`, `eslint.config.js`, `index.html` — tooling
 - `frontend/src/i18n/**` — PT-BR strings; `frontend/scripts/check-i18n.mjs` — guard
-- `frontend/src/lib/{api,datetime}.ts` — fetch wrapper, pt-BR dates
-- `frontend/src/features/{shell,inbox,sessions,settings,auth}/*` — shell, Inbox skeleton, placeholders
-- `frontend/e2e/{local-stack,global-setup,global-teardown,fixtures}.ts`, `e2e/skeleton.spec.ts` — tracer
+- `frontend/src/lib/api.ts`, `datetime.ts` — fetch wrapper, pt-BR dates
+- `frontend/src/features/shell/*`, `inbox/*`, `sessions/*`, `settings/*`, `auth/*` — shell, Inbox skeleton, placeholders
+- `frontend/e2e/local-stack.ts`, `global-setup.ts`, `global-teardown.ts`, `fixtures.ts`, `skeleton.spec.ts` — tracer
 - `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example` — Compose package
 - `.planning/config.json`, `01-SKELETON.md` — commands and measured numbers
 

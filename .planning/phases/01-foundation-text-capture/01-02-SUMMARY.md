@@ -169,13 +169,13 @@ status: complete
 
 ## Files Created/Modified
 
-- `backend/app/auth/{passwords,sessions,webauthn,rate_limit,origin,router}.py` — Argon2id, sessions, ceremonies, throttle, CSRF, endpoints
+- `backend/app/auth/passwords.py`, `sessions.py`, `webauthn.py`, `rate_limit.py`, `origin.py`, `router.py` — Argon2id, sessions, ceremonies, throttle, CSRF, endpoints
 - `backend/app/auth/dependencies.py` — real `current_user` (cookie → session → user), `optional_user`
 - `backend/app/models.py`, `backend/alembic/versions/0002_webauthn.py` — `webauthn_user_id`, `webauthn_challenges`
-- `backend/tests/{test_auth_password,test_auth_webauthn,test_sessions,test_rate_limit}.py` — 27 tests
-- `frontend/src/features/auth/{LoginPage,RequireAuth,SettingsAuthPanel}.tsx`, `api.ts`, `webauthn.ts`, `auth.css` — screens and API
+- `backend/tests/test_auth_password.py`, `test_auth_webauthn.py`, `test_sessions.py`, `test_rate_limit.py` — 27 tests
+- `frontend/src/features/auth/LoginPage.tsx`, `RequireAuth.tsx`, `SettingsAuthPanel.tsx`, `api.ts`, `webauthn.ts`, `auth.css` — screens and API
 - `frontend/src/i18n/pt-BR/auth.ts` — all access copy from the Copywriting Contract
-- `frontend/e2e/{fixtures,local-stack}.ts`, `auth.spec.ts`, `a11y-auth.spec.ts` — fixtures and specs
+- `frontend/e2e/fixtures.ts`, `local-stack.ts`, `auth.spec.ts`, `a11y-auth.spec.ts` — fixtures and specs
 
 ## Decisions Made
 
