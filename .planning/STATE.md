@@ -5,11 +5,11 @@ milestone_name: Personal MVP
 current_phase: 1
 current_phase_name: Foundation & Text Capture
 status: executing
-stopped_at: "01-04 halted at Task 3 (blocking-human D-10: VPS deploy approval — hostname/RP_ID, directory, executor). Tasks 1-2 committed (facd1ca). Next: 01-05 Task 1 local integration (pause at Task 2, D-12 real-phone check)"
-last_updated: "2026-12-23T13:31:31.867Z"
+stopped_at: "Phase 1 execution paused at two human gates: D-10 (plan 01-04 Task 3 — VPS deploy approval: hostname/RP_ID, directory, executor) and D-12 (plan 01-05 Task 2 — owner check on a real phone). Done: 01-01, 01-02, 01-03 complete; 01-04 Tasks 1-2; 01-05 Task 1 (npm test green, wrong-key 503). No push."
+last_updated: "2026-12-23T13:48:26.656Z"
 last_activity: 2026-12-23
-last_activity_desc: "Phase 1 executing: plan 01-01 complete (walking skeleton)"
-state_head: f9b2c3bef2a71741cea050e777bd6fa68eace5c9
+last_activity_desc: Phase 1 waves 1-3 executed locally (Docker absent on host); awaiting owner gates D-10 and D-12
+state_head: f1a1cee800ac9d9153029e156918496bf5ea4642
 progress:
   total_phases: 5
   completed_phases: 0
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 1 (Foundation & Text Capture) — EXECUTING
 Plan: 3 of 5 complete (01-01 ✓, 01-02 ✓, 01-03 ✓; remaining: 01-04 in Wave 2 (pause at D-10); 01-05 in Wave 3 (pause at D-12))
 Status: Executing Wave 2
-Last activity: 2026-12-23 — Phase 1 executing: plan 01-01 complete (walking skeleton)
+Last activity: 2026-12-23 — Phase 1 waves 1-3 executed locally (Docker absent on host); awaiting owner gates D-10 and D-12
 
 Progress: [######░░░░] 60%
 
@@ -77,5 +77,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-23 05:20 UTC
-Stopped at: 01-04 halted at Task 3 (blocking-human D-10: VPS deploy approval — hostname/RP_ID, directory, executor). Tasks 1-2 committed (facd1ca). Next: 01-05 Task 1 local integration (pause at Task 2, D-12 real-phone check)
+Stopped at: Phase 1 execution paused at two human gates: D-10 (plan 01-04 Task 3 — VPS deploy approval: hostname/RP_ID, directory, executor) and D-12 (plan 01-05 Task 2 — owner check on a real phone). Done: 01-01, 01-02, 01-03 complete; 01-04 Tasks 1-2; 01-05 Task 1 (npm test green, wrong-key 503). No push.
 Resume file: .planning/phases/01-foundation-text-capture/01-01-PLAN.md (start at Task 1, the package-list checkpoint)
