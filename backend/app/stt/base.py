@@ -45,6 +45,18 @@ class ProviderTimeout(ProviderError):
     """The provider did not answer in time (408/504 or a transport timeout)."""
 
 
+def map_provider_status(status_code: int | None) -> ProviderError:
+    """Turn a provider HTTP status into the one exception the service understands (T-02-02).
+
+    The provider body is never copied into the message: only the status code travels.
+    """
+    if status_code in REJECTED_STATUS_CODES:
+        return ProviderRejected("provider rejected the audio", status_code=status_code)
+    if status_code in (408, 504):
+        return ProviderTimeout("provider timed out", status_code=status_code)
+    return ProviderError("provider error", status_code=status_code)
+
+
 @runtime_checkable
 class STTProvider(Protocol):
     """One method, four implementations (groq, openai, faster-whisper-local, fake)."""
