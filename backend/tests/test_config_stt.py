@@ -86,3 +86,35 @@ def test_unknown_provider_fails_fast_at_settings_construction(
     with pytest.raises(ValueError, match="stt_provider"):
         get_settings()
     get_settings.cache_clear()
+
+
+# --- .env.example stays in sync with Settings (plan 02-04 Task 2) --------------------------
+
+
+def test_env_example_variables_match_the_settings_fields() -> None:
+    from pathlib import Path
+
+    from app.config import Settings
+
+    env_example = (Path(__file__).resolve().parents[2] / ".env.example").read_text(encoding="utf-8")
+    documented = {
+        line.split("=", 1)[0]
+        for line in env_example.splitlines()
+        if "=" in line and not line.startswith("#")
+    }
+    fields = {name.upper() for name in Settings.model_fields}
+    stt_vars = {
+        "STT_PROVIDER",
+        "GROQ_API_KEY",
+        "OPENAI_API_KEY",
+        "OPENAI_STT_MODEL",
+        "STT_LANGUAGE",
+        "LOCAL_WHISPER_MODEL",
+        "LOCAL_WHISPER_THREADS",
+    }
+    # Every documented STT variable is a real setting, and every STT setting is documented
+    # (internal knobs such as MAX_AUDIO_BYTES and FFMPEG_BIN stay undocumented on purpose).
+    assert stt_vars <= documented
+    assert stt_vars <= fields
+    compose_only = {"APP_PORT"}  # read by docker-compose.yml for the host port, not by the app
+    assert documented - compose_only <= fields, sorted(documented - compose_only - fields)

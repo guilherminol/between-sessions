@@ -85,12 +85,41 @@ Requirements: Docker with the Compose plugin, a hostname whose DNS points to you
 
 Note on forwarded headers: uvicorn trusts `X-Forwarded-*` only from `127.0.0.1`. With Docker's port publishing the proxy may appear inside the container as the bridge gateway address; if your proxy logs show the app ignoring the forwarded scheme, either switch the service to `network_mode: host` or add the gateway IP to `--forwarded-allow-ips`. Secure cookies do not depend on it (they follow `ENV=production`).
 
+### Transcription providers
+
+Dictation goes through a pluggable `STTProvider` chosen by `STT_PROVIDER` in `.env`; switching providers never needs a code change.
+
+| `STT_PROVIDER` | Image | Model (default) | Price on 2026-12-23 | Data retention |
+|---|---|---|---|---|
+| `groq` (default) | default | `whisper-large-v3-turbo` | $0.04 per hour of audio | Inference data is not retained by default, but request inputs/outputs may be logged for up to 30 days for reliability and abuse monitoring **unless you enable Zero Data Retention** in [Data Controls](https://console.groq.com/settings/data-controls) (audio transcriptions are ZDR-eligible; ZDR disables batch and fine-tuning, which this app never uses). |
+| `openai` | default | `whisper-1` (override with `OPENAI_STT_MODEL`) | $0.006 per minute | `/v1/audio/transcriptions` keeps no abuse-monitoring logs and no application state; API data is not used for training. |
+| `faster-whisper-local` | `local-stt` profile | `small` (int8, CPU; override with `LOCAL_WHISPER_MODEL`) | free, your hardware | 100% offline: nothing leaves your server. |
+
+Raw audio is discarded by default after transcription; when the patient opts in to keeping it, the file is encrypted with AES-256-GCM using a key derived from `DB_KEY` (losing `DB_KEY` loses the audio too) and deleted together with its note. Reconfirm the prices above on the providers' pricing pages before relying on them.
+
+**Before production**
+
+1. Enable Zero Data Retention in the Groq console (Data Controls) and note the date.
+2. Put the provider key in `.env` only (`GROQ_API_KEY`, or `OPENAI_API_KEY` for OpenAI); never in the repository, chat or logs.
+3. Run the real-device check from the phase plan (dictate, lock the phone mid-recording, recover).
+
+**Running 100% offline (self-hosters with more hardware)**
+
+The default image stays light for a 1 vCPU server. With 4+ cores and ~1 GB of free RAM you can transcribe locally instead:
+
+```bash
+docker compose --profile local-stt up -d --build app-local-stt   # builds the image with faster-whisper
+```
+
+The `small` model (~500 MB) is downloaded to `data/models` on first use. The two services share the port and the data volume: run one of them, never both.
+
 ## Privacy in this phase
 
 - Every note is stored in a single SQLite file encrypted as a whole by SQLCipher; the key lives only in `.env` (`DB_KEY`) and never in the image, the repository or logs. Changing your password never changes the key.
 - Traffic to the app is HTTPS at your proxy; the session cookie is `HttpOnly`, `SameSite=Lax` and `Secure` in production.
 - On the phone, the composer draft and notes written offline live only in the browser's IndexedDB and are cleared when you log out. The service worker caches the app shell (static assets) and never caches `/api` responses.
-- Export, deletion and provider transparency arrive in Phase 5.
+- Dictated notes keep the raw transcript verbatim; the raw **audio** is never written to disk by default (it goes from the upload to the provider and is dropped). With "Guardar áudio" on, the file is encrypted with AES-256-GCM under `data/audio/` (key derived from `DB_KEY`) and removed with its note. The active provider is shown to the patient in the review sheet.
+- Export, deletion controls and the provider transparency screen arrive in Phase 5.
 
 ## License
 
