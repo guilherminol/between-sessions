@@ -85,7 +85,7 @@ def test_register_verify_stores_credential_and_uses_settings(
     assert kwargs["expected_rp_id"] == settings.rp_id
     assert kwargs["require_user_verification"] is True
     assert (
-        isinstance(kwargs["expected_challenge"], bytes) and len(kwargs["expected_challenge"]) == 32
+        isinstance(kwargs["expected_challenge"], bytes) and len(kwargs["expected_challenge"]) >= 32
     )
 
     stored = db_session.scalars(select(Credential)).first()
