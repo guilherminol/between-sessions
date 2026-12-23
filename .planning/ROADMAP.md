@@ -1,0 +1,109 @@
+# Roadmap: Between Sessions
+
+## Overview
+
+The project delivers the personal MVP of Between Sessions (Entre Sessões) in five vertical phases: a foundation with text capture running self-hosted on the owner's VPS, voice capture with pluggable transcription, the sessions panel (agenda, timeline, connections, post-session), contained on-demand AI, and selective sharing with the privacy controls required by the LGPD. Each phase delivers an end-to-end user capability that the owner can dogfood in their own therapy; the v2 therapist space stays out of this roadmap until the CFP review.
+
+## Milestones
+
+- 🚧 **v1.0 Personal MVP** - Phases 1-5 (planning; no code yet)
+- 📋 **v2.0 Therapist Space** - therapist accounts, per-note visibility and light two-way (planned, pending CFP review; not in this roadmap)
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Foundation & Text Capture** - Installable PT-BR PWA + FastAPI + encrypted storage + single-user gate + Docker Compose; the patient saves a text note
+- [ ] **Phase 2: Voice Capture & Transcription** - Recorder resilient to iOS lock (IndexedDB chunks), pluggable `STTProvider` (Groq default), review bottom sheet, audio discarded by default
+- [ ] **Phase 3: Sessions Panel — Agenda, Timeline & Post-Session** - Living agenda with 3-state triage, dated timeline, manual connections, one-tap tags and the 3-step post-session record
+- [ ] **Phase 4: Contained AI — Organizer & Reflective Questions** - On-demand clean-up (original preserved), tag/connection suggestions, agenda themes, pattern radar and 1–2 reflective questions with hard limits
+- [ ] **Phase 5: Selective Sharing & Privacy Controls** - 2-step selective share with exact preview, temporary revocable read-only link, one-click export/delete, provider transparency and consent
+
+## Phase Details
+
+### Phase 1: Foundation & Text Capture
+**Goal**: The patient can install the PWA on their phone, open it through a private access gate, type a thought and find it saved as a dated note — with the whole stack self-hosted via Docker Compose on the 1 vCPU VPS and note bodies encrypted at rest.
+**Mode:** mvp
+**Depends on**: Nothing (first phase)
+**Requirements**: CAP-02, PLT-01, PLT-02, PLT-03, PLT-04, ACC-01, PRV-03
+**Success Criteria** (what must be TRUE):
+  1. The patient can install the app from the phone browser and open it full-screen from the home screen, in PT-BR, with the approved warm-paper look (Variant D, Castanho `#8E5238`).
+  2. The patient can type a thought in the inbox and find it saved as a dated note after reopening the app.
+  3. Anyone who is not the owner is refused access; no note content is readable without passing the access gate.
+  4. Note bodies are unreadable at rest without the server key, and the app is only served over HTTPS.
+  5. `docker compose up` on the VPS brings frontend and backend up together within the 1 vCPU / 3.8 GiB budget, alongside the services already running there.
+**Plans**: TBD (defined after the complete Discuss of Phase 1 — open decisions: database, auth strategy, encryption approach, library versions)
+**UI hint**: yes
+
+### Phase 2: Voice Capture & Transcription
+**Goal**: The patient can dictate a thought and get a dated, reviewed note — even if the screen locks mid-recording — with the raw transcript preserved and the audio discarded by default, through a pluggable `STTProvider`.
+**Mode:** mvp
+**Depends on**: Phase 1
+**Requirements**: CAP-01, CAP-03, CAP-04, CAP-05, CAP-06, STT-01, STT-02
+**Success Criteria** (what must be TRUE):
+  1. The patient can dictate a 20-second thought and see a clean, dated note in the review bottom sheet with the raw transcript one toggle away and tags editable before saving.
+  2. Locking the screen or switching apps mid-recording on an iPhone does not lose the audio; the recording completes from the chunks persisted in IndexedDB.
+  3. The same recording flow works on Android Chrome (`audio/webm;codecs=opus`) and iOS Safari (`audio/mp4`) with no manual format choice.
+  4. After saving, the raw audio is deleted by default; with "keep audio" turned on, the file stays attached to the note.
+  5. Changing the `STT_PROVIDER` environment variable switches the transcription backend without code changes (Groq default; the OpenAI adapter transcribes the same upload).
+**Plans**: TBD (defined after the complete Discuss of Phase 2 — includes the real-iPhone test plan and the ZDR check)
+**UI hint**: yes
+
+### Phase 3: Sessions Panel — Agenda, Timeline & Post-Session
+**Goal**: The patient has a living agenda for the next appointment, a dated timeline of what happened since the last one, manual connections between notes and a 3-step post-session record that triages the agenda.
+**Mode:** mvp
+**Depends on**: Phase 2
+**Requirements**: AGD-01, AGD-02, AGD-03, AGD-04, AGD-05, PST-01
+**Success Criteria** (what must be TRUE):
+  1. Every saved note appears in the agenda as `para levar` until the patient triages it.
+  2. In the post-session flow the patient can mark each agenda item `✓ Citado`, `→ Rola` or `· Não rolar` in one tap, then record "what resonated" (typed or dictated) and the weekly commitments, skipping any step.
+  3. Items still pending when a session is recorded show up in the next session's agenda automatically.
+  4. The patient can open a dated timeline and see what happened since the last appointment.
+  5. The patient can link two notes and see the connection on both note sheets, and tag an emotion or trigger in one tap.
+**Plans**: TBD (defined after the complete Discuss of Phase 3)
+**UI hint**: yes
+
+### Phase 4: Contained AI — Organizer & Reflective Questions
+**Goal**: On demand, the AI organizes the patient's notes (clean text with the original preserved, tags, connections, agenda themes, recurring patterns) and offers 1–2 short reflective questions — never as a therapist and never unprompted.
+**Mode:** mvp
+**Depends on**: Phase 3
+**Requirements**: AIS-01, AIS-02, AIS-03, AIS-04, AGD-06
+**Success Criteria** (what must be TRUE):
+  1. From a note, the patient can ask the AI to clean up the dictated text and gets a cleaned version while the original stays intact and reachable.
+  2. On demand, the AI suggests tags, connections to earlier notes and agenda grouping by theme, and the patient can accept or dismiss each suggestion.
+  3. The `✦ Pergunta IA` sheet from the note's bottom bar offers 1–2 short reflective questions only when the patient opens it; nothing appears unprompted.
+  4. No AI response contains advice, diagnosis or coaching language, enforced by the system prompt, by output validation and by a test suite of adversarial prompts.
+  5. The pattern radar on the note sheet shows recurring themes across the weeks.
+**Plans**: TBD (defined after the complete Discuss of Phase 4 — open decision: LLM provider abstraction)
+**UI hint**: yes
+
+### Phase 5: Selective Sharing & Privacy Controls
+**Goal**: The patient can share only the notes they choose through a temporary, revocable, read-only link the therapist opens without an account, and can export or delete everything in one click with clear provider transparency and consent.
+**Mode:** mvp
+**Depends on**: Phase 3
+**Requirements**: SHR-01, SHR-02, SHR-03, SHR-04, ACC-02, PRV-01, PRV-02, PRV-04, PRV-05
+**Success Criteria** (what must be TRUE):
+  1. The patient can select specific notes, see exactly the ~1-minute card the therapist will see, and create a temporary read-only link with `Expira 24h`, `1 leitura` or `Só texto`.
+  2. The therapist opens the link in any browser without login and sees only the selected notes; the link stops working after expiry or revocation.
+  3. The patient copies the link in one tap with `✓ Link copiado!` and revokes it from a visually separated control.
+  4. The patient exports the full history (JSON and Markdown) and, separately, deletes everything permanently after a confirmation step.
+  5. Settings show whether transcription and organization go to an external API or run locally and which provider is active; the first AI use on sensitive data asks for specific consent that can be withdrawn later.
+**Plans**: TBD (defined after the complete Discuss of Phase 5 — open decisions: AI-assisted summary, consent wording)
+**UI hint**: yes
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
+
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Foundation & Text Capture | v1.0 | 0/TBD | Not started | - |
+| 2. Voice Capture & Transcription | v1.0 | 0/TBD | Not started | - |
+| 3. Sessions Panel — Agenda, Timeline & Post-Session | v1.0 | 0/TBD | Not started | - |
+| 4. Contained AI — Organizer & Reflective Questions | v1.0 | 0/TBD | Not started | - |
+| 5. Selective Sharing & Privacy Controls | v1.0 | 0/TBD | Not started | - |

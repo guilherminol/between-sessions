@@ -106,13 +106,46 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (pending roadmap) | | |
+| CAP-02 | Phase 1 | Pending |
+| PLT-01 | Phase 1 | Pending |
+| PLT-02 | Phase 1 | Pending |
+| PLT-03 | Phase 1 | Pending |
+| PLT-04 | Phase 1 | Pending |
+| ACC-01 | Phase 1 | Pending |
+| PRV-03 | Phase 1 | Pending |
+| CAP-01 | Phase 2 | Pending |
+| CAP-03 | Phase 2 | Pending |
+| CAP-04 | Phase 2 | Pending |
+| CAP-05 | Phase 2 | Pending |
+| CAP-06 | Phase 2 | Pending |
+| STT-01 | Phase 2 | Pending |
+| STT-02 | Phase 2 | Pending |
+| AGD-01 | Phase 3 | Pending |
+| AGD-02 | Phase 3 | Pending |
+| AGD-03 | Phase 3 | Pending |
+| AGD-04 | Phase 3 | Pending |
+| AGD-05 | Phase 3 | Pending |
+| PST-01 | Phase 3 | Pending |
+| AIS-01 | Phase 4 | Pending |
+| AIS-02 | Phase 4 | Pending |
+| AIS-03 | Phase 4 | Pending |
+| AIS-04 | Phase 4 | Pending |
+| AGD-06 | Phase 4 | Pending |
+| SHR-01 | Phase 5 | Pending |
+| SHR-02 | Phase 5 | Pending |
+| SHR-03 | Phase 5 | Pending |
+| SHR-04 | Phase 5 | Pending |
+| ACC-02 | Phase 5 | Pending |
+| PRV-01 | Phase 5 | Pending |
+| PRV-02 | Phase 5 | Pending |
+| PRV-04 | Phase 5 | Pending |
+| PRV-05 | Phase 5 | Pending |
 
 **Coverage:**
 - v1 requirements: 34 total
-- Mapped to phases: 0
-- Unmapped: 34 ⚠️ (traceability is filled when `ROADMAP.md` is created)
+- Mapped to phases: 34
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-12-23*
-*Last updated: 2026-12-23 after initial definition*
+*Last updated: 2026-12-23 after roadmap creation (5 phases)*
