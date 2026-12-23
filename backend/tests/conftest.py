@@ -37,6 +37,16 @@ from app.db import engine_factory, make_session_factory  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _fresh_login_limiter() -> Iterator[None]:
+    """The login throttle is process-wide; every test starts with a clean slate."""
+    from app.auth.rate_limit import login_limiter
+
+    login_limiter.clear()
+    yield
+    login_limiter.clear()
+
+
 @pytest.fixture
 def test_key() -> str:
     return TEST_KEY
@@ -69,9 +79,19 @@ def app(settings: Settings) -> Any:
     return create_app(settings)
 
 
+def _setup_owner(c: TestClient) -> None:
+    res = c.post(
+        "/api/auth/setup",
+        json={"setup_secret": TEST_SETUP_SECRET, "password": "correct horse battery staple"},
+    )
+    assert res.status_code == 201, res.text
+
+
 @pytest.fixture
 def client(app: Any) -> Iterator[TestClient]:
+    """Default stack: the owner exists (created through setup) and is logged in."""
     with TestClient(app) as c:
+        _setup_owner(c)
         yield c
 
 
@@ -99,3 +119,40 @@ def raw_engine(settings: Settings) -> Iterator[Engine]:
 def sql_scalar(engine: Engine, statement: str) -> Any:
     with engine.connect() as conn:
         return conn.execute(text(statement)).scalar()
+
+
+# --- access fixtures (plan 01-02) -------------------------------------------------
+
+OWNER_PASSWORD = "correct horse battery staple"
+
+
+@pytest.fixture
+def dev_settings(settings: Settings) -> Settings:
+    return settings
+
+
+@pytest.fixture
+def client_no_user(settings: Settings) -> Iterator[TestClient]:
+    """Fresh stack without an owner (setup_required)."""
+    with TestClient(create_app(settings)) as c:
+        yield c
+
+
+@pytest.fixture
+def client_owner(client: TestClient) -> Iterator[TestClient]:
+    """Stack whose owner exists (created through the setup endpoint) and is logged in."""
+    yield client
+
+
+@pytest.fixture
+def production_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Settings]:
+    monkeypatch.setenv("ENV", "production")
+    monkeypatch.setenv("DB_KEY", TEST_KEY)
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "prod" / "test.db"))
+    monkeypatch.setenv("SETUP_SECRET", TEST_SETUP_SECRET)
+    monkeypatch.setenv("APP_ORIGIN", "https://sessions.example.com")
+    monkeypatch.setenv("RP_ID", "sessions.example.com")
+    monkeypatch.setenv("STATIC_DIR", str(tmp_path / "no-static"))
+    get_settings.cache_clear()
+    yield Settings()
+    get_settings.cache_clear()

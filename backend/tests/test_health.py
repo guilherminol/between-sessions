@@ -46,6 +46,12 @@ def test_wrong_key_reports_503_and_never_serves_data(
         res = c.get("/api/health")
         assert res.status_code == 503
         assert res.json() == {"status": "error", "db": "error"}
+        # Even with the valid session cookie nothing is read from the unreadable file.
+        c.cookies.set("session", client.cookies.get("session", ""))
         notes = c.get("/api/notes")
-        assert notes.status_code >= 500
+        assert notes.status_code in (500, 503)
         assert "nota privada" not in notes.text
+        assert c.get("/api/auth/credentials").status_code in (500, 503)
+        # Without a cookie the gate refuses before touching the database.
+        c.cookies.clear()
+        assert c.get("/api/notes").status_code == 401

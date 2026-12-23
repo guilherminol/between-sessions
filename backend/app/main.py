@@ -15,6 +15,8 @@ from fastapi import FastAPI
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import health
+from app.auth import router as auth_router
+from app.auth.origin import OriginCheckMiddleware
 from app.config import Settings, get_settings
 from app.db import engine_factory, make_session_factory, run_migrations
 from app.notes import router as notes_router
@@ -57,7 +59,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db_error = False
 
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.allowed_origins)
     app.include_router(health.router)
+    app.include_router(auth_router.router)
     app.include_router(notes_router.router)
 
     mount_spa(app, settings.static_dir)

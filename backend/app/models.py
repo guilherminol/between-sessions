@@ -35,6 +35,8 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    # Stable WebAuthn user handle (32 random bytes), generated at setup; never derived from the id.
+    webauthn_user_id: Mapped[bytes | None] = mapped_column(LargeBinary, unique=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
 
     credentials: Mapped[list[Credential]] = relationship(back_populates="user")
@@ -95,3 +97,20 @@ class Note(Base):
     )
 
     user: Mapped[User] = relationship(back_populates="notes")
+
+
+class WebauthnChallenge(Base):
+    """Single-use server-side challenge for a WebAuthn ceremony (register or authenticate).
+
+    The browser only holds an opaque token in a short-lived HttpOnly cookie; the challenge
+    itself never leaves the server and is deleted as soon as it is consumed or expires.
+    """
+
+    __tablename__ = "webauthn_challenges"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # register | authenticate
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    challenge: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)

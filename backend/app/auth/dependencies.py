@@ -1,39 +1,32 @@
 """``current_user``: the dependency every notes route depends on.
 
-Skeleton version (plan 01-01): in ``ENV=development`` it resolves the fixed
-development owner so the tracer can run before access control exists; in any
-other environment it refuses with 503 until plan 01-02 installs the real
-session check.
+Resolves the opaque ``session`` cookie against the server-side session table
+(ACC-01). Without a valid session every protected route answers 401.
 """
 
 from __future__ import annotations
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
-from app.config import Settings, get_settings
-from app.db import get_db
+from app.auth.sessions import SessionService, get_session_service
 from app.models import User
 
-DEVELOPMENT_USERNAME = "owner"
+
+def resolve_user(request: Request, service: SessionService) -> User | None:
+    token = request.cookies.get("session")
+    if not token:
+        return None
+    return service.resolve(token)
 
 
-def _development_owner(db: Session) -> User:
-    user = db.scalars(select(User).where(User.username == DEVELOPMENT_USERNAME)).first()
+def current_user(request: Request, service: SessionService = Depends(get_session_service)) -> User:
+    user = resolve_user(request, service)
     if user is None:
-        user = User(username=DEVELOPMENT_USERNAME, password_hash="!")
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not authenticated")
     return user
 
 
-def current_user(
-    request: Request,
-    settings: Settings = Depends(get_settings),
-    db: Session = Depends(get_db),
-) -> User:
-    if settings.env == "development":
-        return _development_owner(db)
-    raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "auth not configured")
+def optional_user(
+    request: Request, service: SessionService = Depends(get_session_service)
+) -> User | None:
+    return resolve_user(request, service)
