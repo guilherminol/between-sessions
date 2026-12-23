@@ -33,7 +33,22 @@ test('installable PWA: manifest, icons, iOS meta tags, service worker controllin
   expect(html).toContain('lang="pt-BR"');
   expect(html).toContain('apple-mobile-web-app-capable');
   expect(html).toContain('rel="apple-touch-icon"');
-  expect(html).toContain('theme-color" content="#8E5238"');
+  // Appearance (Sketch 006): one theme-color per system appearance, color-scheme declared, and
+  // the pre-paint theme resolver as an external classic script (CSP is script-src 'self').
+  const flat = html.replace(/\s+/g, ' '); // the head is pretty-printed: compare attribute runs
+  expect(flat).toContain('name="color-scheme" content="light dark"');
+  expect(flat).toContain(
+    'name="theme-color" content="#F7F4EE" media="(prefers-color-scheme: light)" data-appearance-theme="light"',
+  );
+  expect(flat).toContain(
+    'name="theme-color" content="#231714" media="(prefers-color-scheme: dark)" data-appearance-theme="dark"',
+  );
+  expect(flat).toMatch(/<script src="\/theme-init\.js"><\/script>/);
+  expect(flat).not.toMatch(/<script(?![^>]*\ssrc=)[^>]*>\s*\S/); // no inline script body
+  const init = await request.get('/theme-init.js');
+  expect(init.status()).toBe(200);
+  expect(init.headers()['content-type']).toContain('javascript');
+  expect(init.headers()['content-security-policy']).toContain("script-src 'self'");
 
   // Service worker: ready, controls the page after one reload, precache only, /api never cached
   const page = await loggedInPage(browser);

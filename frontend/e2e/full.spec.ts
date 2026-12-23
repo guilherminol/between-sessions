@@ -51,7 +51,7 @@ test('phases 1+2 as a whole: create access → passkey → log in with it → on
 
   // One dictated note (Phase 2): record → transcribe on the fake provider → review → tag → save
   await page.getByRole('button', { name: 'Falar nota' }).click();
-  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes/)).toBeVisible({
+  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes?/)).toBeVisible({
     timeout: 15_000,
   });
   await page.getByRole('button', { name: 'Concluir e transcrever' }).click();

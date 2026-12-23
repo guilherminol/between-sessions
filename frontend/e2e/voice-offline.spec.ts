@@ -8,7 +8,7 @@ test.describe.configure({ mode: 'serial' });
 async function interruptByReload(page: import('@playwright/test').Page): Promise<void> {
   await page.getByRole('button', { name: 'Falar nota' }).click();
   await page.getByRole('dialog').waitFor();
-  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes/)).toBeVisible({
+  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes?/)).toBeVisible({
     timeout: 15_000,
   });
   await page.reload();
@@ -88,7 +88,7 @@ test('a reviewed voice note saved offline appears as a local card with its tag a
   await page.goto('/');
   await page.getByRole('button', { name: 'Falar nota' }).click();
   await page.getByRole('dialog').waitFor();
-  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes/)).toBeVisible({
+  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes?/)).toBeVisible({
     timeout: 15_000,
   });
   await page.getByRole('button', { name: 'Concluir e transcrever' }).click();

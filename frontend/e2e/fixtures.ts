@@ -121,11 +121,25 @@ export async function indexeddbCounts(page: Page): Promise<{ recordings: number;
   );
 }
 
+/** Console errors, uncaught exceptions and CSP refusals (Chromium logs them as console errors). */
+export function collectPageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    // Chromium logs non-2xx responses as console errors ("Failed to load resource"); those are
+    // the API answers the specs provoke on purpose (401, 429), not page or CSP errors.
+    if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
+      errors.push(`console: ${msg.text()}`);
+    }
+  });
+  return errors;
+}
+
 /** Falar nota → one persisted chunk → Concluir e transcrever (the review sheet opens). */
 export async function recordAndFinish(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Falar nota' }).click();
   await page.getByRole('dialog').waitFor();
-  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes/)).toBeVisible({
+  await expect(page.getByText(/Salvo no celular · [1-9]\d* partes?/)).toBeVisible({
     timeout: 15_000,
   });
   await page.getByRole('button', { name: 'Concluir e transcrever' }).click();
