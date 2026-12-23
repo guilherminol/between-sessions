@@ -150,3 +150,26 @@ describe('outbox queue', () => {
     expect(pending.at(-1)).toBe(0);
   });
 });
+
+// --- Phase 2: outbox items may carry voice fields (plan 02-02 Task 1) -----------------
+
+describe('outbox voice fields', () => {
+  it('round-trips an outbox item with rawTranscript, source and tags through the store', async () => {
+    const db: IDBPDatabase<LocalDB> = await openLocalDB();
+    const id = await db.add('outbox', {
+      clientId: 'v1',
+      body: 'Nota por voz',
+      occurredAt: '2026-12-23T22:42:00-03:00',
+      source: 'voice',
+      rawTranscript: '  Nota por voz  ',
+      tags: ['ansiedade'],
+    });
+    const stored = await db.get('outbox', id);
+    expect(stored).toMatchObject({
+      clientId: 'v1',
+      source: 'voice',
+      rawTranscript: '  Nota por voz  ',
+      tags: ['ansiedade'],
+    });
+  });
+});

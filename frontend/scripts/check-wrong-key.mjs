@@ -3,7 +3,7 @@
 // `docker compose run --rm -e DB_KEY=ffff… app python -c "…"`; runs the backend directly on
 // this host. It works on a COPY of the stack's database (never the live file), taken from the
 // local e2e runner's directory or from ./data when the Compose stack is used (E2E_STACK=external).
-import { copyFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
