@@ -33,6 +33,29 @@ async function noViolations(page: import('@playwright/test').Page, label: string
   expect(overflow, `${label}: horizontal scroll`).toBeLessThanOrEqual(0);
 }
 
+/** The owner's 44 × 44 rule for the flow's navigation (axe's WCAG 2.1 tags do not size targets). */
+async function tapTargetsOfAtLeast44(
+  page: import('@playwright/test').Page,
+  label: string,
+  selectors: string[],
+): Promise<void> {
+  const sizes = await page.evaluate((list: string[]) => {
+    return list.flatMap((selector) =>
+      Array.from(document.querySelectorAll(selector)).map((el) => {
+        const rect = el.getBoundingClientRect();
+        return { selector, width: rect.width, height: rect.height };
+      }),
+    );
+  }, selectors);
+  expect(sizes.length, `${label}: every control exists`).toBeGreaterThanOrEqual(selectors.length);
+  for (const size of sizes) {
+    expect(size.height, `${label}: ${size.selector} 44 px tall`).toBeGreaterThanOrEqual(44);
+    expect(size.width, `${label}: ${size.selector} 44 px wide`).toBeGreaterThanOrEqual(44);
+  }
+}
+
+const FLOW_NAV = ['.ps__back', '.ps__close', '.stepper__step'];
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`Phase 3 surfaces (${colorScheme}): agenda, timeline, note sheet with both drawers and post-session flow have no accessibility violations`, async ({
     browser,
@@ -83,11 +106,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const flow = page.getByRole('dialog', { name: /Sessão #1 · registro/ });
     await flow.waitFor();
     await noViolations(page, `post-session step 1 (${colorScheme})`);
+    await tapTargetsOfAtLeast44(page, `post-session step 1 (${colorScheme})`, FLOW_NAV);
     await flow.getByRole('button', { name: 'Pular' }).click();
     await noViolations(page, `post-session step 2 (${colorScheme})`);
+    await tapTargetsOfAtLeast44(page, `post-session step 2 (${colorScheme})`, FLOW_NAV);
     await flow.getByRole('button', { name: 'Pular' }).click();
     await noViolations(page, `post-session step 3 (${colorScheme})`);
+    // Back one step, a jump through the stepper, then Fechar: the same bar on every step
     await flow.getByRole('button', { name: 'Voltar' }).click();
+    await expect(flow.getByText('Passo 2 de 3')).toBeVisible();
+    await noViolations(page, `post-session step 2 via ‹ Voltar (${colorScheme})`);
+    await flow.getByRole('button', { name: '1 Pauta' }).click();
+    await expect(flow.getByText('Passo 1 de 3')).toBeVisible();
+    await noViolations(page, `post-session step 1 via the stepper (${colorScheme})`);
+    await flow.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await expect(flow).toBeHidden();
 
     await page.goto('/');
     await page.getByRole('searchbox', { name: 'Buscar nas notas' }).waitFor();

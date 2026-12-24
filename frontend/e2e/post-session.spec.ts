@@ -1,5 +1,6 @@
 import {
   at,
+  collectPageErrors,
   escapeRegExp,
   expect,
   loggedInPage,
@@ -115,5 +116,89 @@ test('every step can be skipped and Pular on the last step finishes the session'
   await expect(page.getByRole('heading', { name: 'Sessão #2' })).toBeVisible();
   const list = (await (await page.request.get('/api/notes')).json()) as Array<{ status: string }>;
   expect(list.map((n) => n.status)).toEqual(['rola']); // the pending item rolled by itself
+  await page.context().close();
+});
+
+/** Owner decision after the Phase 3 real-phone check: step by step back, clickable stepper, Fechar. */
+test('‹ Voltar goes back one step at a time, the stepper jumps to any step and Fechar leaves without saving; every answer survives', async ({
+  browser,
+}) => {
+  const page = await loggedInPage(browser);
+  const seeded = await seedNotes(
+    page.request,
+    NOTES.slice(0, 2).map((body) => ({ body })),
+  );
+  const errors = collectPageErrors(page);
+  await page.goto('/sessions');
+  await page.getByRole('button', { name: 'Fechar sessão' }).click();
+  const flow = page.getByRole('dialog', { name: /Sessão #1 · registro/ });
+  const citado = flow
+    .getByRole('radiogroup', { name: `Destino de: ${at(seeded, 0).title}` })
+    .getByRole('radio', { name: /Citado/ });
+  const resonated = flow.getByRole('textbox', { name: 'O que ficou ressoando' });
+  const draft = flow.getByRole('textbox', { name: 'Novo combinado' });
+  const back = flow.getByRole('button', { name: 'Voltar' });
+  const close = flow.getByRole('button', { name: 'Fechar', exact: true });
+
+  // Answers on every step: triage, text + mood, a commitment and a draft not added yet
+  await citado.click();
+  await flow.getByRole('button', { name: 'Continuar' }).click();
+  await resonated.fill('Percebi que penso tanto antes de agir.');
+  await flow.getByRole('radio', { name: 'Pensativo' }).click();
+  await flow.getByRole('button', { name: 'Continuar' }).click();
+  await draft.fill('Caminhar 3 vezes na semana');
+  await flow.getByRole('button', { name: 'Adicionar' }).click();
+  await draft.fill('Rascunho');
+
+  // ‹ Voltar: 3 → 2 → 1, each step as it was left
+  await back.click();
+  await expect(flow.getByText('Passo 2 de 3')).toBeVisible();
+  await expect(resonated).toHaveValue('Percebi que penso tanto antes de agir.');
+  await expect(flow.getByRole('radio', { name: 'Pensativo' })).toBeChecked();
+  await back.click();
+  await expect(flow.getByText('Passo 1 de 3')).toBeVisible();
+  await expect(citado).toBeChecked();
+  await expect(flow.getByText('1 citado · 1 sem decidir (rola sozinho)')).toBeVisible();
+
+  // Stepper: straight to 3, then 2, then 1 again; nothing lost on the way
+  await flow.getByRole('button', { name: '3 Combinados' }).click();
+  await expect(flow.getByText('Passo 3 de 3')).toBeVisible();
+  await expect(
+    flow.getByRole('button', { name: 'Remover Caminhar 3 vezes na semana' }),
+  ).toBeVisible();
+  await expect(draft).toHaveValue('Rascunho');
+  await expect(flow.getByRole('button', { name: '3 Combinados' })).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+  await expect(flow.getByRole('button', { name: '1 Pauta' })).not.toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+  await flow.getByRole('button', { name: '2 O que ficou' }).click();
+  await expect(flow.getByText('Passo 2 de 3')).toBeVisible();
+  await expect(resonated).toHaveValue('Percebi que penso tanto antes de agir.');
+  await expect(flow.getByRole('radio', { name: 'Pensativo' })).toBeChecked();
+
+  // Fechar on step 2: the flow goes away and nothing reached the server
+  await close.click();
+  await expect(flow).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Sessão #1' })).toBeVisible();
+  const notes = (await (await page.request.get('/api/notes')).json()) as Array<{ status: string }>;
+  expect(notes.map((n) => n.status)).toEqual(['para_levar', 'para_levar']);
+
+  // Reopened: ‹ Voltar on step 1 closes; Fechar on step 3 closes too
+  await page.getByRole('button', { name: 'Fechar sessão' }).click();
+  await expect(flow.getByText('Passo 1 de 3')).toBeVisible();
+  await back.click();
+  await expect(flow).toBeHidden();
+  await page.getByRole('button', { name: 'Fechar sessão' }).click();
+  await flow.getByRole('button', { name: 'Pular' }).click();
+  await flow.getByRole('button', { name: 'Pular' }).click();
+  await expect(flow.getByText('Passo 3 de 3')).toBeVisible();
+  await close.click();
+  await expect(flow).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Sessão #1' })).toBeVisible();
+  expect(errors).toEqual([]);
   await page.context().close();
 });

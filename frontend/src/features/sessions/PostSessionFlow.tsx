@@ -37,7 +37,7 @@ const MOODS: ReadonlyArray<Mood> = ['mais_leve', 'pensativo', 'mexido', 'cansado
 export interface PostSessionFlowProps {
   /** The agenda as loaded when `Fechar sessão` was tapped: its items are triaged here. */
   agenda: AgendaRead;
-  /** `‹ Voltar` or Escape: the flow goes away without saving. */
+  /** `‹ Voltar` on step 1, `Fechar` or Escape: the flow goes away without saving. */
   onClose: () => void;
   /** The session was recorded on the server; the parent closes the flow and refreshes. */
   onSaved?: (session: AppointmentRead) => void;
@@ -141,6 +141,10 @@ function MoodGroup({ value, onChange }: { value: Mood | null; onChange: (next: M
  * `→ Rola` or `· Não rolar` with a live counter — undecided items are left out of the payload so
  * the server rolls them; (2) *O que ficou ressoando* with optional dictation and the mood;
  * (3) the week's commitments. Every step has `Pular`; on the last one it finishes.
+ *
+ * Navigation keeps every answer (owner decision after the Phase 3 real-phone check): `‹ Voltar`
+ * goes back one step and closes the flow on step 1; the stepper steps are buttons that jump
+ * straight to any step; `Fechar` leaves without saving from any step.
  */
 export function PostSessionFlow({ agenda, onClose, onSaved }: PostSessionFlowProps) {
   const [step, setStep] = useState(1);
@@ -158,6 +162,8 @@ export function PostSessionFlow({ agenda, onClose, onSaved }: PostSessionFlowPro
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const lingerRef = useRef<number | null>(null);
   const titleId = 'ps-title';
+  /** While the session is being saved (or just was) nothing navigates away. */
+  const locked = saving || saved !== null;
 
   useEffect(
     () => () => {
@@ -166,8 +172,13 @@ export function PostSessionFlow({ agenda, onClose, onSaved }: PostSessionFlowPro
     [],
   );
 
+  // A step change starts at the top: the title and the stepper are where the patient landed.
+  useEffect(() => {
+    if (dialogRef.current !== null) dialogRef.current.scrollTop = 0;
+  }, [step]);
+
   const finish = async () => {
-    if (saving || saved) return;
+    if (locked) return;
     setSaving(true);
     setSaveFailed(false);
     try {
@@ -191,9 +202,22 @@ export function PostSessionFlow({ agenda, onClose, onSaved }: PostSessionFlowPro
   };
 
   const skip = () => {
-    if (saving || saved) return;
+    if (locked) return;
     if (step < 3) setStep(step + 1);
     else void finish();
+  };
+
+  /** `‹ Voltar`: one step back; on the first step the flow goes away (nothing is saved). */
+  const goBack = () => {
+    if (locked) return;
+    if (step > 1) setStep(step - 1);
+    else onClose();
+  };
+
+  /** Stepper: straight to a step, every answer kept (the state lives above the steps). */
+  const goTo = (next: number) => {
+    if (locked || next === step) return;
+    setStep(next);
   };
 
   const addCommitment = (event: FormEvent) => {
@@ -213,13 +237,13 @@ export function PostSessionFlow({ agenda, onClose, onSaved }: PostSessionFlowPro
     setCommitmentError(null);
   };
 
-  // Escape closes, but never while the session is being saved.
+  // Escape closes, but never while the session is being saved (or just was).
   const escapeRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     escapeRef.current = () => {
-      if (!saving) onClose();
+      if (!locked) onClose();
     };
-  }, [saving, onClose]);
+  }, [locked, onClose]);
   const onEscape = useCallback(() => escapeRef.current(), []);
   useFocusTrap(dialogRef, true, onEscape);
 
@@ -251,31 +275,43 @@ export function PostSessionFlow({ agenda, onClose, onSaved }: PostSessionFlowPro
         aria-labelledby={titleId}
       >
         <div className="ps__top">
-          <button type="button" className="ps__back" onClick={onClose} disabled={saving}>
+          <button type="button" className="ps__back" onClick={goBack} disabled={locked}>
             <span aria-hidden="true">‹ </span>
             {ps.back}
           </button>
           <p className="ps__stepof">{interpolate(ps.stepOf, { step })}</p>
+          <button type="button" className="ps__close" onClick={onClose} disabled={locked}>
+            {ps.close}
+          </button>
         </div>
         <h2 className="ps__title" id={titleId}>
           {interpolate(ps.title, { n: agenda.number })}
         </h2>
         <ol className="stepper">
-          {ps.steps.map((label, index) => (
-            <Fragment key={label}>
-              {index > 0 ? (
-                <li className="stepper__line" aria-hidden="true">
-                  <span />
+          {ps.steps.map((label, index) => {
+            const current = index + 1 === step;
+            return (
+              <Fragment key={label}>
+                {index > 0 ? (
+                  <li className="stepper__line" aria-hidden="true">
+                    <span />
+                  </li>
+                ) : null}
+                <li className="stepper__item">
+                  <button
+                    type="button"
+                    className="stepper__step"
+                    aria-current={current ? 'step' : undefined}
+                    disabled={locked}
+                    onClick={() => goTo(index + 1)}
+                  >
+                    <span className="stepper__num">{index + 1}</span>{' '}
+                    <span className="stepper__label">{label}</span>
+                  </button>
                 </li>
-              ) : null}
-              <li className="stepper__step" aria-current={index + 1 === step ? 'step' : undefined}>
-                <span className="stepper__num" aria-hidden="true">
-                  {index + 1}
-                </span>
-                <span className="stepper__label">{label}</span>
-              </li>
-            </Fragment>
-          ))}
+              </Fragment>
+            );
+          })}
         </ol>
 
         <div className="ps">
@@ -403,11 +439,11 @@ export function PostSessionFlow({ agenda, onClose, onSaved }: PostSessionFlowPro
         ) : null}
 
         <div className="ps__foot ps__foot--main">
-          <button type="button" className="ps__skip" onClick={skip} disabled={saving || !!saved}>
+          <button type="button" className="ps__skip" onClick={skip} disabled={locked}>
             {ps.skip}
           </button>
           {step < 3 ? (
-            <Button variant="primary" className="ps__main" onClick={skip} disabled={saving}>
+            <Button variant="primary" className="ps__main" onClick={skip} disabled={locked}>
               {ps.next}
             </Button>
           ) : (
@@ -415,7 +451,7 @@ export function PostSessionFlow({ agenda, onClose, onSaved }: PostSessionFlowPro
               variant="primary"
               className="ps__main"
               aria-busy={saving}
-              disabled={saving || saved !== null}
+              disabled={locked}
               onClick={() => void finish()}
             >
               {saving ? ps.saving : ps.finish}

@@ -80,11 +80,28 @@ function dialog(): HTMLElement {
   return screen.getByRole('dialog', { name: 'Sessão #7 · registro' });
 }
 
-function step(name: string): HTMLElement {
-  const label = screen.getByText(name, { selector: '.stepper__label' });
-  const li = label.closest('li');
-  if (!(li instanceof HTMLElement)) throw new Error('stepper step not found');
-  return li;
+/** The stepper step `n` as its button (named `1 Pauta`, `2 O que ficou`, `3 Combinados`). */
+function step(n: number): HTMLButtonElement {
+  return within(dialog()).getByRole('button', { name: `${n} ${ps.steps[n - 1] ?? ''}` });
+}
+
+/** `‹ Voltar`, `Fechar` and the three stepper buttons: everything that navigates. */
+function navigation(): HTMLButtonElement[] {
+  return [
+    within(dialog()).getByRole('button', { name: ps.back }),
+    within(dialog()).getByRole('button', { name: ps.close }),
+    step(1),
+    step(2),
+    step(3),
+  ];
+}
+
+function back(): HTMLButtonElement {
+  return within(dialog()).getByRole('button', { name: ps.back });
+}
+
+function close(): HTMLButtonElement {
+  return within(dialog()).getByRole('button', { name: ps.close });
 }
 
 function group(title: string): HTMLElement {
@@ -106,6 +123,24 @@ async function goToStep3(user: ReturnType<typeof userEvent.setup>): Promise<void
   expect(screen.getByText('Passo 3 de 3')).toBeInTheDocument();
 }
 
+/** Answers on every step the way a patient would leave them before wandering back and forth. */
+async function fillEveryStep(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.click(within(group(titles[0] as string)).getByRole('radio', { name: ps.citado }));
+  await user.click(within(dialog()).getByRole('button', { name: ps.next }));
+  await user.type(
+    screen.getByRole('textbox', { name: ps.resonatedLabel }),
+    'Percebi que penso tanto.',
+  );
+  await user.click(screen.getByRole('radio', { name: copy.mood.mexido }));
+  await user.click(within(dialog()).getByRole('button', { name: ps.next }));
+  await user.type(
+    screen.getByRole('textbox', { name: ps.newCommitmentPlaceholder }),
+    'Caminhar 3 vezes',
+  );
+  await user.click(within(dialog()).getByRole('button', { name: ps.addCommitment }));
+  await user.type(screen.getByRole('textbox', { name: ps.newCommitmentPlaceholder }), 'Rascunho');
+}
+
 /** Waits for the fake recorder to exist, then pushes one chunk through dataavailable. */
 async function emitChunk(): Promise<void> {
   await waitFor(() => expect(FakeMediaRecorder.instances.length).toBeGreaterThan(0));
@@ -120,14 +155,21 @@ describe('PostSessionFlow', () => {
     vi.mocked(closeSession).mockResolvedValue(session);
   });
 
-  it('is a modal dialog with the stepper on Pauta, one triage radiogroup per item and the live counter', () => {
+  it('is a modal dialog with a clickable stepper on Pauta, one triage radiogroup per item and the live counter', () => {
     renderFlow();
     const el = dialog();
     expect(el).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByText('Passo 1 de 3')).toBeInTheDocument();
-    expect(step(ps.steps[0])).toHaveAttribute('aria-current', 'step');
-    expect(step(ps.steps[1])).not.toHaveAttribute('aria-current');
-    expect(step(ps.steps[2])).not.toHaveAttribute('aria-current');
+    expect(step(1)).toHaveAttribute('type', 'button');
+    expect(step(1)).toHaveAttribute('aria-current', 'step');
+    expect(step(2)).not.toHaveAttribute('aria-current');
+    expect(step(3)).not.toHaveAttribute('aria-current');
+    expect(step(1).textContent).toBe('1 Pauta');
+    expect(step(2).textContent).toBe('2 O que ficou');
+    expect(step(3).textContent).toBe('3 Combinados');
+    expect(back()).toBeInTheDocument(); // step 1: ‹ Voltar closes the flow
+    expect(close()).toBeInTheDocument();
+    expect(close()).toBeEnabled();
     for (const title of titles) {
       const g = group(title);
       const radios = within(g).getAllByRole('radio');
@@ -168,7 +210,8 @@ describe('PostSessionFlow', () => {
     const user = userEvent.setup();
     renderFlow();
     await goToStep2(user);
-    expect(step(ps.steps[1])).toHaveAttribute('aria-current', 'step');
+    expect(step(2)).toHaveAttribute('aria-current', 'step');
+    expect(step(1)).not.toHaveAttribute('aria-current');
     await user.click(within(dialog()).getByRole('button', { name: ps.skip }));
     expect(screen.getByText('Passo 3 de 3')).toBeInTheDocument();
     await user.click(within(dialog()).getByRole('button', { name: ps.skip })); // Pular on the last step finishes
@@ -307,13 +350,151 @@ describe('PostSessionFlow', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
   });
 
-  it('closes from ‹ Voltar and from Escape (the parent unmounts the flow)', async () => {
+  it('on step 1, ‹ Voltar closes the flow; so does Escape (the parent unmounts the flow)', async () => {
     const user = userEvent.setup();
     const { onClose } = renderFlow();
-    await user.click(within(dialog()).getByRole('button', { name: ps.back }));
+    await user.click(back());
     expect(onClose).toHaveBeenCalledTimes(1);
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(2);
+    expect(closeSession).not.toHaveBeenCalled();
+  });
+
+  it('‹ Voltar goes back one step at a time (3 → 2 → 1) keeping every answer, then closes on step 1', async () => {
+    const user = userEvent.setup();
+    const { onClose, onSaved } = renderFlow();
+    await fillEveryStep(user);
+    expect(screen.getByText('Passo 3 de 3')).toBeInTheDocument();
+
+    await user.click(back());
+    expect(screen.getByText('Passo 2 de 3')).toBeInTheDocument();
+    expect(step(2)).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByRole('textbox', { name: ps.resonatedLabel })).toHaveValue(
+      'Percebi que penso tanto.',
+    );
+    expect(screen.getByRole('radio', { name: copy.mood.mexido })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+
+    await user.click(back());
+    expect(screen.getByText('Passo 1 de 3')).toBeInTheDocument();
+    expect(step(1)).toHaveAttribute('aria-current', 'step');
+    expect(
+      within(group(titles[0] as string)).getByRole('radio', { name: ps.citado }),
+    ).toHaveAttribute('aria-checked', 'true');
+    expect(counter()).toHaveTextContent('1 citado · 2 sem decidir (rolam sozinhos)');
+
+    // Forward again with Continuar: step 3 still has the commitment and the draft
+    await user.click(within(dialog()).getByRole('button', { name: ps.next }));
+    await user.click(within(dialog()).getByRole('button', { name: ps.next }));
+    expect(
+      within(dialog()).getByRole('button', { name: 'Remover Caminhar 3 vezes' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: ps.newCommitmentPlaceholder })).toHaveValue(
+      'Rascunho',
+    );
+
+    // Back down to step 1 and out: nothing is saved
+    await user.click(back());
+    await user.click(back());
+    await user.click(back());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(closeSession).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('the stepper jumps straight to any step, keeps everything and marks the current one', async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderFlow();
+    // Straight from 1 to 3, then 2, then 1, filling each step on the way
+    await user.click(step(3));
+    expect(screen.getByText('Passo 3 de 3')).toBeInTheDocument();
+    expect(step(3)).toHaveAttribute('aria-current', 'step');
+    expect(step(1)).not.toHaveAttribute('aria-current');
+    await user.type(
+      screen.getByRole('textbox', { name: ps.newCommitmentPlaceholder }),
+      'Caminhar 3 vezes',
+    );
+    await user.click(within(dialog()).getByRole('button', { name: ps.addCommitment }));
+    await user.type(screen.getByRole('textbox', { name: ps.newCommitmentPlaceholder }), 'Rascunho');
+
+    await user.click(step(2));
+    expect(screen.getByText('Passo 2 de 3')).toBeInTheDocument();
+    expect(step(2)).toHaveAttribute('aria-current', 'step');
+    await user.type(
+      screen.getByRole('textbox', { name: ps.resonatedLabel }),
+      'Percebi que penso tanto.',
+    );
+    await user.click(screen.getByRole('radio', { name: copy.mood.mexido }));
+
+    await user.click(step(1));
+    expect(screen.getByText('Passo 1 de 3')).toBeInTheDocument();
+    await user.click(within(group(titles[0] as string)).getByRole('radio', { name: ps.citado }));
+
+    // Every step kept its answers through the jumps, on any order
+    await user.click(step(3));
+    expect(
+      within(dialog()).getByRole('button', { name: 'Remover Caminhar 3 vezes' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: ps.newCommitmentPlaceholder })).toHaveValue(
+      'Rascunho',
+    );
+    await user.click(step(1));
+    expect(step(1)).toHaveAttribute('aria-current', 'step');
+    expect(
+      within(group(titles[0] as string)).getByRole('radio', { name: ps.citado }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await user.click(step(2));
+    expect(screen.getByRole('textbox', { name: ps.resonatedLabel })).toHaveValue(
+      'Percebi que penso tanto.',
+    );
+    expect(screen.getByRole('radio', { name: copy.mood.mexido })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(closeSession).not.toHaveBeenCalled();
+
+    // Finishing from a jump posts everything that was answered on every step
+    await user.click(step(3));
+    await user.click(within(dialog()).getByRole('button', { name: ps.finish }));
+    await waitFor(() => expect(closeSession).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(closeSession).mock.calls[0]?.[0]).toMatchObject({
+      triage: [{ note_id: 12, status: 'citado' }],
+      resonated: 'Percebi que penso tanto.',
+      mood: 'mexido',
+      commitments: ['Caminhar 3 vezes'],
+    });
+  });
+
+  it('Fechar leaves the flow without saving from step 2 and step 3', async () => {
+    const user = userEvent.setup();
+    const { onClose, onSaved } = renderFlow();
+    await fillEveryStep(user);
+    await user.click(close());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(closeSession).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('Fechar, ‹ Voltar and the stepper are disabled while saving and after saved', async () => {
+    const user = userEvent.setup();
+    let resolve!: (s: AppointmentRead) => void;
+    vi.mocked(closeSession).mockReturnValue(new Promise<AppointmentRead>((r) => (resolve = r)));
+    const { onClose } = renderFlow();
+    await goToStep3(user);
+    for (const button of navigation()) expect(button).toBeEnabled();
+    await user.click(within(dialog()).getByRole('button', { name: ps.finish }));
+    await waitFor(() => expect(closeSession).toHaveBeenCalledTimes(1));
+    for (const button of navigation()) expect(button).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => {
+      resolve(session);
+    });
+    expect(await within(dialog()).findByRole('status')).toHaveTextContent('Sessão #7 registrada.');
+    for (const button of navigation()) expect(button).toBeDisabled();
   });
 
   it('traps focus inside the dialog and ignores Escape while saving', async () => {
@@ -321,8 +502,7 @@ describe('PostSessionFlow', () => {
     let resolve!: (s: AppointmentRead) => void;
     vi.mocked(closeSession).mockReturnValue(new Promise<AppointmentRead>((r) => (resolve = r)));
     const { onClose } = renderFlow();
-    const back = within(dialog()).getByRole('button', { name: ps.back });
-    await waitFor(() => expect(back).toHaveFocus());
+    await waitFor(() => expect(back()).toHaveFocus());
     await goToStep3(user);
     await user.click(within(dialog()).getByRole('button', { name: ps.finish }));
     await waitFor(() => expect(closeSession).toHaveBeenCalledTimes(1));

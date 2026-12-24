@@ -54,6 +54,8 @@ const sessions = {
   postSession: {
     title: 'Sessão #{n} · registro',
     back: 'Voltar',
+    /** Discreet exit at the top right: leaves the flow without saving, from any step. */
+    close: 'Fechar',
     stepOf: 'Passo {step} de 3',
     steps: ['Pauta', 'O que ficou', 'Combinados'],
     triageLabel: 'Destino de: {title}',
