@@ -116,3 +116,51 @@ describe('voice note cards', () => {
     expect(document.querySelector('.ed-tags')).toBeNull();
   });
 });
+
+describe('NoteList with a search filter (Phase 3, D-07)', () => {
+  it('shows the "no results" copy when the list is empty while a filter is active', () => {
+    render(<NoteList notes={[]} loading={false} error={null} onRetry={vi.fn()} filtered />);
+    expect(screen.getByRole('heading', { name: strings.inbox.noResultsTitle })).toBeInTheDocument();
+    expect(screen.getByText(strings.inbox.noResultsBody)).toBeInTheDocument();
+    expect(screen.queryByText(strings.inbox.emptyTitle)).toBeNull();
+    expect(screen.queryByText(strings.inbox.emptyBody)).toBeNull();
+  });
+
+  it('keeps the Phase 1 empty state when nothing is filtered (AGD-03 boundary)', () => {
+    render(<NoteList notes={[]} loading={false} error={null} onRetry={vi.fn()} filtered={false} />);
+    expect(screen.getByRole('heading', { name: strings.inbox.emptyTitle })).toBeInTheDocument();
+    expect(screen.getByText(strings.inbox.emptyBody)).toBeInTheDocument();
+    expect(screen.queryByText(strings.inbox.noResultsTitle)).toBeNull();
+    expect(screen.queryByText(strings.inbox.noResultsBody)).toBeNull();
+  });
+
+  it('is aria-busy while a search is in flight and keeps the cards on screen', () => {
+    render(
+      <NoteList
+        notes={[note({})]}
+        loading={false}
+        error={null}
+        onRetry={vi.fn()}
+        filtered
+        searching
+      />,
+    );
+    expect(screen.getByLabelText(strings.inbox.listLabel)).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('heading', { name: 'Culpa no domingo' })).toBeInTheDocument();
+    expect(screen.queryByText(strings.inbox.noResultsTitle)).toBeNull();
+  });
+
+  it('is not aria-busy when no search is in flight', () => {
+    render(
+      <NoteList notes={[]} loading={false} error={null} onRetry={vi.fn()} searching={false} />,
+    );
+    expect(screen.getByLabelText(strings.inbox.listLabel)).toHaveAttribute('aria-busy', 'false');
+  });
+
+  it('keeps the error banner over any empty copy, filtered or not (Phase 1 rule)', () => {
+    render(<NoteList notes={[]} loading={false} error="network" onRetry={vi.fn()} filtered />);
+    expect(screen.getByRole('alert')).toHaveTextContent(strings.common.errors.network);
+    expect(screen.queryByText(strings.inbox.noResultsTitle)).toBeNull();
+    expect(screen.queryByText(strings.inbox.emptyTitle)).toBeNull();
+  });
+});

@@ -7,13 +7,16 @@ export const tagSchema = z.object({
   kind: z.enum(['emotion', 'trigger', 'custom']),
 });
 
+/** Where a note stands in the agenda (D-03): every new note is `para_levar` until it is triaged. */
+export const noteStatusSchema = z.enum(['para_levar', 'citado', 'rola', 'nao_rolar']);
+
 export const noteSchema = z.object({
   id: z.number(),
   client_id: z.string().uuid(),
   title: z.string(),
   body: z.string(),
   occurred_at: z.string(),
-  status: z.literal('para_levar'),
+  status: noteStatusSchema,
   source: z.enum(['text', 'voice']),
   raw_transcript: z.string().nullable(),
   tags: z.array(tagSchema),
@@ -22,6 +25,7 @@ export const noteSchema = z.object({
 });
 
 export type Note = z.infer<typeof noteSchema>;
+export type NoteStatus = Note['status'];
 
 export const noteListSchema = z.array(noteSchema);
 
@@ -44,8 +48,40 @@ export function deriveTitle(body: string): string {
   return body.trim();
 }
 
-export async function listNotes(): Promise<Note[]> {
-  return noteListSchema.parse(await api.get<unknown>('/api/notes'));
+/** Server limits of `GET /api/notes` (plan 03-01): mirrored here so a long input never turns into a 422. */
+export const QUERY_MAX_CHARS = 200;
+export const TAG_FILTER_MAX_CHARS = 40;
+
+export interface ListNotesParams {
+  /** FTS5 query (`?q=`): every whitespace token must match, diacritics ignored by the server. */
+  q?: string;
+  /** Tag name in any casing (`?tag=`); the server matches it through `normalized`. */
+  tag?: string;
+}
+
+/** `?q=&tag=` carrying only the params that have a value (a blank one counts as absent). */
+function notesQuery({ q, tag }: ListNotesParams): string {
+  const search = new URLSearchParams();
+  const query = q?.trim();
+  const tagName = tag?.trim();
+  if (query) search.set('q', Array.from(query).slice(0, QUERY_MAX_CHARS).join(''));
+  if (tagName) search.set('tag', Array.from(tagName).slice(0, TAG_FILTER_MAX_CHARS).join(''));
+  const encoded = search.toString();
+  return encoded ? `?${encoded}` : '';
+}
+
+/** The Caderno list; with `{q, tag}` it is the server-side search of D-07 (same endpoint). */
+export async function listNotes(params: ListNotesParams = {}): Promise<Note[]> {
+  return noteListSchema.parse(await api.get<unknown>(`/api/notes${notesQuery(params)}`));
+}
+
+export const tagWithCountSchema = tagSchema.extend({ usage_count: z.number() });
+
+export type TagWithCount = z.infer<typeof tagWithCountSchema>;
+
+/** `GET /api/tags`: the owner's tags, most used first — feeds the filter chips and the voice suggestions. */
+export async function listTags(): Promise<TagWithCount[]> {
+  return z.array(tagWithCountSchema).parse(await api.get<unknown>('/api/tags'));
 }
 
 export async function createNote(payload: CreateNotePayload): Promise<Note> {

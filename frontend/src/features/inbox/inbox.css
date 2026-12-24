@@ -205,3 +205,117 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+/* Phase 3 (D-07, C6): search bar + tag chips. Same rules as Sketch 007 (the timeline mirrors them in
+   sessions.css — features never import each other's CSS). Tokens only. */
+.note-filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: 14px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  min-height: 44px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--color-text);
+  min-height: 44px;
+}
+
+.search input::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* One visible focus ring on the whole bar instead of a second one inside it. */
+.search input:focus-visible {
+  outline: none;
+}
+
+.search:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.search svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 9px;
+  min-height: 30px;
+  border-radius: var(--radius-full);
+  transition: all 0.15s ease;
+}
+
+/* 44 px touch target without changing the sketch's 30 px chip: the hit area grows vertically only. */
+.chip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -7px;
+  bottom: -7px;
+}
+
+.chip--on {
+  border-color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+
+.chip--on::before {
+  content: '✓';
+}
+
+/* Limpar, beside the chips: a muted text button (the sketch's .text-btn--muted), 44 px tall. */
+.chips__clear {
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  padding: 0 var(--space-2);
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  transition: color 0.15s ease;
+}
+
+.chips__clear:hover {
+  color: var(--color-text);
+}

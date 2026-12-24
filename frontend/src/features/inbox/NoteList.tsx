@@ -10,21 +10,43 @@ export interface NoteListProps {
   loading: boolean;
   error: 'network' | 'generic' | null;
   onRetry: () => void;
+  /** A query or tag filter is active: an empty list reads as "no results" instead of the Phase 1 empty state. */
+  filtered?: boolean;
+  /** A search request is in flight: the cards stay on screen and the region is aria-busy. */
+  searching?: boolean;
 }
 
-/** Date-ordered cards with empty, loading (aria-busy, no spinner) and error (keeps the list) states. */
-export function NoteList({ notes, loading, error, onRetry }: NoteListProps) {
+/**
+ * Date-ordered cards with empty (Phase 1 copy, or the "no results" copy while filtered), loading
+ * (aria-busy, no spinner), searching (aria-busy, cards kept) and error (keeps the list) states.
+ */
+export function NoteList({
+  notes,
+  loading,
+  error,
+  onRetry,
+  filtered = false,
+  searching = false,
+}: NoteListProps) {
   if (loading) {
     return <div className="note-list" aria-busy="true" aria-label={strings.inbox.listLabel} />;
   }
   const empty = notes.length === 0;
   return (
-    <div className="note-list" aria-label={strings.inbox.listLabel} aria-busy="false">
+    <div
+      className="note-list"
+      aria-label={strings.inbox.listLabel}
+      aria-busy={searching ? 'true' : 'false'}
+    >
       {error ? <ErrorBanner kind={error} onRetry={onRetry} /> : null}
       {empty && !error ? (
         <div className="empty-state">
-          <h2 className="empty-state__title">{strings.inbox.emptyTitle}</h2>
-          <p className="empty-state__body">{strings.inbox.emptyBody}</p>
+          <h2 className="empty-state__title">
+            {filtered ? strings.inbox.noResultsTitle : strings.inbox.emptyTitle}
+          </h2>
+          <p className="empty-state__body">
+            {filtered ? strings.inbox.noResultsBody : strings.inbox.emptyBody}
+          </p>
         </div>
       ) : null}
       {notes.map((n) => (

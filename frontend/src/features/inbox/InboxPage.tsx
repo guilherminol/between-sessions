@@ -13,8 +13,6 @@ import {
 import {
   attachAudio,
   getTranscriptionConfig,
-  listTags,
-  type TagWithCount,
   type TranscriptionConfig,
 } from '@/features/voice/api';
 import type { SaveVoiceInput, SaveVoiceOutcome } from '@/features/voice/ui/VoiceSheet';
@@ -22,15 +20,24 @@ import { RecoveryBanner } from '@/features/voice/ui/RecoveryBanner';
 import { VoiceSheet } from '@/features/voice/ui/VoiceSheet';
 
 import './inbox.css';
+import { type TagWithCount, listTags } from './api';
 import { NoteComposer } from './NoteComposer';
+import { NoteFilterBar } from './NoteFilterBar';
 import { NoteList } from './NoteList';
 import { useNotes, type NoteView } from './useNotes';
 
 export function InboxPage() {
-  const { notes, loading, error, refresh, addNote } = useNotes();
+  // Phase 3 (D-07): the search text and the pressed tag chip live here, never persisted.
+  const [query, setQuery] = useState('');
+  const [tag, setTag] = useState<string | null>(null);
+  const { notes, loading, error, refresh, addNote, searching, filtered } = useNotes({
+    q: query,
+    tag,
+  });
   const [composerError, setComposerError] = useState<'network' | 'generic' | null>(null);
 
-  // Voice: provider badge, the owner's tags, the sheet and the recovery queue.
+  // Voice: provider badge, the sheet and the recovery queue. The owner's tags (one GET /api/tags)
+  // feed both the filter chips and the sheet's suggestions.
   const recovery = useRecovery();
   const [config, setConfig] = useState<TranscriptionConfig | null>(null);
   const [tags, setTags] = useState<TagWithCount[]>([]);
@@ -163,10 +170,23 @@ export function InboxPage() {
         }}
         onDiscard={recovery.discard}
       />
+      <NoteFilterBar
+        query={query}
+        tag={tag}
+        tags={tags}
+        onQueryChange={setQuery}
+        onTagChange={setTag}
+        onClear={() => {
+          setQuery('');
+          setTag(null);
+        }}
+      />
       <NoteList
         notes={notes}
         loading={loading}
         error={shownError}
+        filtered={filtered}
+        searching={searching}
         onRetry={() => {
           setComposerError(null);
           void refresh();
