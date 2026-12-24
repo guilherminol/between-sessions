@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Sketch 008 — IA Contida (Fase 4) · Claro e Cacau</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  /* ============ 1. Page chrome (neutral; the phones carry the themes) ============ */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #ECEAE6; color: #2A2622; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.45; }
+  body { min-height: 100vh; }
+  .shell { max-width: 2100px; margin: 0 auto; padding: 18px 16px 0; }
+  .shell h1 { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif; font-size: 22px; font-weight: 600; line-height: 1.25; }
+  .lede { font-size: 13px; color: #5E564D; margin: 4px 0 14px; max-width: 900px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; background: #E6E2DB; border: 1px solid #D8D2C8; font-size: 12.5px; color: #3E3831; }
+  .bar strong { color: #26221E; }
+  .theme-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: #E3E0DA; border: 1px solid #C9C2B7; }
+  .theme-switch button { border: 1px solid transparent; background: transparent; color: #5E564D; padding: 6px 12px; min-height: 32px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+  .theme-switch button:hover { color: #26221E; }
+  .theme-switch button.active { background: #FAF8F4; color: #26221E; border-color: #C9C2B7; }
+  .theme-switch button[data-theme-value="dark"].active { background: #31221C; color: #F5EDE3; border-color: #4E382E; }
+  .pick { border: none; background: #8E5238; color: #FFFDF9; font-size: 12px; font-weight: 600; padding: 8px 14px; min-height: 36px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background 0.15s ease; }
+  .pick:hover { background: #75422C; }
+  .toast { display: none; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background: #F5EAE4; border: 1px solid #DFC5B8; color: #5C3220; font-size: 12.5px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tabs button { border: 1px solid transparent; background: #E3E0DA; color: #5E564D; padding: 8px 14px; min-height: 36px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+  .tabs button:hover { color: #26221E; }
+  .tabs button.active { background: #FAF8F4; color: #26221E; border-color: #C9C2B7; }
+  .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px; }
+
+  /* ============ 2. Phone frame (390 px PWA viewport) ============ */
+  .figure { display: flex; flex-direction: column; }
+  .phone-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 390px; margin: 0 auto 8px; font-size: 12px; font-weight: 600; color: #3E3831; }
+  .mini-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: #E3E0DA; border: 1px solid #D4CFC6; }
+  .mini-seg button { border: 1px solid transparent; background: transparent; color: #5E564D; padding: 4px 10px; min-height: 28px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+  .mini-seg button.active { background: #FAF8F4; color: #26221E; border-color: #C9C2B7; }
+  .phone { position: relative; width: 390px; border-radius: 46px; padding: 11px; background: #15120F; box-shadow: 0 24px 48px rgba(30,22,16,0.28), inset 0 0 0 2px #2E2823; color-scheme: dark;
+    --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif; --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --radius-sm: 6px; --radius-md: 12px; --radius-lg: 18px; --radius-full: 9999px;
+    font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-wrap: anywhere; }
+  .phone[data-theme="light"] { color-scheme: light; }
+  .phone *, .phone *::before, .phone *::after { box-sizing: border-box; }
+  :where(.phone button, .phone input, .phone textarea) { font: inherit; color: inherit; }
+  .phone button { cursor: pointer; }
+  .phone button:disabled { cursor: default; }
+  .phone :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .screen { position: relative; height: 800px; border-radius: 36px; overflow: hidden; background: var(--color-bg); color: var(--color-text); display: flex; flex-direction: column; }
+  .statusbar { flex: none; display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 26px; font-size: 13.5px; font-weight: 600; color: var(--color-text); background: var(--color-bg); position: relative; z-index: 2; }
+  .statusbar .island { position: absolute; left: 50%; top: 10px; width: 112px; height: 32px; margin-left: -56px; border-radius: 20px; background: #000; }
+  .statusbar .icons i { display: inline-block; width: 16px; height: 11px; border: 1.5px solid currentColor; border-radius: 3px; opacity: .9; }
+  .scroll { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
+
+  /* ============ 3. Tokens — literal copies of themes/default.css (light) and themes/dark-cacau.css (dark) ============ */
+  [data-theme='light'] {
+    --color-bg: #F7F4EE; --color-surface: #FFFDF9; --color-surface-subtle: #EFE9DF; --color-border: #E5DDD0; --color-card-border: #E5DDD0; --color-border-strong: #8E8274;
+    --color-text: #26221E; --color-text-muted: #6E655B; --color-primary: #8E5238; --color-primary-hover: #75422C; --color-on-primary: #FFFDF9; --color-primary-soft: #F5EAE4; --color-primary-text: #7A432C;
+    --color-secondary-soft: #EAF1EC; --color-secondary-text: #3F6352; --color-success: #3F6A58; --color-warning: #A67532; --color-danger: #A94B3E; --color-danger-soft: #F6E6E2; --scrim: rgb(38 34 30 / 0.38);
+  }
+  [data-theme='dark'] {
+    --color-bg: #231714; --color-surface: #31221C; --color-surface-subtle: #3E2B24; --color-border: #4E382E; --color-card-border: #4E382E; --color-border-strong: #8A6D5A;
+    --color-text: #F5EDE3; --color-text-muted: #C0AE9E; --color-primary: #E3A75B; --color-primary-hover: #EFB66E; --color-on-primary: #231714; --color-primary-soft: #46301F; --color-primary-text: #F0C58C;
+    --color-secondary-soft: #31392C; --color-secondary-text: #C2D2B2; --color-success: #A6C9A0; --color-warning: #E8B96C; --color-danger: #F09C8E; --color-danger-soft: #46261F; --scrim: rgb(0 0 0 / 0.55);
+  }
+
+  /* ============ 4. App components (same class names as frontend/src; tokens only) ============ */
+  .app-shell { display: flex; flex-direction: column; min-height: 100%; }
+  .app-header { padding: var(--space-2) 20px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .app-header__brand { font-family: var(--font-serif); font-size: 20px; font-weight: 400; color: var(--color-text); line-height: 1.3; }
+  .app-header__date { font-size: 12px; color: var(--color-text-muted); }
+  .app-content { flex: 1; padding: var(--space-2) 18px calc(var(--space-6) + 72px + 12px); }
+  .bottom-tabs { position: absolute; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); padding: var(--space-1) var(--space-2) 18px; background: var(--color-surface); border-top: 1px solid var(--color-border); }
+  .btab { background: transparent; border: 1px solid transparent; padding: 7px var(--space-1); border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--color-text-muted); text-align: center; transition: background 0.15s ease, color 0.15s ease; }
+  .btab:hover { color: var(--color-text); }
+  .btab.active { color: var(--color-primary-text); background: var(--color-primary-soft); border-color: var(--color-primary-soft); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); padding: 10px var(--space-3); border-radius: var(--radius-full); font-size: 12px; font-weight: 600; line-height: 1.4; min-height: 44px; white-space: nowrap; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+  .btn:disabled { opacity: 0.45; }
+  .btn[aria-busy="true"] { opacity: 0.7; }
+  .btn--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+  .btn--primary:not(:disabled):hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+  .btn--secondary { background: var(--color-bg); border-color: var(--color-border); color: var(--color-text-muted); }
+  .btn--secondary:not(:disabled):hover { color: var(--color-text); border-color: var(--color-text-muted); }
+  [data-theme='dark'] .btn--secondary { border-color: var(--color-border-strong); }
+  .text-btn { border: none; background: transparent; font-size: 12px; font-weight: 600; color: var(--color-primary-text); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); min-height: 44px; transition: opacity 0.15s ease; }
+  .text-btn:hover { opacity: 0.8; }
+  .text-btn--muted { color: var(--color-text-muted); }
+  .ed-note { background: var(--color-surface); border: 1px solid var(--color-card-border); border-radius: var(--radius-lg); padding: 15px 16px; margin-bottom: 10px; }
+  .ed-date { font-size: 12px; color: var(--color-text-muted); display: flex; justify-content: space-between; gap: var(--space-2); margin-bottom: 5px; }
+  .ed-date__chips { display: inline-flex; gap: var(--space-1); align-items: center; }
+  .ed-title { font-family: var(--font-serif); font-size: 17px; font-weight: 600; line-height: 1.3; margin-bottom: 5px; }
+  .ed-text { font-size: 15px; color: var(--color-text); line-height: 1.5; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tag-warm { background: var(--color-secondary-soft); color: var(--color-secondary-text); padding: 2px 8px; border-radius: var(--radius-full); font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .ed-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-2); }
+  .ed-tags .tag-warm { font-size: 11px; }
+  .hint { font-size: 12.5px; color: var(--color-text-muted); line-height: 1.5; text-align: center; }
+  .section-label { font-size: 12px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; padding: 3px; border-radius: 14px; background: var(--color-surface-subtle); border: 1px solid var(--color-border-strong); }
+  .seg button { border: 1px solid transparent; background: transparent; color: var(--color-text-muted); min-height: 44px; padding: 0 8px; border-radius: 11px; font-size: 13px; font-weight: 600; transition: all 0.15s ease; }
+  .seg button:hover { color: var(--color-text); }
+  .seg button[aria-checked="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--color-border-strong); background: var(--color-bg); color: var(--color-text); font-size: 11px; font-weight: 500; padding: 4px 9px; min-height: 44px; border-radius: var(--radius-full); transition: all 0.15s ease; }
+  .chip--on { border-color: var(--color-primary-text); background: var(--color-primary-soft); color: var(--color-primary-text); font-weight: 600; }
+  .chip--on::before { content: "✓"; }
+  /* Suggested (ghost) chips: dashed, with a leading + that is hidden from AT by the button's own text */
+  .chip--ghost { border-style: dashed; color: var(--color-text); font-weight: 600; }
+  .chip--ghost::before { content: "+"; }
+
+  /* Note sheet (Sketch 003 A+C) */
+  .ns { position: absolute; inset: 0; background: var(--color-bg); display: flex; flex-direction: column; z-index: 30; }
+  .ns__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 14px; border-bottom: 1px solid var(--color-border); background: var(--color-bg); }
+  .ns__back { border: none; background: transparent; color: var(--color-primary-text); font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 var(--space-2); border-radius: var(--radius-sm); }
+  .ns__body { flex: 1; overflow-y: auto; padding: var(--space-4) 18px var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
+  .ns__bar { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--color-border); background: var(--color-surface); padding: var(--space-2) var(--space-2) 18px; gap: var(--space-1); }
+  .ns__bar button { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid transparent; background: transparent; color: var(--color-text-muted); padding: 6px var(--space-1); border-radius: 10px; font-size: 11px; font-weight: 600; min-height: 48px; }
+  .ns__bar button:hover { color: var(--color-text); }
+  .ns__bar button:disabled { opacity: 0.55; }
+  .ns__bar button i { font-style: normal; font-size: 16px; line-height: 1; }
+  .ns__bar small { font-size: 10px; font-weight: 500; color: var(--color-text-muted); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--color-border-strong); background: var(--color-bg); color: var(--color-text); font-size: 12px; font-weight: 600; padding: 0 12px; min-height: 36px; border-radius: var(--radius-full); }
+  .ns__title { font-family: var(--font-serif); font-size: 24px; font-weight: 600; line-height: 1.25; }
+  .ns__text { font-family: var(--font-serif); font-size: 16px; line-height: 1.6; white-space: pre-wrap; }
+  .ns__meta { font-size: 12px; color: var(--color-text-muted); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+  .ns__block { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+  .vs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .conn__item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); background: var(--color-surface); border: 1px solid var(--color-card-border); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); font-size: 14px; }
+  .conn__item b { font-family: var(--font-serif); font-weight: 600; }
+  .confirm { display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-danger-soft); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
+  .confirm p { font-size: 14px; line-height: 1.5; color: var(--color-text); }
+  .confirm__row { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
+  .hidden { display: none !important; }
+
+  /* ============ 5. Phase 4 · IA Contida ============ */
+  .ai-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .ai-row .btn { min-height: 40px; padding: 8px var(--space-3); }
+  .ai-row .btn:disabled { opacity: 0.45; }
+  .ai-note { font-size: 12px; color: var(--color-text-muted); line-height: 1.5; }
+  /* Organize preview: a comparable, editable card */
+  .ai-card { display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-surface); border: 1px solid var(--color-card-border); border-radius: var(--radius-lg); padding: var(--space-4); }
+  .ai-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .ai-card__title { font-family: var(--font-serif); font-size: 17px; font-weight: 600; }
+  .ai-card__badge { font-size: 11px; font-weight: 600; color: var(--color-primary-text); background: var(--color-primary-soft); padding: 2px 8px; border-radius: var(--radius-full); white-space: nowrap; }
+  .ai-card textarea { width: 100%; border: 1px solid var(--color-border-strong); background: var(--color-bg); color: var(--color-text); padding: var(--space-3); border-radius: var(--radius-md); font-family: var(--font-serif); font-size: 15.5px; line-height: 1.55; min-height: 150px; resize: vertical; }
+  .ai-card textarea::placeholder { color: var(--color-text-muted); }
+  .ai-card__foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+  .ai-card__foot .hint { text-align: right; flex: 1; }
+  .ai-card__foot .btn--primary { flex: 1; }
+  /* Suggestions (tags, connections) */
+  .sug { display: flex; flex-direction: column; gap: var(--space-2); }
+  .sug__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .sug__item { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); background: var(--color-bg); }
+  .sug__item b { display: block; font-family: var(--font-serif); font-weight: 600; font-size: 14px; line-height: 1.35; }
+  .sug__item i { display: block; font-family: var(--font-serif); font-style: italic; font-size: 13px; line-height: 1.45; color: var(--color-text-muted); margin-top: 2px; }
+  .sug__item .btn { min-height: 36px; padding: 0 12px; font-size: 12px; flex: none; }
+  /* Pattern radar */
+  .radar { display: flex; flex-direction: column; gap: var(--space-2); }
+  .radar__list { list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
+  .radar__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); font-size: 14px; line-height: 1.5; }
+  .radar__line b { font-weight: 600; }
+  .radar__line a { color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .radar__synth { font-family: var(--font-serif); font-size: 15px; line-height: 1.6; color: var(--color-text); }
+  .radar__links { font-size: 12px; color: var(--color-text-muted); display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+  .radar__links a { color: var(--color-primary-text); font-weight: 600; }
+  /* Drawers (bottom sheets inside the note sheet, Sketch 002 A mechanics) */
+  .vs-root { position: absolute; inset: 0; z-index: 40; }
+  .vs-backdrop { position: absolute; inset: 0; background: var(--scrim); }
+  .vs-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--color-surface); border-top: 1px solid var(--color-border); border-radius: 22px 22px 0 0; padding: var(--space-3) var(--space-4) 26px; max-height: 86%; overflow-y: auto; box-shadow: 0 -12px 32px rgb(0 0 0 / 0.35); animation: up 0.22s ease-out; }
+  @keyframes up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .vs-handle { width: 38px; height: 4px; border-radius: var(--radius-full); background: var(--color-border-strong); margin: 0 auto var(--space-3); }
+  .vs-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+  .vs-heading { font-family: var(--font-serif); font-size: 16px; font-weight: 400; line-height: 1.35; color: var(--color-text); }
+  .agenda-item { display: block; width: 100%; text-align: left; font-family: var(--font-sans); color: var(--color-text); }
+  .agenda-item .ed-title { display: block; }
+  .agenda-item:hover { border-color: var(--color-border-strong); }
+
+  /* Consent dialog (highlighted: LGPD art. 11, I) */
+  .consent { position: absolute; left: 18px; right: 18px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: var(--space-3); background: var(--color-surface); border: 2px solid var(--color-primary); border-radius: var(--radius-lg); padding: var(--space-5) var(--space-4) var(--space-4); box-shadow: 0 24px 48px rgb(0 0 0 / 0.3); }
+  .consent__eyebrow { font-size: 11px; font-weight: 600; color: var(--color-primary-text); text-transform: uppercase; letter-spacing: 0.08em; }
+  .consent__title { font-family: var(--font-serif); font-size: 22px; font-weight: 600; line-height: 1.25; }
+  .consent__body { display: flex; flex-direction: column; gap: var(--space-2); font-size: 14px; line-height: 1.55; }
+  .consent__body p b { font-weight: 600; }
+  .consent__legal { font-size: 12px; color: var(--color-text-muted); line-height: 1.5; }
+  .consent__row { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
+  .consent__row .btn--primary { flex: 1; }
+  /* Ajustes › IA card */
+  .set { display: flex; flex-direction: column; gap: var(--space-5); }
+  .card { background: var(--color-surface); border: 1px solid var(--color-card-border); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+  .card__title { font-family: var(--font-serif); font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .card__row { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); font-size: 14px; line-height: 1.5; padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
+  .card__row:first-of-type { border-top: 0; }
+  .card__row span { color: var(--color-text-muted); }
+  .card__row strong { font-weight: 600; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; color: var(--color-secondary-text); background: var(--color-secondary-soft); padding: 2px 8px; border-radius: var(--radius-full); white-space: nowrap; }
+  .badge--local { color: var(--color-primary-text); background: var(--color-primary-soft); }
+  .card .hint { text-align: left; }
+  .card__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+  /* Questions drawer */
+  .q { display: flex; flex-direction: column; gap: var(--space-3); }
+  .q__list { list-style: none; counter-reset: q; display: flex; flex-direction: column; gap: var(--space-3); }
+  .q__item { counter-increment: q; font-family: var(--font-serif); font-size: 16px; line-height: 1.6; color: var(--color-text); padding-left: 30px; position: relative; }
+  .q__item::before { content: counter(q); position: absolute; left: 0; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-surface-subtle); color: var(--color-text-muted); font-family: var(--font-sans); font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+  .q__foot { font-size: 12px; color: var(--color-text-muted); line-height: 1.5; }
+  /* Crisis block: factual, discreet, no advice */
+  .crisis { display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-surface-subtle); border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); padding: var(--space-4); }
+  .crisis__title { font-family: var(--font-serif); font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .crisis__body { font-size: 14.5px; line-height: 1.6; }
+  .crisis__body a { color: var(--color-primary-text); font-weight: 600; }
+  .crisis__body p + p { margin-top: var(--space-2); }
+  /* Pauta grouped by theme */
+  .theme-group { display: flex; flex-direction: column; gap: var(--space-2); }
+  .theme-group__title { font-family: var(--font-serif); font-size: 17px; font-weight: 600; line-height: 1.3; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+  .theme-group__count { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
+  .theme-group .ed-note { margin-bottom: 0; }
+
+  #tools { position: fixed; bottom: 12px; right: 12px; z-index: 9999; font-size: 12px; background: rgba(28,24,20,0.94); color: #F3ECE4; padding: 6px 10px; border-radius: 999px; }
+  #tools .inner { display: none; flex-wrap: wrap; gap: 6px 10px; padding: 6px 0 2px; align-items: center; }
+  #tools.open { border-radius: 10px; }
+  #tools.open .inner { display: flex; }
+  #tools button, #tools select { font-size: 12px; color: #F3ECE4; background: #3A302A; border: 1px solid #5C4C41; border-radius: 6px; padding: 4px 8px; min-height: 28px; cursor: pointer; }
+  #tools label { display: inline-flex; align-items: center; gap: 6px; }
+  #tools input { accent-color: #E3A75B; width: 16px; height: 16px; }
+  #stage.tall .screen { height: auto; }
+  #stage.tall .scroll, #stage.tall .ns__body, #stage.tall .vs-sheet { overflow: visible; }
+  #stage.tall .app-content { padding-bottom: var(--space-4); }
+  #stage.tall .bottom-tabs, #stage.tall .ns__bar { position: static; }
+  #stage.tall .ns, #stage.tall .vs-root { position: static; }
+  @media (max-width: 440px) { .phone, .phone-cap { width: 100%; } .screen { height: 720px; } }
+  @media (prefers-reduced-motion: reduce) { .phone *, .vs-sheet { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <h1>Sketch 008 · IA Contida (Fase 4)</h1>
+  <p class="lede">As superfícies da Fase 4 (decisões D-01…D-07 de <code>04-CONTEXT.md</code>) em largura de PWA (390 px), nos dois temas aprovados: <strong>consentimento destacado no 1º uso</strong>, <strong>Ajustes › IA</strong>, a <strong>Folha da Nota</strong> com <code>✦ Organizar texto</code>, <code>✦ Sugerir tags</code> e o radar de padrões híbrido, as gavetas <strong>+ Conectar</strong> (com <code>✦ Sugerir conexões</code>) e <strong>✦ Pergunta IA</strong> (perguntas salvas · estado de acolhimento CVV 188) e a <strong>Pauta agrupada por tema</strong>. Tokens idênticos aos do app. Nada de IA acontece sem um toque — no sketch, cada botão ✦ simula a chamada (0,8 s) e mostra a resposta.</p>
+
+  <div class="bar">
+    <strong>Tema:</strong>
+    <div class="theme-switch" role="radiogroup" aria-label="Tema do sketch">
+      <button type="button" role="radio" aria-checked="true" data-theme-value="light" data-act="theme">Claro</button>
+      <button type="button" role="radio" aria-checked="false" data-theme-value="dark" data-act="theme">Cacau</button>
+    </div>
+    <span>Superfícies:</span>
+    <div class="tabs" role="group" aria-label="Superfícies">
+      <button type="button" class="active" data-surface="consent" data-act="surface">1 · Consentimento</button>
+      <button type="button" data-surface="ajustes" data-act="surface">2 · Ajustes › IA</button>
+      <button type="button" data-surface="folha" data-act="surface">3 · Folha da Nota</button>
+      <button type="button" data-surface="gaveta" data-act="surface">4 · Gavetas</button>
+      <button type="button" data-surface="pauta" data-act="surface">5 · Pauta por tema</button>
+      <button type="button" data-surface="all" data-act="surface">Todas</button>
+    </div>
+    <button type="button" class="pick" id="pick-btn" data-act="pick">Aprovar Sketch 008 ★</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <main id="stage" aria-live="polite"></main>
+</div>
+<div id="tools"><button type="button" id="tools-cap" aria-expanded="false">⚙ Ferramentas do sketch</button><div class="inner"><button type="button" id="tool-tall">Tela inteira (sem rolagem interna)</button><select id="tool-theme" aria-label="Tema"><option value="light">Claro</option><option value="dark">Cacau</option></select><label><input type="checkbox" id="tool-crisis"> Simular sinal de crise na gaveta Pergunta IA</label><label><input type="checkbox" id="tool-local"> Ajustes com provedor local (Ollama)</label></div></div>
+
+<script>
+/* ---------- state (simulated backend; the "LLM" is canned data below) ---------- */
+const state = {
+  theme: 'light', surface: 'consent',
+  consent: false, consentAt: null, revokedAt: null, localProvider: false, crisis: false,
+  openId: 1, drawer: 'connect', organize: 'idle', organizeDraft: '', tagSuggest: false, radarSynth: false, connSuggest: false, questions: null, busy: null, revokeConfirm: false,
+  view: 'chrono',
+  notes: [
+    { id: 1, day: 'Hoje', date: '2026-12-23', source: 'voice', status: 'para_levar', title: 'Cena de série disparou busca por certeza', text: 'então tava vendo uma série ontem né e a personagem igual decidiu uma coisa rapidinho sem garantir tudo e eu fiquei pensando poxa eu nunca consigo agir assim porque eu preciso ter certeza absoluta de tudo antes e isso me trava demais… vale lembrar na sessão', tags: ['Ansiedade', 'Trabalho'], conns: [4] },
+    { id: 2, day: 'Hoje', date: '2026-12-23', source: 'text', status: 'para_levar', title: 'Culpa no domingo por tirar tempo próprio', text: 'Passei a semana na rotina e no domingo bateu culpa por descansar sozinho. Reparei que dificilmente deixo o dia passar sem produzir algo.', tags: ['Culpa'], conns: [] },
+    { id: 3, day: 'Ontem', date: '2026-12-22', source: 'text', status: 'para_levar', title: 'Ansiedade antes da reunião de terça', text: 'Acordei com o peito apertado antecipando a fala do relatório. Passou depois do café, mas quero entender o que disparou.', tags: ['Ansiedade', 'Trabalho'], conns: [] },
+    { id: 4, day: '15 dez', date: '2026-12-15', source: 'voice', status: 'rola', title: 'Duvidar de mim antes de agir', text: 'Antes de qualquer decisão eu listo os cenários ruins primeiro. A terapeuta perguntou de onde vem essa necessidade de garantia.', tags: ['Cansaço', 'Trabalho'], conns: [1] },
+    { id: 5, day: '9 dez', date: '2026-12-09', source: 'text', status: 'citado', title: 'Sono ruim depois de ver notícias', text: 'Três noites seguidas dormi mal depois do jornal da noite.', tags: ['Sono', 'Saúde'], conns: [] },
+    { id: 6, day: '2 dez', date: '2026-12-02', source: 'text', status: 'nao_rolar', title: 'Perfeccionismo no projeto da firma', text: 'Refiz o slide quatro vezes. Ninguém percebeu a diferença.', tags: ['Trabalho'], conns: [] },
+  ],
+  allTags: ['Ansiedade', 'Trabalho', 'Culpa', 'Cansaço', 'Sono', 'Saúde', 'Perfeccionismo', 'Decisão'],
+};
+/* Canned "LLM" outputs (what the backend would return after the guardrails) */
+const AI = {
+  organized: 'Ontem, vendo uma série, a personagem decidiu algo rapidamente, sem garantir tudo. Fiquei pensando que nunca consigo agir assim, porque preciso ter certeza absoluta de tudo antes, e isso me trava demais.\n\nVale lembrar disso na sessão.',
+  tags: ['Perfeccionismo', 'Decisão'],
+  connections: [
+    { id: 3, reason: 'A antecipação da reunião e a cena da série têm em comum o medo de errar.' },
+    { id: 6, reason: 'Refazer o slide quatro vezes e precisar de certeza antes de agir vêm do mesmo perfeccionismo.' },
+  ],
+  pattern: 'Nas últimas semanas, a necessidade de certeza apareceu antes de agir, antes de falar em público e até ao descansar. O que se repete é o medo de errar, não a situação em si.',
+  patternNotes: [1, 3, 4],
+  questions: ['O que a certeza te daria que hoje você sente que não tem?', 'Quando você agiu sem garantir tudo, o que aconteceu de fato?'],
+};
+const PROVIDER = () => state.localProvider ? { name: 'Ollama (local)', badge: 'Local · nada sai do servidor', cls: 'badge--local' } : { name: 'Groq API', badge: 'API externa · sem retenção (ZDR)', cls: '' };
+const byId = (id) => state.notes.find((n) => n.id === id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let toastTimer = null;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3600); }
+const stage = document.getElementById('stage');
+const ai = (needsConsent = true) => needsConsent ? '' : ' disabled';
+
+/* ---------- templates ---------- */
+const statusbar = () => `<div class="statusbar" aria-hidden="true"><span>22:42</span><span class="island"></span><span class="icons"><i></i></span></div>`;
+const header = () => `<header class="app-header"><h1 class="app-header__brand">Entre Sessões</h1><p class="app-header__date">quarta-feira, 23 de dezembro</p></header>`;
+const tabbar = (active) => `<nav class="bottom-tabs" aria-label="Navegação principal">${[['inbox', 'Caderno'], ['sessions', 'Sessões'], ['settings', 'Ajustes']].map(([t, l]) => `<button type="button" class="btab${t === active ? ' active' : ''}" data-act="tab" data-tab="${t}">${l}</button>`).join('')}</nav>`;
+const chipsOf = (n) => `<span class="ed-date__chips">${n.source === 'voice' ? `<span class="tag-warm">voz</span>` : ''}${n.status === 'para_levar' ? `<span class="tag-warm">Para levar</span>` : n.status === 'rola' ? `<span class="tag-warm">Rolou da #6</span>` : ''}</span>`;
+const noteCard = (n, attrs = '') => `<article class="ed-note" ${attrs}><div class="ed-date"><span>${n.day}</span>${chipsOf(n)}</div><h3 class="ed-title">${esc(n.title)}</h3><div class="ed-text">${esc(n.text)}</div>${n.tags.length ? `<div class="ed-tags" aria-label="Tags">${n.tags.map((t) => `<span class="tag-warm">${esc(t)}</span>`).join('')}</div>` : ''}</article>`;
+/* Pauta item: the whole card is the button, its content is the accessible name (no aria-label) */
+const noteButton = (n) => `<button type="button" class="ed-note agenda-item" data-act="open-note" data-id="${n.id}"><span class="ed-date" style="display:flex"><span>${n.day}</span>${chipsOf(n)}</span><span class="ed-title">${esc(n.title)}</span><span class="ed-text" style="display:-webkit-box">${esc(n.text)}</span>${n.tags.length ? `<span class="ed-tags" style="display:flex" aria-label="Tags">${n.tags.map((t) => `<span class="tag-warm">${esc(t)}</span>`).join('')}</span>` : ''}</button>`;
+
+/* ---------- 1 · Consentimento (first AI tap) ---------- */
+function consentDialog() {
+  const p = PROVIDER();
+  return `<div class="vs-root"><div class="vs-backdrop" aria-hidden="true"></div>
+  <div class="consent" role="alertdialog" aria-modal="true" aria-labelledby="consent-title" aria-describedby="consent-body">
+    <span class="consent__eyebrow">Uso de inteligência artificial</span>
+    <h2 class="consent__title" id="consent-title">Antes de usar a IA</h2>
+    <div class="consent__body" id="consent-body">
+      <p><strong>O que é enviado.</strong> Só o texto da nota que você escolher — nada mais sai do seu diário.</p>
+      <p><strong>Para quem.</strong> ${p.name}, ${p.badge.toLowerCase()}. Você pode trocar o provedor nos Ajustes.</p>
+      <p><strong>O que nunca acontece.</strong> A IA não aconselha, não diagnostica e não fala sem você pedir. Ela organiza, sugere e faz perguntas.</p>
+      <p class="consent__legal">Consentimento específico e destacado para tratar dado sensível de saúde (LGPD, art. 11). Você pode revogar quando quiser em Ajustes › IA.</p>
+    </div>
+    <div class="consent__row"><button type="button" class="btn btn--secondary" data-act="consent-no">Agora não</button><button type="button" class="btn btn--primary" data-act="consent-yes">Entendi e autorizo</button></div>
+  </div></div>`;
+}
+function consentScreen() {
+  const n = byId(1);
+  const body = noteSheetBody(n, { ai: false });
+  return `<div class="app-shell">${header()}<main class="app-content">${noteCard(byId(2))}${noteCard(byId(3))}</main>${tabbar('inbox')}
+    <section class="ns" aria-label="Nota">${nsTop(n)}<div class="ns__body">${body}</div>${nsBar(false)}</section>${consentDialog()}</div>`;
+}
+
+/* ---------- 2 · Ajustes › IA ---------- */
+function ajustesScreen() {
+  const p = PROVIDER();
+  const stt = state.localProvider ? { name: 'Whisper local', badge: 'Local · nada sai do servidor', cls: 'badge--local' } : { name: 'Groq API', badge: 'API externa · sem retenção (ZDR)', cls: '' };
+  const consentRow = state.consent
+    ? `<div class="card__row"><span>Consentimento</span><strong>Autorizado em 24 de dez.</strong></div>`
+    : `<div class="card__row"><span>Consentimento</span><strong>${state.revokedAt ? 'Revogado em 24 de dez.' : 'Ainda não autorizado'}</strong></div>`;
+  const actions = state.consent
+    ? (state.revokeConfirm
+      ? `<div class="confirm" role="alertdialog" aria-labelledby="revoke-title"><p id="revoke-title">Revogar o uso de IA? Os recursos ✦ ficam desativados até você autorizar de novo.</p><div class="confirm__row"><button type="button" class="text-btn text-btn--muted" data-act="revoke-cancel">Cancelar</button><button type="button" class="text-btn" style="color:var(--color-danger)" data-act="revoke-confirm">Revogar</button></div></div>`
+      : `<div class="card__actions"><button type="button" class="text-btn text-btn--muted" data-act="revoke">Revogar consentimento</button></div>`)
+    : `<div class="card__actions"><button type="button" class="btn btn--primary" data-act="consent-yes">Autorizar a IA</button></div>`;
+  return `<div class="app-shell">${header()}<div class="scroll"><main class="app-content"><section class="set" aria-label="Ajustes">
+    <h2 class="card__title">Ajustes</h2>
+    <section class="card" aria-labelledby="ia-title">
+      <h3 class="card__title" id="ia-title">Inteligência artificial</h3>
+      <div class="card__row"><span>Provedor de IA</span><strong>${p.name}<span class="badge ${p.cls}">${p.badge}</span></strong></div>
+      <div class="card__row"><span>Transcrição de voz</span><strong>${stt.name}<span class="badge ${stt.cls}">${stt.badge}</span></strong></div>
+      ${consentRow}
+      <p class="hint">A IA só roda quando você pede: organizar texto, sugerir tags e conexões, agrupar a pauta, sintetizar padrões e perguntas reflexivas. Nada é usado para treinar modelos.</p>
+      ${actions}
+    </section>
+    <section class="card" aria-labelledby="ap-title"><h3 class="card__title" id="ap-title">Aparência</h3><div class="seg" role="radiogroup" aria-label="Aparência"><button type="button" role="radio" aria-checked="true">Automático</button><button type="button" role="radio" aria-checked="false">Claro</button></div></section>
+  </main></div>${tabbar('settings')}</div>`;
+}
+
+/* ---------- 3 · Folha da Nota with AI ---------- */
+function nsTop(n) { return `<div class="ns__top"><button type="button" class="ns__back" data-act="close-sheet">‹ Voltar</button><span class="pill">Para levar</span></div>`; }
+function nsBar(withAsk) { return `<div class="ns__bar" role="toolbar" aria-label="Ferramentas da nota">${[['raw', 'Texto bruto', '≡'], ['connect', 'Conectar', '↔'], ['ask', withAsk ? 'Pergunta IA' : 'Pergunta IA', '✦']].map(([d, l, i]) => `<button type="button" data-act="drawer" data-drawer="${d}" ${d === 'ask' && !withAsk ? 'disabled' : ''}><i aria-hidden="true">${i}</i>${l}${d === 'ask' && !withAsk ? '<small>autorize nos Ajustes</small>' : ''}</button>`).join('')}</div>`; }
+function noteSheetBody(n, { ai }) {
+  const tagsBlock = `<div class="ns__block"><span class="section-label">Tags</span><div class="vs-chips" role="group" aria-label="Tags da nota">${n.tags.map((t) => `<button type="button" class="chip chip--on" aria-pressed="true" data-act="tag-toggle" data-tag="${t}">${t}</button>`).join('')}${ai && state.tagSuggest ? AI.tags.filter((t) => !n.tags.includes(t)).map((t) => `<button type="button" class="chip chip--ghost" data-act="tag-accept" data-tag="${t}" aria-label="Adicionar tag ${t}">${t}</button>`).join('') : ''}</div>
+    ${ai ? (state.tagSuggest
+      ? `<div class="ai-row"><span class="ai-note" role="status">Sugestões da IA · toque para adicionar.</span><button type="button" class="text-btn text-btn--muted" data-act="tag-dismiss">Dispensar</button></div>`
+      : `<div class="ai-row"><button type="button" class="btn btn--secondary" data-act="organize" ${state.busy === 'organize' ? 'aria-busy="true"' : ''}>${state.busy === 'organize' ? 'Organizando…' : '✦ Organizar texto'}</button><button type="button" class="btn btn--secondary" data-act="tags" ${state.busy === 'tags' ? 'aria-busy="true"' : ''}>${state.busy === 'tags' ? 'Sugerindo…' : '✦ Sugerir tags'}</button></div>`)
+      : `<div class="ai-row"><button type="button" class="btn btn--secondary" data-act="organize" disabled>✦ Organizar texto</button><button type="button" class="btn btn--secondary" data-act="tags" disabled>✦ Sugerir tags</button></div><p class="ai-note">Autorize o uso de IA para organizar o texto e sugerir tags.</p>`}</div>`;
+  const preview = ai && state.organize === 'preview' ? `<div class="ai-card" role="region" aria-label="Texto organizado (prévia)"><div class="ai-card__head"><h3 class="ai-card__title">Texto organizado</h3><span class="ai-card__badge">prévia · editável</span></div>
+      <textarea data-act="preview-input" aria-label="Texto organizado (prévia editável)">${esc(state.organizeDraft)}</textarea>
+      <p class="hint">O texto bruto nunca muda. Aceitar atualiza só o texto limpo desta nota.</p>
+      <div class="ai-card__foot"><button type="button" class="btn btn--secondary" data-act="organize-discard">Descartar</button><button type="button" class="btn btn--primary" data-act="organize-accept">Aceitar</button></div></div>` : '';
+  const radar = ai ? radarBlock(n) : '';
+  return `<div><h2 class="ns__title">${esc(n.title)}</h2><p class="ns__meta">${n.day} · ${n.source === 'voice' ? 'voz' : 'texto'} · Para levar</p></div>
+    <div class="ns__text">${esc(n.text)}</div>${preview}
+    ${tagsBlock}${radar}
+    <div class="ns__block"><span class="section-label">Conexões</span>${n.conns.length ? n.conns.map((id) => { const c = byId(id); return `<div class="conn__item"><div><b>${esc(c.title)}</b><span class="ns__meta">${c.day} · aparece nas duas folhas</span></div><button type="button" class="text-btn text-btn--muted" data-act="unlink" data-id="${id}">Desvincular</button></div>`; }).join('') : '<p class="ai-note">Nenhuma conexão ainda. Use Conectar na barra abaixo.</p>'}</div>`;
+}
+function radarBlock(n) {
+  const synth = state.radarSynth ? `<p class="radar__synth">${esc(AI.pattern)}</p><p class="radar__links"><span>Notas relacionadas:</span>${AI.patternNotes.map((id) => `<a href="#nota-${id}" data-act="open-note" data-id="${id}">${esc(byId(id).title)}</a>`).join('')}</p>` : '';
+  return `<div class="ns__block radar" aria-label="Padrões"><div class="sug__head"><h3 class="section-label" style="font-size:12px">Padrões</h3><button type="button" class="btn btn--secondary" data-act="radar" ${state.busy === 'radar' ? 'aria-busy="true"' : ''}>${state.busy === 'radar' ? 'Sintetizando…' : '✦ Sintetizar padrão'}</button></div>
+    <ul class="radar__list" aria-label="Recorrências locais">
+      <li class="radar__line"><b>Ansiedade</b><span>· 3 notas em 4 semanas</span><a href="#nota-3" data-act="open-note" data-id="3">ver</a></li>
+      <li class="radar__line"><b>Trabalho</b><span>· 3 notas em 6 semanas</span><a href="#nota-4" data-act="open-note" data-id="4">ver</a></li>
+      <li class="radar__line"><b>Conectada a</b><span>1 nota</span><a href="#nota-4" data-act="open-note" data-id="4">Duvidar de mim antes de agir</a></li>
+    </ul>${synth}</div>`;
+}
+function folhaScreen() {
+  const n = byId(state.openId);
+  return `<div class="app-shell">${header()}<main class="app-content">${noteCard(byId(2))}</main>${tabbar('inbox')}
+    <section class="ns" aria-label="Nota">${nsTop(n)}<div class="ns__body">${noteSheetBody(n, { ai: state.consent })}</div>${nsBar(state.consent)}</section></div>`;
+}
+
+/* ---------- 4 · Gavetas (bottom sheets) ---------- */
+function sheet(title, inner, extra = '') { return `<div class="vs-root"><div class="vs-backdrop" aria-hidden="true"></div><section class="vs-sheet" role="dialog" aria-modal="true" aria-label="${title}" ${extra}><div class="vs-handle" aria-hidden="true"></div><div class="vs-head"><h2 class="vs-heading">${title}</h2><button type="button" class="ns__back" data-act="close-drawer">Fechar</button></div>${inner}</section></div>`; }
+function gavetaScreen() {
+  const n = byId(1);
+  let inner = '';
+  if (state.drawer === 'connect') {
+    const cands = [3, 6, 5].filter((id) => !n.conns.includes(id));
+    const suggestions = state.connSuggest ? `<div class="sug" aria-label="Sugestões da IA"><div class="sug__head"><h3 class="section-label" style="font-size:12px">Sugestões da IA</h3><span class="ai-note">sobre as candidatas locais</span></div>${AI.connections.map((s) => { const c = byId(s.id); return n.conns.includes(s.id) ? '' : `<div class="sug__item"><div><b>${esc(c.title)}</b><i>${esc(s.reason)}</i></div><button type="button" class="btn btn--secondary" data-act="link" data-id="${s.id}">Conectar</button></div>`; }).join('') || '<p class="ai-note">Tudo que a IA encontrou já está conectado.</p>'}</div>` : '';
+    inner = `<div class="chips" style="margin-bottom:var(--space-3)"><button type="button" class="btn btn--secondary" data-act="conn-suggest" ${state.busy === 'conn' ? 'aria-busy="true"' : ''}>${state.busy === 'conn' ? 'Sugerindo…' : '✦ Sugerir conexões'}</button></div>
+      <input id="conn-search" type="search" aria-label="Buscar nota para conectar" placeholder="Buscar por título ou trecho…" style="width:100%;border:1px solid var(--color-border-strong);background:var(--color-bg);color:var(--color-text);padding:0 var(--space-3);border-radius:var(--radius-md);font-size:15px;min-height:44px" data-act="conn-search">
+      ${suggestions}
+      <div class="cand" aria-label="Sugeridas localmente"><h3 class="section-label" style="font-size:12px">Sugeridas localmente</h3><p class="ai-note">Tags em comum primeiro, depois busca.</p>${cands.map((id) => { const c = byId(id); return `<div class="sug__item"><div><b>${esc(c.title)}</b><i style="font-style:normal">${c.day} · ${c.tags.filter((t) => n.tags.includes(t)).length} tags em comum</i></div><button type="button" class="btn btn--secondary" data-act="link" data-id="${id}">Conectar</button></div>`; }).join('')}</div>`;
+    inner = `<div class="cand" style="gap:var(--space-3)">${inner}</div>`;
+  } else {
+    const q = state.questions;
+    inner = state.crisis
+      ? `<div class="crisis" role="region" aria-labelledby="crisis-title"><h3 class="crisis__title" id="crisis-title">Um apoio agora</h3><div class="crisis__body"><p>Se você está pensando em se machucar, há gente disponível para conversar agora, de graça e em sigilo: <a href="tel:188">CVV · ligue 188</a> (24 horas, todos os dias).</p><p>Fale também com seu terapeuta ou com alguém de confiança. Esta gaveta não oferece aconselhamento.</p></div></div>`
+      : `<div class="q">${q ? `<ol class="q__list" aria-label="Perguntas reflexivas">${q.map((t) => `<li class="q__item">${esc(t)}</li>`).join('')}</ol><p class="q__foot" role="status">Salvas em 24 de dez. · geradas por ${PROVIDER().name}</p><div class="ai-row"><button type="button" class="btn btn--secondary" data-act="ask" ${state.busy === 'ask' ? 'aria-busy="true"' : ''}>${state.busy === 'ask' ? 'Gerando…' : 'Gerar novas perguntas'}</button></div>` : `<p class="ai-note">Uma ou duas perguntas curtas e abertas sobre esta nota, feitas sob demanda. Elas ficam salvas aqui para você reler depois.</p><div class="ai-row"><button type="button" class="btn btn--primary" data-act="ask" ${state.busy === 'ask' ? 'aria-busy="true"' : ''}>${state.busy === 'ask' ? 'Gerando…' : '✦ Gerar perguntas'}</button></div><p class="q__foot">Nada é enviado sem este toque. Contexto: esta nota, suas conexões e tags recentes.</p>`}</div>`;
+  }
+  return `<div class="app-shell">${header()}<main class="app-content">${noteCard(byId(3))}</main>${tabbar('inbox')}
+    <section class="ns" aria-label="Nota">${nsTop(n)}<div class="ns__body">${noteSheetBody(n, { ai: state.consent })}</div>${nsBar(true)}</section>
+    ${sheet(state.drawer === 'connect' ? 'Conectar com outra nota' : 'Pergunta IA', inner)}</div>`;
+}
+
+/* ---------- 5 · Pauta agrupada por tema ---------- */
+function pautaScreen() {
+  const items = state.notes.filter((n) => n.status === 'para_levar' || n.status === 'rola');
+  const groups = [['Trabalho e a necessidade de certeza', [1, 3, 4]], ['Descanso e culpa', [2]]];
+  const list = state.view === 'chrono'
+    ? `<div class="ai-row" style="margin-bottom:var(--space-2)"><button type="button" class="btn btn--secondary" data-act="group" ${state.busy === 'group' ? 'aria-busy="true"' : ''}>${state.busy === 'group' ? 'Agrupando…' : '✦ Agrupar por tema'}</button><span class="ai-note">Só visual: nenhuma nota é alterada.</span></div><div class="agenda-items" style="display:flex;flex-direction:column;gap:var(--space-3)">${items.map((n) => noteButton(n)).join('')}</div>`
+    : `<p class="ai-note" role="status">Temas sugeridos pela IA · toque num item para abrir a nota.</p>${groups.map(([t, ids]) => `<section class="theme-group" aria-label="${esc(t)}"><h3 class="theme-group__title">${esc(t)}<span class="theme-group__count">${ids.length} ${ids.length === 1 ? 'nota' : 'notas'}</span></h3>${ids.map((id) => noteButton(byId(id))).join('')}</section>`).join('')}`;
+  return `<div class="app-shell">${header()}<div class="scroll"><main class="app-content"><section class="sess" aria-label="Pauta" style="display:flex;flex-direction:column;gap:var(--space-3)">
+    <h2 style="font-family:var(--font-serif);font-size:22px;font-weight:600">Sessões</h2>
+    <div class="seg" role="radiogroup" aria-label="Ordem da pauta">${[['chrono', 'Ordem cronológica'], ['theme', 'Por tema']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${state.view === v}" data-act="view" data-view="${v}">${l}</button>`).join('')}</div>
+    <div class="card" style="gap:var(--space-1)"><span class="agenda-head__num" style="font-family:var(--font-serif);font-size:24px;font-weight:600">Sessão #7</span><span class="ai-note">Próxima consulta: 7 de janeiro</span></div>
+    <div style="display:flex;flex-direction:column;gap:var(--space-3)">${list}</div>
+    <button type="button" class="btn btn--primary" style="align-self:stretch">Fechar sessão</button>
+  </main></div>${tabbar('sessions')}</div>`;
+}
+
+/* ---------- render ---------- */
+function phone(surface) {
+  const cap = { consent: ['1 · Consentimento', ''], ajustes: ['2 · Ajustes › IA', ''], folha: ['3 · Folha da Nota', ''], gaveta: ['4 · Gavetas', `<div class="mini-seg" role="group" aria-label="Gaveta">${[['connect', '+ Conectar'], ['ask', '✦ Pergunta IA']].map(([v, l]) => `<button type="button" class="${state.drawer === v ? 'active' : ''}" data-act="drawer" data-drawer="${v}">${l}</button>`).join('')}</div>`], pauta: ['5 · Pauta por tema', ''] }[surface];
+  const screen = { consent: consentScreen, ajustes: ajustesScreen, folha: folhaScreen, gaveta: gavetaScreen, pauta: pautaScreen }[surface];
+  return `<figure class="figure"><figcaption class="phone-cap"><span>${cap[0]}</span>${cap[1]}</figcaption><div class="phone" data-theme="${state.theme}" data-surface="${surface}"><div class="screen">${statusbar()}${screen()}</div></div></figure>`;
+}
+function render() {
+  const list = state.surface === 'all' ? ['consent', 'folha', 'gaveta', 'pauta', 'ajustes'] : [state.surface];
+  stage.innerHTML = `<div class="row">${list.map(phone).join('')}</div>`;
+  document.querySelectorAll('.theme-switch button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeValue === state.theme)));
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.surface === state.surface));
+}
+function rerender() { render(); }
+function simulate(kind, ms, done) { state.busy = kind; rerender(); setTimeout(() => { state.busy = null; done(); rerender(); }, ms); }
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const n = byId(state.openId);
+  switch (el.dataset.act) {
+    case 'theme': state.theme = el.dataset.themeValue; render(); return;
+    case 'surface': state.surface = el.dataset.surface; render(); return;
+    case 'pick': toast('Sketch 008 aprovado ★ (simulação: o dono aprova pelo preview ao vivo).'); return;
+    case 'tab': state.surface = { inbox: 'folha', settings: 'ajustes', sessions: 'pauta' }[el.dataset.tab]; render(); return;
+    case 'consent-yes': state.consent = true; state.consentAt = '24 de dez.'; state.revokedAt = null; state.revokeConfirm = false; if (state.surface === 'consent') state.surface = 'folha'; render(); toast('Consentimento registrado em 24 de dez. Os recursos ✦ estão liberados.'); return;
+    case 'consent-no': state.surface = 'folha'; render(); toast('Tudo bem: nada foi enviado. Você pode autorizar depois em Ajustes › IA.'); return;
+    case 'revoke': state.revokeConfirm = true; render(); return;
+    case 'revoke-cancel': state.revokeConfirm = false; render(); return;
+    case 'revoke-confirm': state.consent = false; state.revokedAt = '24 de dez.'; state.revokeConfirm = false; state.organize = 'idle'; state.tagSuggest = false; state.radarSynth = false; state.connSuggest = false; state.questions = null; render(); toast('Consentimento revogado. Os recursos ✦ ficam desativados.'); return;
+    case 'organize': simulate('organize', 800, () => { state.organizeDraft = AI.organized; state.organize = 'preview'; }); toast('Organizando o texto (simulação de 0,8 s)…'); return;
+    case 'preview-input': return;
+    case 'organize-accept': n.text = state.organizeDraft; state.organize = 'idle'; render(); toast('Texto atualizado. O texto bruto continua igual.'); return;
+    case 'organize-discard': state.organize = 'idle'; render(); toast('Prévia descartada. Nada mudou na nota.'); return;
+    case 'tags': simulate('tags', 800, () => { state.tagSuggest = true; }); return;
+    case 'tag-accept': { const t = el.dataset.tag; if (!n.tags.includes(t)) n.tags.push(t); render(); toast('Tag adicionada: ' + t); return; }
+    case 'tag-toggle': { const t = el.dataset.tag; n.tags = n.tags.filter((x) => x !== t); render(); return; }
+    case 'tag-dismiss': state.tagSuggest = false; render(); return;
+    case 'radar': simulate('radar', 900, () => { state.radarSynth = true; }); return;
+    case 'drawer': state.drawer = el.dataset.drawer; if (state.surface !== 'gaveta') { state.surface = 'gaveta'; } render(); return;
+    case 'close-drawer': state.surface = 'folha'; render(); return;
+    case 'close-sheet': state.surface = 'pauta'; render(); return;
+    case 'conn-suggest': simulate('conn', 900, () => { state.connSuggest = true; }); return;
+    case 'link': { const id = Number(el.dataset.id); if (!n.conns.includes(id)) { n.conns.push(id); byId(id).conns.push(n.id); } state.connSuggest = false; render(); toast('Conectada nas duas folhas.'); return; }
+    case 'unlink': { const id = Number(el.dataset.id); n.conns = n.conns.filter((x) => x !== id); byId(id).conns = byId(id).conns.filter((x) => x !== n.id); render(); toast('Conexão desfeita nas duas folhas.'); return; }
+    case 'ask': simulate('ask', 900, () => { state.questions = AI.questions; }); return;
+    case 'view': state.view = el.dataset.view; render(); return;
+    case 'group': simulate('group', 900, () => { state.view = 'theme'; }); return;
+    case 'open-note': state.openId = Number(el.dataset.id); state.organize = 'idle'; state.tagSuggest = false; state.radarSynth = false; state.surface = 'folha'; render(); return;
+  }
+});
+document.addEventListener('input', (e) => { const el = e.target.closest('[data-act]'); if (!el) return; if (el.dataset.act === 'preview-input') state.organizeDraft = el.value; });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (state.surface === 'gaveta') { state.surface = 'folha'; rerender(); } return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-act="open-note"]')) { e.preventDefault(); e.target.click(); }
+});
+document.getElementById('tools-cap').addEventListener('click', () => { document.getElementById('tools').classList.toggle('open'); });
+document.addEventListener('click', (e) => { if (!e.target.closest('#tools')) document.getElementById('tools').classList.remove('open'); });
+document.getElementById('tool-theme').addEventListener('change', (e) => { state.theme = e.target.value; render(); });
+document.getElementById('tool-tall').addEventListener('click', () => stage.classList.toggle('tall'));
+document.getElementById('tool-crisis').addEventListener('change', (e) => { state.crisis = e.target.checked; state.drawer = 'ask'; if (state.surface !== 'all') state.surface = 'gaveta'; render(); });
+document.getElementById('tool-local').addEventListener('change', (e) => { state.localProvider = e.target.checked; render(); });
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+---
+sketch: 008
+name: ia-contida-fase-4
+question: "Como devem ser o consentimento destacado no 1º uso de IA, a transparência nos Ajustes, a Folha da Nota com ✦ Organizar texto, ✦ Sugerir tags, radar de padrões híbrido e ✦ Sugerir conexões, a gaveta ✦ Pergunta IA (com o bloco de acolhimento CVV 188) e a Pauta agrupada por tema — nos temas Claro e Cacau?"
+winner: null
+tags: [ia-contida, consentimento-lgpd, organizar-texto, tags-sugeridas, radar-de-padroes, conexoes-sugeridas, pergunta-ia, cvv-188, pauta-por-tema, ajustes, fase-4, tema-escuro]
+---
+
+# Sketch 008: IA Contida (Fase 4) · Claro e Cacau
+
+## Design Question
+Registrar as superfícies da Fase 4 (decisões D-01…D-07 de `04-CONTEXT.md`) em protótipos clicáveis nos dois temas aprovados, para o dono revisar antes de `/gsd-plan-phase 4`: o **consentimento destacado** no primeiro toque em qualquer recurso de IA, a seção de **transparência e revogação em Ajustes › IA**, a **Folha da Nota** com `✦ Organizar texto` (prévia comparável Aceitar/Descartar), `✦ Sugerir tags`, **radar de padrões híbrido** (local + `✦ Sintetizar padrão`), a gaveta `+ Conectar` com `✦ Sugerir conexões` (motivo curto), a gaveta `✦ Pergunta IA` (1–2 perguntas salvas, gerar novas, **estado de acolhimento factual com CVV 188**) e a **Pauta agrupada por tema**.
+
+## How to View
+Abrir `.planning/sketches/008-ia-contida-fase-4/index.html` (ou o preview ao vivo). No topo: **Tema: Claro | Cacau** (troca os 5 celulares ao mesmo tempo) e as abas **1 · Consentimento · 2 · Ajustes › IA · 3 · Folha da Nota · 4 · Gavetas · 5 · Pauta por tema · Todas**. "⚙ Ferramentas do sketch" tem tela inteira, tema e dois simuladores: **sinal de crise** (a gaveta Pergunta IA passa a mostrar só o bloco CVV) e **provedor local (Ollama)** (Ajustes e consentimento mudam de texto). Tokens idênticos a `themes/default.css` e `themes/dark-cacau.css` (o harness confere).
+
+## Superfícies e interações (tudo clicável)
+1. **Consentimento (1º uso de IA):** a Folha da Nota atrás com os botões `✦` **desabilitados** e a barra inferior com `✦ Pergunta IA` desabilitado ("autorize nos Ajustes"); por cima, um `role="alertdialog"` **destacado** (borda 2 px na cor principal): *"Antes de usar a IA"* com três fatos curtos (**O que é enviado** · **Para quem** · **O que nunca acontece**) e a linha legal (LGPD, art. 11, revogação em Ajustes › IA); botões `Entendi e autorizo` (primário) e `Agora não` (discreto). `Agora não` volta à folha com tudo desabilitado; `Entendi e autorizo` registra e libera os recursos `✦`.
+2. **Ajustes › IA:** cartão *Inteligência artificial* com as linhas **Provedor de IA** (`Groq API` + selo `API externa · sem retenção (ZDR)`, ou `Ollama (local)` + selo `Local · nada sai do servidor`), **Transcrição de voz** (mesmo formato — PRV-04), **Consentimento** (`Autorizado em 24 de dez.` / `Revogado em 24 de dez.` / `Ainda não autorizado`), a frase do que a IA faz só quando pedida e `Revogar consentimento` (confirmação inline em `alertdialog`) → estado revogado com `Autorizar a IA`.
+3. **Folha da Nota (IA autorizada):** linha de ações discretas `✦ Organizar texto` · `✦ Sugerir tags` (estado ocupado: `Organizando…` com `aria-busy`); **prévia comparável** em cartão (`Texto organizado · prévia · editável`, textarea editável, dica *"O texto bruto nunca muda"*, `Aceitar` / `Descartar` — aceitar atualiza só o texto limpo, a nota atrás continua igual até aceitar); **tags sugeridas** como chips fantasma (`+ Perfeccionismo`, `+ Decisão`) que viram chips sólidos com ✓ em 1 toque, com `Dispensar`; **Padrões** (radar híbrido): 3 recorrências **locais** com links diretos (`Ansiedade · 3 notas em 4 semanas · ver`) e o botão sob demanda `✦ Sintetizar padrão` → um parágrafo curto em serifa + as notas relacionadas; barra inferior com `✦ Pergunta IA` **ativado**.
+4. **Gaveta `+ Conectar`:** `✦ Sugerir conexões` acima da busca; ao tocar, *Sugestões da IA* com 2 candidatas, cada uma com **uma frase em itálico explicando por quê** e `Conectar` em 1 toque; as *Sugeridas localmente* (tags em comum) continuam abaixo.
+5. **Gaveta `✦ Pergunta IA`:** estado vazio explica a chamada sob demanda e o contexto enviado; `✦ Gerar perguntas` → 1–2 perguntas curtas e abertas em serifa (numeradas), `Salvas em 24 de dez. · geradas por Groq API`, `Gerar novas perguntas` (nenhum campo de chat); com o simulador de crise ligado, só o **bloco de acolhimento** (`Um apoio agora`: CVV · ligue 188, 24 h, grátis e sigiloso; falar com o terapeuta ou alguém de confiança; "esta gaveta não oferece aconselhamento") — sem perguntas, sem conselhos.
+6. **Pauta por tema:** por padrão `Ordem cronológica` com `✦ Agrupar por tema` e a dica *"Só visual: nenhuma nota é alterada"*; ao agrupar, o seletor `Ordem cronológica | Por tema` marca *Por tema* e a lista vira grupos com título curto em serifa e contagem (`Trabalho e a necessidade de certeza · 3 notas`, `Descanso e culpa · 1 nota`); tocar num item abre a Folha da Nota (o cartão é o botão, sem `aria-label`, como no app).
+
+## Validação
+- `verify.mjs` (Playwright + axe-core do `frontend/`, servindo o sketch por HTTP): tokens Claro/Cacau idênticos aos arquivos de tema; **axe WCAG 2.0/2.1 A+AA: 0 violações** em cada superfície e estado nos dois temas (consentimento, Ajustes, Folha, gaveta Conectar, gaveta Pergunta IA com perguntas, Pauta cronológica e por tema, e as 5 lado a lado); **71/71 checagens** (diálogo destacado com os três fatos e a citação legal,provedor e ZDR, `Agora não` não habilita nada, `Entendi e autorizo` libera os ✦, linhas de transparência e revogação nos Ajustes com confirmação, provedor local muda os textos, prévia editável com Aceitar/Descartar e o texto original intacto até aceitar, chips fantasma e `Dispensar`, radar local antes da IA e síntese com notas relacionadas, 2 sugestões de conexão com motivo terminando em ponto e vínculo em 1 toque, 1–2 perguntas terminando em `?` salvas com data e provedor e sem campo de chat, bloco CVV sem perguntas e sem linguagem de conselho, grupos com todos os itens exatamente uma vez, volta à ordem cronológica, toque abre a folha certa, e o estado revogado desabilita tudo de novo). Capturas em `/tmp/opencode/sketch008/`.
+- Achados de acessibilidade já incorporados (levam para o `04-UI-SPEC.md`): o diálogo de consentimento é `role="alertdialog"` com `aria-labelledby`/`aria-describedby` e foco inicial no botão primário; os botões ocupados usam `aria-busy="true"` com texto de progresso (o axe só lê o estado de repouso); os itens da Pauta são botões cujo conteúdo é o nome acessível (sem `aria-label`, para não cair em *label-content-name-mismatch*); os cartões de ocorrência do radar usam `aria-label` em vez de `id` para não duplicar ids quando as superfícies aparecem lado a lado.
+
+## What to Look For
+1. **Consentimento:** o cartão com borda na cor principal parece "específico e destacado" sem assustar? Os três fatos são curtos o bastante?
+2. **Ajustes › IA:** as linhas com selo (`API externa · sem retenção (ZDR)` / `Local · nada sai do servidor`) dizem em uma linha o que o dono precisa saber?
+3. **Folha da Nota:** a linha `✦ Organizar texto · ✦ Sugerir tags` fica discreta o bastante perto do texto? A prévia parece comparável (sem parecer que a nota já mudou)? Os chips fantasma se entendem como sugestões?
+4. **Radar de padrões:** as recorrências locais com `ver` são úteis sem a IA? A síntese em serifa com as notas relacionadas tem o tamanho certo?
+5. **Gaveta Pergunta IA:** as perguntas numeradas em serifa parecem convite e não tarefa? O bloco CVV 188 é acolhedor sem ser alarmante?
+6. **Pauta por tema:** os títulos de tema curtos (`Trabalho e a necessidade de certeza`) ajudam a preparar a sessão? A contagem por grupo basta?
+7. **Cacau:** os selos verdes (`sem retenção`, `Local`) e os chips fantasma continuam legíveis no escuro?
+
+## Open Questions (para o dono antes de `/gsd-plan-phase 4`)
+- Vencedor: aprovar este protótipo como está, ou ajustar (consentimento em tela cheia em vez de cartão sobre a folha? `Agora não` como texto simples?).
+- O consentimento vale para **todos** os recursos de IA de uma vez (como no sketch) ou um por recurso (organizar, conexões, perguntas)? Recomendado: um só, específico para "IA Contida" e revogável.
+- Quantas sugestões mostrar: 2–3 conexões, 3–5 tags, 2 temas por pauta em média (hoje: 2 conexões, 2 tags, 2 grupos).
+- O bloco CVV aparece **no lugar** das perguntas (como no sketch) ou também como rodapé discreto em todas as gavetas? Recomendado: só no lugar, quando há sinal de crise.
+- Nomes PT-BR: `✦ Organizar texto`, `✦ Sugerir tags`, `✦ Sintetizar padrão`, `✦ Sugerir conexões`, `✦ Pergunta IA`, `✦ Agrupar por tema`, `Entendi e autorizo`, `Agora não`, `Um apoio agora`.
