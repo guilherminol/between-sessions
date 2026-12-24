@@ -1,24 +1,195 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { strings } from '@/i18n';
 
-import * as inboxApi from '@/features/inbox/api';
-
+import { type AgendaRead, type AppointmentRead, getAgenda, getTimeline } from './api';
+import { PostSessionFlow } from './PostSessionFlow';
 import { SessionsPage } from './SessionsPage';
+import { SESSIONS_VIEW_KEY } from './viewPreference';
+
+vi.mock('./PostSessionFlow', () => ({
+  PostSessionFlow: vi.fn(({ agenda, onClose, onSaved }) => (
+    <div role="dialog" aria-label="flow">
+      <p>flow for session {agenda.number}</p>
+      <button type="button" onClick={onClose}>
+        close
+      </button>
+      <button type="button" onClick={() => onSaved({ ...session, number: agenda.number })}>
+        saved
+      </button>
+    </div>
+  )),
+}));
+vi.mock('./api', () => ({
+  getAgenda: vi.fn(),
+  setNextDate: vi.fn(),
+  setCommitmentDone: vi.fn(),
+  getTimeline: vi.fn(),
+  editSession: vi.fn(),
+  searchNotes: vi.fn(),
+}));
+
+const copy = strings.sessions;
+
+const session: AppointmentRead = {
+  id: 7,
+  number: 7,
+  held_on: '2026-12-24T00:00:00.000Z',
+  resonated: null,
+  mood: null,
+  triage: { citado: 0, rola: 0, nao_rolar: 0 },
+  commitments: [],
+  notes: [],
+};
+
+const agenda: AgendaRead = {
+  number: 7,
+  next_appointment_on: '2027-01-07',
+  commitments: [],
+  items: [
+    {
+      id: 12,
+      client_id: '11111111-1111-4111-8111-111111111111',
+      title: 'Culpa no domingo',
+      body: 'Depois de uma semana focado, senti culpa por querer um tempo só meu.',
+      occurred_at: '2026-12-23T22:40:00Z',
+      status: 'para_levar',
+      source: 'text',
+      raw_transcript: null,
+      tags: [],
+      has_audio: false,
+      created_at: '2026-12-23T22:40:00Z',
+      appointment_id: null,
+    },
+  ],
+  rolled_from: 6,
+};
+
+function radio(name: string): HTMLElement {
+  return screen.getByRole('radio', { name });
+}
 
 describe('SessionsPage', () => {
-  it('renders the static heading and the sentence with the agenda count', async () => {
-    vi.spyOn(inboxApi, 'countNotes').mockResolvedValue(3);
-    render(<SessionsPage />);
-    expect(screen.getByRole('heading', { name: strings.sessions.heading })).toBeInTheDocument();
-    expect(await screen.findByText(/3 nota\(s\) para levar/)).toBeInTheDocument();
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.mocked(getAgenda).mockReset();
+    vi.mocked(getTimeline).mockReset();
+    vi.mocked(getAgenda).mockResolvedValue(agenda);
+    vi.mocked(getTimeline).mockResolvedValue({ sessions: [], notes_since: [], last_held_on: null });
   });
 
-  it('keeps the static copy and shows no banner when the count fails', async () => {
-    vi.spyOn(inboxApi, 'countNotes').mockRejectedValue(new Error('network error'));
+  it('renders the Sessões title and the segmented view with Pauta checked by default', async () => {
     render(<SessionsPage />);
-    expect(screen.getByText(strings.sessions.bodyWithoutCount)).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: copy.title })).toBeInTheDocument();
+    const group = screen.getByRole('radiogroup', { name: copy.viewLabel });
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((r) => r.textContent),
+    ).toEqual([copy.viewAgenda, copy.viewTimeline]);
+    expect(radio(copy.viewAgenda)).toHaveAttribute('aria-checked', 'true');
+    expect(radio(copy.viewAgenda)).toHaveAttribute('tabindex', '0');
+    expect(radio(copy.viewTimeline)).toHaveAttribute('aria-checked', 'false');
+    expect(radio(copy.viewTimeline)).toHaveAttribute('tabindex', '-1');
+    expect(await screen.findByRole('heading', { name: 'Sessão #7' })).toBeInTheDocument();
+    expect(screen.queryByRole('search')).toBeNull();
+  });
+
+  it('arrow keys move focus AND check the neighbouring view; the timeline renders the search', async () => {
+    const user = userEvent.setup();
+    render(<SessionsPage />);
+    radio(copy.viewAgenda).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(radio(copy.viewTimeline)).toHaveFocus();
+    expect(radio(copy.viewTimeline)).toHaveAttribute('aria-checked', 'true');
+    expect(radio(copy.viewTimeline)).toHaveAttribute('tabindex', '0');
+    expect(radio(copy.viewAgenda)).toHaveAttribute('tabindex', '-1');
+    expect(await screen.findByRole('search', { name: copy.searchLabel })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sessão #7' })).toBeNull();
+    // wraps around like a native radio group (APG); Home and End go to the ends
+    await user.keyboard('{ArrowDown}');
+    expect(radio(copy.viewAgenda)).toHaveFocus();
+    expect(radio(copy.viewAgenda)).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard('{End}');
+    expect(radio(copy.viewTimeline)).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard('{Home}');
+    expect(radio(copy.viewAgenda)).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('switches by click and keeps the chosen view in sessionStorage across re-mounts', async () => {
+    const first = render(<SessionsPage />);
+    await userEvent.click(radio(copy.viewTimeline));
+    expect(await screen.findByRole('search', { name: copy.searchLabel })).toBeInTheDocument();
+    expect(sessionStorage.getItem(SESSIONS_VIEW_KEY)).toBe('timeline');
+    first.unmount();
+
+    render(<SessionsPage />);
+    expect(radio(copy.viewTimeline)).toHaveAttribute('aria-checked', 'true');
+    expect(await screen.findByRole('search', { name: copy.searchLabel })).toBeInTheDocument();
+    expect(getAgenda).toHaveBeenCalledTimes(1); // the agenda was never mounted again
+  });
+
+  it('falls back to Pauta when the stored view is unknown', () => {
+    sessionStorage.setItem(SESSIONS_VIEW_KEY, 'something-else');
+    render(<SessionsPage />);
+    expect(radio(copy.viewAgenda)).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('forwards onOpenNote from an agenda item and tolerates the default no-op', async () => {
+    const onOpenNote = vi.fn();
+    const first = render(<SessionsPage onOpenNote={onOpenNote} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Culpa no domingo/ }));
+    expect(onOpenNote).toHaveBeenCalledWith(12);
+    first.unmount();
+
+    render(<SessionsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /Culpa no domingo/ })); // no throw
+  });
+
+  it('Fechar sessão opens the post-session flow with the agenda; onSaved closes it and refetches the view', async () => {
+    render(<SessionsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: copy.closeSession }));
+    const flow = await screen.findByRole('dialog', { name: 'flow' });
+    expect(flow).toHaveTextContent('flow for session 7');
+    // React 19 calls a function component with (props, undefined): read the props directly
+    expect(vi.mocked(PostSessionFlow).mock.calls[0]?.[0]).toMatchObject({
+      agenda,
+      onClose: expect.any(Function),
+      onSaved: expect.any(Function),
+    });
+    expect(getAgenda).toHaveBeenCalledTimes(1);
+    await userEvent.click(within(flow).getByRole('button', { name: 'saved' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'flow' })).toBeNull());
+    await waitFor(() => expect(getAgenda).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('heading', { name: 'Sessão #7' })).toBeInTheDocument();
+  });
+
+  it('closing the flow from Voltar closes it without a refetch; onCloseSession overrides the built-in flow', async () => {
+    const first = render(<SessionsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: copy.closeSession }));
+    const flow = await screen.findByRole('dialog', { name: 'flow' });
+    await userEvent.click(within(flow).getByRole('button', { name: 'close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'flow' })).toBeNull());
+    expect(getAgenda).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    const onCloseSession = vi.fn();
+    render(<SessionsPage onCloseSession={onCloseSession} />);
+    await userEvent.click(await screen.findByRole('button', { name: copy.closeSession }));
+    expect(onCloseSession).toHaveBeenCalledWith(agenda);
+    expect(screen.queryByRole('dialog', { name: 'flow' })).toBeNull();
+  });
+
+  it('renders the note sheet slot under the active view and refetches when refreshKey changes', async () => {
+    const { rerender } = render(
+      <SessionsPage refreshKey={0} noteSheet={<div role="dialog" aria-label="sheet" />} />,
+    );
+    await screen.findByRole('dialog', { name: 'sheet' });
+    await screen.findByRole('heading', { name: 'Sessão #7' });
+    expect(getAgenda).toHaveBeenCalledTimes(1);
+    rerender(<SessionsPage refreshKey={1} noteSheet={<div role="dialog" aria-label="sheet" />} />);
+    await waitFor(() => expect(getAgenda).toHaveBeenCalledTimes(2));
   });
 });
