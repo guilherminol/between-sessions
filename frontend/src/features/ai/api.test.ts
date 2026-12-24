@@ -36,8 +36,22 @@ const STATUS: AiStatus = {
 };
 
 const LOCAL = [
-  { kind: 'tag', tag: 'Ansiedade', count: 4, weeks: 6, note_ids: [1, 2, 3, 4] },
+  {
+    kind: 'tag',
+    tag: 'Ansiedade',
+    count: 4,
+    weeks: 6,
+    note_ids: [1, 2],
+    notes: [
+      { id: 1, title: 'Cena de série' },
+      { id: 2, title: 'Reunião de terça' },
+    ],
+  },
 ] as const;
+const RELATED = [
+  { id: 1, title: 'Cena de série' },
+  { id: 2, title: 'Reunião de terça' },
+];
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -188,19 +202,33 @@ describe('ai/api — feature calls', () => {
   it('localPatterns reads both recurrence kinds (tag and linked)', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
-        local: [...LOCAL, { kind: 'linked', tag: 'Culpa', count: 2, weeks: 3, note_ids: [9, 11] }],
+        local: [
+          ...LOCAL,
+          {
+            kind: 'linked',
+            tag: '',
+            count: 2,
+            weeks: 3,
+            note_ids: [9, 11],
+            notes: [
+              { id: 9, title: 'Culpa no domingo' },
+              { id: 11, title: 'Trabalho e ansiedade' },
+            ],
+          },
+        ],
       }),
     );
     const outcome = await localPatterns(7);
     expect(outcome.ok && outcome.value.local.map((line) => line.kind)).toEqual(['tag', 'linked']);
   });
 
-  it('synthesizePattern posts to /patterns and reads {local, synth, note_ids}', async () => {
+  it('synthesizePattern posts to /patterns and reads {local, synth, note_ids, related}', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         local: LOCAL,
         synth: 'A culpa aparece depois de cada não dito.',
         note_ids: [1, 2],
+        related: RELATED,
       }),
     );
     const outcome = await synthesizePattern(7);
@@ -212,6 +240,7 @@ describe('ai/api — feature calls', () => {
         local: LOCAL,
         synth: 'A culpa aparece depois de cada não dito.',
         note_ids: [1, 2],
+        related: RELATED,
       },
     });
   });

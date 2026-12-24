@@ -42,13 +42,19 @@ export const aiStatusSchema = z.object({
 });
 export type AiStatus = z.infer<typeof aiStatusSchema>;
 
-/** One local recurrence of the pattern radar (SQL on the server, no provider call). */
+/** A note the client can link to: id and title, never the body. */
+export const noteRefSchema = z.object({ id: z.number().int(), title: z.string() });
+export type NoteRef = z.infer<typeof noteRefSchema>;
+
+/** One local recurrence of the pattern radar (SQL on the server, no provider call); `notes`
+ *  mirrors `note_ids` with the titles the radar links to. */
 export const localPatternSchema = z.object({
   kind: z.enum(['tag', 'linked']),
   tag: z.string(),
   count: z.number().int(),
   weeks: z.number().int(),
   note_ids: z.array(z.number().int()),
+  notes: z.array(noteRefSchema),
 });
 export type LocalPattern = z.infer<typeof localPatternSchema>;
 
@@ -63,6 +69,8 @@ export const connectionsSchema = z.object({
 export const synthesisSchema = localPatternsSchema.extend({
   synth: z.string(),
   note_ids: z.array(z.number().int()),
+  /** The titles of the synthesized `note_ids`, for the "Notas relacionadas" links. */
+  related: z.array(noteRefSchema),
 });
 export const questionsSchema = z.object({ questions: z.array(z.string()).min(1).max(2) });
 export const themesSchema = z.object({

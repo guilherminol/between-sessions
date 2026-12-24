@@ -31,6 +31,9 @@ const NOTE: Note = {
   tags: [{ id: 1, name: 'Ansiedade', kind: 'emotion' }],
   has_audio: true,
   appointment_id: null,
+  // Phase 4 (D-05): the saved reflective questions, exposed by GET /api/notes/{id}.
+  ai_questions: ['O que você percebeu nesse momento?'],
+  ai_questions_at: '2026-12-24T10:00:05-03:00',
   created_at: '2026-12-24T10:00:05-03:00',
 };
 
@@ -248,8 +251,9 @@ describe('notes strings', () => {
     expect(strings.notes.status.rola).toBe('Rola');
     expect(strings.notes.status.nao_rolar).toBe('Não rolar');
     expect(strings.notes.barAsk).toBe('Pergunta IA');
-    expect(strings.notes.barAskSoon).toBe('em breve');
-    expect(strings.notes.barAskTitle).toBe('Em breve (Fase 4)');
+    // Phase 4 (plan 04-03): the "em breve" placeholder of the bar button is gone for good.
+    expect('barAskSoon' in strings.notes).toBe(false);
+    expect('barAskTitle' in strings.notes).toBe(false);
     expect(strings.notes.saveError).toBe('Não foi possível salvar. Tente de novo.');
   });
 

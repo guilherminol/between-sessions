@@ -1,13 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { strings } from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { interpolate } from '@/lib/format';
+
+import * as aiApi from '@/features/ai/api';
+import { getAiConsentState, resetAiConsentForTests } from '@/features/ai/useAiConsent';
 
 import {
   candidates,
@@ -31,7 +34,17 @@ vi.mock('./api', async () => {
 });
 
 const NOTE = note();
+const n = strings.notes;
 const BYTES = new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'audio/webm' });
+/** `GET /api/ai/status` in the sheet tests: consent already given, Groq with ZDR. */
+const AI_GIVEN: aiApi.AiStatus = {
+  provider: 'groq',
+  model: 'openai/gpt-oss-120b',
+  local: false,
+  zdr: true,
+  consent: { given: true, at: '2026-12-24T10:00:00-03:00' },
+  stt: { provider: 'groq', local: false },
+};
 
 function renderSheet(props: Partial<NoteSheetProps> = {}) {
   const onClose = vi.fn();
@@ -503,7 +516,7 @@ describe('NoteSheet', () => {
       expect(screen.getByText(LINKED.title)).toBeInTheDocument();
     });
 
-    it('has a toolbar with Texto bruto, Conectar and a disabled Pergunta IA with the visible em breve', async () => {
+    it('has a toolbar with Texto bruto, Conectar and Pergunta IA (the Phase 4 drawer opens below)', async () => {
       renderSheet();
       await screen.findByRole('heading', { name: NOTE.title });
       const bar = screen.getByRole('toolbar');
@@ -511,12 +524,9 @@ describe('NoteSheet', () => {
       expect(within(bar).getByRole('button', { name: strings.notes.barRaw })).toBeEnabled();
       expect(within(bar).getByRole('button', { name: strings.notes.barConnect })).toBeEnabled();
       const ask = within(bar).getByRole('button', { name: new RegExp(strings.notes.barAsk) });
-      expect(ask).toBeDisabled();
-      expect(ask).toHaveAttribute('aria-disabled', 'true');
-      expect(ask).toHaveAttribute('title', strings.notes.barAskTitle);
-      expect(within(ask).getByText(strings.notes.barAskSoon)).toBeVisible();
-      await userEvent.click(ask);
-      expect(screen.queryByRole('dialog', { name: strings.notes.connectTitle })).toBeNull();
+      // Phase 4: no "em breve" placeholder; the button is a real door to the Pergunta IA drawer.
+      expect(ask).not.toHaveAttribute('title');
+      expect(ask).toHaveAccessibleName(strings.notes.barAsk);
     });
 
     it('Texto bruto opens a drawer named Transcrição bruta with the verbatim mono text; Escape closes only the drawer', async () => {
@@ -632,6 +642,155 @@ describe('NoteSheet', () => {
         expect(screen.queryByRole('dialog', { name: strings.notes.connectTitle })).toBeNull(),
       );
     });
+  });
+});
+
+describe('NoteSheet · Phase 4 (contained AI, plan 04-03)', () => {
+  beforeEach(() => {
+    resetAiConsentForTests();
+    vi.spyOn(aiApi, 'getAiStatus').mockResolvedValue(AI_GIVEN);
+    vi.spyOn(aiApi, 'organizeText').mockResolvedValue({ ok: true, value: { body: 'ok' } });
+    vi.spyOn(aiApi, 'suggestTags').mockResolvedValue({ ok: true, value: { tags: [] } });
+    vi.spyOn(aiApi, 'localPatterns').mockResolvedValue({ ok: true, value: { local: [] } });
+    vi.spyOn(aiApi, 'synthesizePattern').mockResolvedValue({
+      ok: true,
+      value: { local: [], synth: '', note_ids: [], related: [] },
+    });
+    vi.spyOn(aiApi, 'askQuestions').mockResolvedValue({
+      ok: true,
+      value: { questions: [] },
+    });
+    vi.spyOn(aiApi, 'suggestConnections').mockResolvedValue({
+      ok: true,
+      value: { suggestions: [] },
+    });
+  });
+
+  it('renders the ✦ action row under the note text and nothing AI-related before a tap', async () => {
+    renderSheet({ onOpenNote: vi.fn() });
+    await screen.findByRole('heading', { name: NOTE.title });
+    const row = screen.getByRole('group', { name: n.aiActionsLabel });
+    expect(row).toHaveClass('ai-actions');
+    expect(within(row).getByRole('button', { name: n.aiOrganize })).toBeEnabled();
+    expect(within(row).getByRole('button', { name: n.aiTags })).toBeEnabled();
+    // DOM order: the row follows the text and precedes the tags block.
+    const text = screen.getByText(verbatim(NOTE.body));
+    expect(text.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Nothing AI runs before a tap: only the radar's local SQL read happens on open (D-03).
+    expect(aiApi.localPatterns).toHaveBeenCalledTimes(1);
+    expect(aiApi.getAiStatus).not.toHaveBeenCalled();
+    expect(aiApi.organizeText).not.toHaveBeenCalled();
+    expect(aiApi.suggestTags).not.toHaveBeenCalled();
+    expect(aiApi.synthesizePattern).not.toHaveBeenCalled();
+    expect(aiApi.askQuestions).not.toHaveBeenCalled();
+  });
+
+  it('✦ Organizar texto opens the preview; Aceitar PATCHes only body and the raw transcript is never sent', async () => {
+    vi.spyOn(aiApi, 'organizeText').mockResolvedValue({
+      ok: true,
+      value: { body: 'Percebi que penso tanto antes de agir que travo.' },
+    });
+    renderSheet();
+    await screen.findByRole('heading', { name: NOTE.title });
+    await userEvent.click(screen.getByRole('button', { name: n.aiOrganize }));
+    const preview = await screen.findByRole('region', { name: n.aiPreviewTitle });
+    expect(preview).toHaveTextContent(n.aiPreviewHint);
+    // The note text is still the original until Aceitar.
+    expect(screen.getByText(verbatim(NOTE.body))).toBeInTheDocument();
+    await userEvent.click(within(preview).getByRole('button', { name: n.aiAccept }));
+    await waitFor(() =>
+      expect(updateNote).toHaveBeenCalledWith(7, {
+        body: 'Percebi que penso tanto antes de agir que travo.',
+      }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(n.aiAccepted);
+    expect(screen.queryByRole('region', { name: n.aiPreviewTitle })).toBeNull();
+    // Nothing but `body` was ever sent: the raw transcript is immutable.
+    const patches = vi.mocked(updateNote).mock.calls.map((call) => call[1]);
+    expect(patches.every((patch) => Object.keys(patch).length === 1 && 'body' in patch)).toBe(true);
+  });
+
+  it('the bar ✦ Pergunta IA is enabled with consent, opens the drawer, and Escape closes it with focus back on the button', async () => {
+    vi.spyOn(aiApi, 'askQuestions').mockResolvedValue({
+      ok: true,
+      value: { questions: ['O que você percebeu nesse momento?'] },
+    });
+    renderSheet();
+    await screen.findByRole('heading', { name: NOTE.title });
+    const bar = screen.getByRole('toolbar');
+    const ask = within(bar).getByRole('button', { name: n.barAsk });
+    expect(ask).toBeEnabled();
+    expect(within(ask).queryByText(/em breve/)).toBeNull();
+    await userEvent.click(ask);
+    const drawer = await screen.findByRole('dialog', { name: n.askTitle });
+    expect(drawer).toHaveAttribute('aria-modal', 'true');
+    expect(within(drawer).getByText(n.askEmptyBody)).toBeInTheDocument();
+    expect(aiApi.askQuestions).not.toHaveBeenCalled(); // nothing AI on open
+    await userEvent.click(within(drawer).getByRole('button', { name: n.askGenerate }));
+    const list = await screen.findByRole('list', { name: n.askLabel });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(drawer).not.toBeInTheDocument());
+    await waitFor(() => expect(ask).toHaveFocus());
+    expect(aiApi.askQuestions).toHaveBeenCalledTimes(1);
+  });
+
+  it('the pattern radar sits between the tags block and the connections, reading only the local part on open', async () => {
+    vi.mocked(aiApi.localPatterns).mockResolvedValue({
+      ok: true,
+      value: {
+        local: [
+          {
+            kind: 'tag',
+            tag: 'Ansiedade',
+            count: 2,
+            weeks: 2,
+            note_ids: [3, 7],
+            notes: [
+              { id: 3, title: 'Outra nota' },
+              { id: 7, title: NOTE.title },
+            ],
+          },
+        ],
+      },
+    });
+    renderSheet();
+    await screen.findByRole('heading', { name: NOTE.title });
+    const radar = await screen.findByRole('region', { name: n.radarTitle });
+    const tagsEditor = screen.getByRole('button', { name: 'Cansaço' }).closest('.vs-tags');
+    const connections = document.querySelector('.ns__block--connections');
+    expect(tagsEditor).not.toBeNull();
+    expect(connections).not.toBeNull();
+    expect(
+      tagsEditor!.compareDocumentPosition(radar) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      radar.compareDocumentPosition(connections!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(radar).getByRole('list', { name: n.radarLocalLabel })).toHaveTextContent(
+      interpolate(n.radarTagWeeksOther, { tag: 'Ansiedade', n: 2, weeks: 2 }),
+    );
+    expect(aiApi.localPatterns).toHaveBeenCalledWith(7);
+    expect(aiApi.synthesizePattern).not.toHaveBeenCalled();
+    expect(aiApi.getAiStatus).not.toHaveBeenCalled();
+  });
+
+  it('the bar ✦ Pergunta IA is disabled with the consentRequired hint once consent was declined', async () => {
+    vi.mocked(aiApi.getAiStatus).mockResolvedValue({
+      ...AI_GIVEN,
+      consent: { given: false, at: null },
+    });
+    renderSheet();
+    await screen.findByRole('heading', { name: NOTE.title });
+    const ask = within(screen.getByRole('toolbar')).getByRole('button', { name: n.barAsk });
+    // The store learns the status lazily: the first ✦ tap resolves it; here we prime it through
+    // the row's organize button (decline path is the AiActions test's job) — so prime via ensure.
+    await act(async () => {
+      await getAiConsentState().refresh();
+    });
+    await waitFor(() => expect(ask).toBeDisabled());
+    expect(screen.getAllByText(strings.ai.status.consentRequired).length).toBeGreaterThan(0);
+    expect(within(ask).queryByText(/em breve/)).toBeNull();
   });
 });
 

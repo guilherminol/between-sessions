@@ -1,18 +1,26 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { strings } from '@/i18n';
 import { formatRelativeDay } from '@/lib/datetime';
 import { TagEditor, type ReviewTag } from '@/features/voice/ui/TagEditor';
 import { useFocusTrap } from '@/features/voice/ui/useFocusTrap';
+import { ConsentGate } from '@/features/ai/ConsentGate';
+import { useAiConsent } from '@/features/ai/useAiConsent';
 
 import { type Note } from './api';
+import { AiActions } from './AiActions';
 import { AudioPlayer } from './AudioPlayer';
 import { ConfirmBlock } from './ConfirmBlock';
 import { ConnectDrawer } from './ConnectDrawer';
 import { ConnectionsBlock } from './ConnectionsBlock';
+import { OrganizePreview } from './OrganizePreview';
+import { PatternRadar } from './PatternRadar';
+import { QuestionsDrawer } from './QuestionsDrawer';
 import { RawDrawer } from './RawDrawer';
 import { StatusMenu } from './StatusMenu';
+import { TagSuggestions } from './TagSuggestions';
+import { useAutoGrow } from './useAutoGrow';
 import { useConnections, useNote } from './useNote';
 
 import '../voice/ui/voice.css';
@@ -23,8 +31,16 @@ const TITLE_ID = 'note-sheet-title';
 const TITLE_MAX = 80;
 const BODY_MAX = 20_000;
 
-/** The two drawers of the bottom bar (C15): the raw transcript and the connections. */
-type DrawerKind = 'raw' | 'connect';
+/** The drawers of the bottom bar (C15, C8): the raw transcript, the connections, the AI questions. */
+type DrawerKind = 'raw' | 'connect' | 'ask';
+
+/** The sheet-session AI state of one note (Phase 4): preview, suggested tags, last ✦ notice. */
+interface AiDraft {
+  id: number;
+  preview: string | null;
+  tagSuggestions: string[] | null;
+  notice: string | null;
+}
 
 export interface NoteSheetProps {
   noteId: number;
@@ -35,16 +51,6 @@ export interface NoteSheetProps {
   onDeleted: (noteId: number) => void;
   /** Opens another note in the same sheet (a connection from the drawer). */
   onOpenNote?: (noteId: number) => void;
-}
-
-/** Auto-grow: the textarea follows its content (one line for the title, the whole text for the body). */
-function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, value: string): void {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    if (el.scrollHeight > 0) el.style.height = `${el.scrollHeight}px`;
-  }, [ref, value]);
 }
 
 interface EditNoteFormProps {
@@ -140,9 +146,27 @@ export function NoteSheet({
   const [deleting, setDeleting] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [drawer, setDrawer] = useState<DrawerKind | null>(null);
+  // Phase 4 (contained AI): the organize preview, the tag suggestions and the ✦ notice belong
+  // to one note — tagged with its id like `useNote`, so another note in the same sheet starts
+  // from a clean state without an effect.
+  const ai = useAiConsent();
+  const [aiDraft, setAiDraft] = useState<AiDraft | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const editing = editTarget === noteId;
   const confirmingDelete = deleteTarget === noteId;
+  const draft = aiDraft?.id === noteId ? aiDraft : null;
+  const preview = draft?.preview ?? null;
+  const tagSuggestions = draft?.tagSuggestions ?? null;
+  const aiNotice = draft?.notice ?? null;
+  const patchDraft = (patch: Partial<AiDraft>) =>
+    setAiDraft((prev) => ({
+      id: noteId,
+      preview: null,
+      tagSuggestions: null,
+      notice: null,
+      ...prev,
+      ...patch,
+    }));
 
   // The close/Escape callbacks must keep their identity: the focus trap resets focus whenever
   // `onEscape` changes. Both refuse while a save or a deletion is in flight; the latest prop,
@@ -213,6 +237,12 @@ export function NoteSheet({
     } finally {
       setDeleting(false);
     }
+  };
+
+  /** `Aceitar` of the organize preview: the Phase 3 PATCH with `body` only (D-04); rethrows. */
+  const acceptOrganize = async (body: string) => {
+    setActionFailed(false);
+    await update({ body });
   };
 
   /** A connection tapped in the drawer: the same sheet shows that note from its clean state. */
@@ -314,6 +344,35 @@ export function NoteSheet({
                   {strings.notes.edit}
                 </Button>
               </div>
+              {/* Phase 4 (D-04): on demand only; the preview is the only door to `body`. */}
+              <AiActions
+                noteId={note.id}
+                text={note.body}
+                given={ai.given}
+                onPreview={(body) => patchDraft({ notice: null, preview: body })}
+                onTags={(tags) => patchDraft({ tagSuggestions: tags })}
+              />
+              {preview !== null ? (
+                <OrganizePreview
+                  key={preview}
+                  initial={preview}
+                  onAccept={(body) => acceptOrganize(body)}
+                  onClose={(result) =>
+                    patchDraft({
+                      preview: null,
+                      notice:
+                        result === 'accepted'
+                          ? strings.notes.aiAccepted
+                          : strings.notes.aiDiscarded,
+                    })
+                  }
+                />
+              ) : null}
+              {aiNotice ? (
+                <p className="ns__hint" role="status">
+                  {aiNotice}
+                </p>
+              ) : null}
             </>
           ) : null}
 
@@ -324,10 +383,24 @@ export function NoteSheet({
               onChange={(next) => void run(() => update({ tags: next }))}
             />
           ) : null}
+          {note && tagSuggestions !== null ? (
+            <TagSuggestions
+              suggestions={tagSuggestions}
+              selected={tags}
+              onAdd={(tag) => {
+                patchDraft({ tagSuggestions: null });
+                void run(() => update({ tags: [...tags, tag] }));
+              }}
+              onDismiss={() => patchDraft({ tagSuggestions: null })}
+            />
+          ) : null}
 
           {note?.has_audio ? (
             <AudioPlayer noteId={note.id} onErased={() => merge({ has_audio: false })} />
           ) : null}
+
+          {/* Phase 4 (D-03): the hybrid radar — local lines on open, the synthesis on demand. */}
+          {note ? <PatternRadar noteId={note.id} given={ai.given} onOpenNote={onOpenNote} /> : null}
 
           {note ? (
             <ConnectionsBlock
@@ -381,19 +454,17 @@ export function NoteSheet({
               </i>
               {strings.notes.barConnect}
             </button>
-            {/* Phase 4 ships the pattern radar; until then the button stays visible and disabled. */}
+            {/* Phase 4 (D-05): the ✦ Pergunta IA drawer; off once consent was declined. */}
             <button
               type="button"
               className="ns__bar-btn"
-              disabled
-              aria-disabled="true"
-              title={strings.notes.barAskTitle}
+              onClick={() => setDrawer('ask')}
+              disabled={ai.given === false}
             >
               <i className="ns__bar-glyph" aria-hidden="true">
                 ✦
               </i>
               {strings.notes.barAsk}
-              <small className="ns__bar-soon">{strings.notes.barAskSoon}</small>
             </button>
           </div>
         ) : null}
@@ -408,8 +479,23 @@ export function NoteSheet({
             onClose={closeDrawer}
             onChange={reloadConnections}
             onOpenNote={openNote}
+            given={ai.given}
           />
         ) : null}
+        {drawer === 'ask' && note ? (
+          <QuestionsDrawer
+            key={note.id}
+            noteId={note.id}
+            saved={note.ai_questions}
+            savedAt={note.ai_questions_at}
+            provider={ai.status?.provider ?? null}
+            given={ai.given}
+            onClose={closeDrawer}
+            onSaved={(questions, at) => merge({ ai_questions: questions, ai_questions_at: at })}
+          />
+        ) : null}
+        {/* Phase 4 (D-06): the highlighted consent, opened by the first ✦ tap of this sheet. */}
+        <ConsentGate />
       </div>
     </div>
   );

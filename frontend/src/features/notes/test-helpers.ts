@@ -16,6 +16,8 @@ export function note(overrides: Partial<Note> = {}): Note {
     tags: [{ id: 1, name: 'Ansiedade', kind: 'emotion' }],
     has_audio: false,
     appointment_id: null,
+    ai_questions: null,
+    ai_questions_at: null,
     created_at: new Date().toISOString(),
     ...overrides,
   };

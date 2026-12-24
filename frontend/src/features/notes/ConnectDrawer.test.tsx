@@ -1,7 +1,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { AiStatus } from '@/features/ai/api';
+import * as aiApi from '@/features/ai/api';
+import { ConsentGate } from '@/features/ai/ConsentGate';
+import { resetAiConsentForTests } from '@/features/ai/useAiConsent';
 import { strings } from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { interpolate } from '@/lib/format';
@@ -13,6 +18,16 @@ vi.mock('./api', async () => {
   const { mockNotesApi } = await import('./test-helpers');
   return mockNotesApi();
 });
+
+/** `GET /api/ai/status` in the drawer tests: consent already given, Groq with ZDR. */
+const AI_GIVEN: AiStatus = {
+  provider: 'groq',
+  model: 'openai/gpt-oss-120b',
+  local: false,
+  zdr: true,
+  consent: { given: true, at: '2026-12-24T10:00:00-03:00' },
+  stt: { provider: 'groq', local: false },
+};
 
 const LINKED: Connection = {
   id: 9,
@@ -53,7 +68,14 @@ function renderDrawer(props: Partial<ConnectDrawerProps> = {}) {
   const onClose = vi.fn();
   const onChange = vi.fn<(list?: Connection[]) => Promise<void>>(async () => undefined);
   const utils = render(
-    <ConnectDrawer noteId={7} connections={[]} onClose={onClose} onChange={onChange} {...props} />,
+    <ConnectDrawer
+      noteId={7}
+      connections={[]}
+      onClose={onClose}
+      onChange={onChange}
+      given={null}
+      {...props}
+    />,
   );
   return { ...utils, onClose, onChange };
 }
@@ -218,5 +240,169 @@ describe('ConnectDrawer', () => {
     await userEvent.click(backdrop as HTMLElement);
     expect(onClose).toHaveBeenCalledTimes(2);
     document.removeEventListener('keydown', listener);
+  });
+});
+
+/** Phase 4 (plan 04-03, C7): `✦ Sugerir conexões` — the LLM over the local candidates, on demand. */
+describe('ConnectDrawer · ✦ Sugerir conexões (C7)', () => {
+  const SUGGESTED = [
+    { note_id: 11, reason: 'As duas notas falam sobre o mesmo medo de errar.' },
+    { note_id: 12, reason: 'A mesma busca por certeza aparece nas duas.' },
+  ];
+
+  beforeEach(() => {
+    resetAiConsentForTests();
+    vi.spyOn(aiApi, 'getAiStatus').mockResolvedValue(AI_GIVEN);
+    vi.spyOn(aiApi, 'suggestConnections').mockResolvedValue({
+      ok: true,
+      value: { suggestions: SUGGESTED },
+    });
+    vi.mocked(candidates).mockResolvedValue(SUGGESTIONS);
+  });
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.restoreAllMocks();
+  });
+
+  function renderAiDrawer(props: Partial<ConnectDrawerProps> = {}) {
+    const onClose = vi.fn();
+    const onChange = vi.fn<(list?: Connection[]) => Promise<void>>(async () => undefined);
+    render(
+      <>
+        <ConnectDrawer
+          noteId={7}
+          connections={[]}
+          onClose={onClose}
+          onChange={onChange}
+          given={null}
+          {...props}
+        />
+        <ConsentGate />
+      </>,
+    );
+    return { onClose, onChange };
+  }
+
+  it('sits above the search and does nothing on open', async () => {
+    renderAiDrawer();
+    const dialog = await screen.findByRole('dialog', { name: strings.notes.connectTitle });
+    const button = within(dialog).getByRole('button', { name: strings.notes.aiConnect });
+    expect(button).toBeEnabled();
+    const search = within(dialog).getByRole('searchbox', {
+      name: strings.notes.connectSearchLabel,
+    });
+    expect(button.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(aiApi.suggestConnections).not.toHaveBeenCalled();
+    expect(screen.queryByRole('list', { name: strings.notes.aiSuggestions })).toBeNull();
+  });
+
+  it('disabled with the consentRequired hint once consent was declined', async () => {
+    renderAiDrawer({ given: false });
+    const button = await screen.findByRole('button', { name: strings.notes.aiConnect });
+    expect(button).toBeDisabled();
+    expect(screen.getByText(strings.ai.status.consentRequired)).toHaveAttribute('role', 'alert');
+    await userEvent.click(button);
+    expect(aiApi.suggestConnections).not.toHaveBeenCalled();
+  });
+
+  it('a tap asks consent, calls suggestConnections(7) and lists the suggestions with the italic reason and Conectar', async () => {
+    let release!: (value: Awaited<ReturnType<typeof aiApi.suggestConnections>>) => void;
+    vi.mocked(aiApi.suggestConnections).mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    renderAiDrawer();
+    const button = await screen.findByRole('button', { name: strings.notes.aiConnect });
+    await userEvent.click(button);
+    await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'));
+    expect(button).toHaveTextContent(strings.notes.aiConnecting);
+    expect(button).toBeDisabled();
+    expect(aiApi.getAiStatus).toHaveBeenCalledTimes(1);
+    release({ ok: true, value: { suggestions: SUGGESTED } });
+    await waitFor(() => expect(aiApi.suggestConnections).toHaveBeenCalledWith(7));
+    const list = await screen.findByRole('list', { name: strings.notes.aiSuggestions });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(within(items[0]!).getByText('Trabalho e ansiedade')).toHaveClass('sug__title');
+    expect(within(items[0]!).getByText(SUGGESTED[0]!.reason)).toHaveClass('sug__reason');
+    expect(screen.getByText(strings.notes.aiSuggestionsAbout)).toBeInTheDocument();
+    expect(button).not.toHaveAttribute('aria-busy');
+  });
+
+  it('Conectar links in one tap through the Phase 3 route, the item moves to the linked list and leaves the suggestions', async () => {
+    // The sheet reloads both lists after a link: the harness answers onChange with the linked note.
+    const onChange = vi.fn<(list?: Connection[]) => Promise<void>>(async () => undefined);
+    function Harness() {
+      const [connections, setConnections] = useState<Connection[]>([]);
+      return (
+        <ConnectDrawer
+          noteId={7}
+          connections={connections}
+          onClose={vi.fn()}
+          given={null}
+          onChange={async () => {
+            await onChange();
+            setConnections([{ ...LINKED, id: 11, title: 'Trabalho e ansiedade' }]);
+          }}
+        />
+      );
+    }
+    render(
+      <>
+        <Harness />
+        <ConsentGate />
+      </>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: strings.notes.aiConnect }));
+    const list = await screen.findByRole('list', { name: strings.notes.aiSuggestions });
+    await userEvent.click(
+      within(list).getAllByRole('button', { name: strings.notes.connectAction })[0]!,
+    );
+    await waitFor(() => expect(link).toHaveBeenCalledWith(7, 11));
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    // Now linked (the Phase 3 route answered the linked list), no longer suggested.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('list', { name: strings.notes.connectionsSection }),
+      ).toHaveTextContent('Trabalho e ansiedade'),
+    );
+    expect(
+      within(list).queryAllByRole('button', { name: strings.notes.connectAction }),
+    ).toHaveLength(1);
+  });
+
+  it('says everything the AI found is already connected', async () => {
+    vi.mocked(aiApi.suggestConnections).mockResolvedValue({
+      ok: true,
+      value: { suggestions: [{ note_id: 9, reason: 'já conectada' }] },
+    });
+    renderAiDrawer({ connections: [LINKED] });
+    await userEvent.click(await screen.findByRole('button', { name: strings.notes.aiConnect }));
+    expect(await screen.findByText(strings.notes.aiSuggestionsNone)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: strings.notes.aiSuggestions })).toBeNull();
+  });
+
+  it('crisis shows the CVV block in place of the suggestions; refused and error show their copy', async () => {
+    vi.mocked(aiApi.suggestConnections)
+      .mockResolvedValueOnce({ ok: false, reason: 'crisis' })
+      .mockResolvedValueOnce({ ok: false, reason: 'refused' })
+      .mockResolvedValueOnce({ ok: false, reason: 'error' });
+    renderAiDrawer();
+    const button = await screen.findByRole('button', { name: strings.notes.aiConnect });
+    await userEvent.click(button);
+    expect(await screen.findByRole('region', { name: strings.ai.crisis.title })).toHaveTextContent(
+      '188',
+    );
+    await userEvent.click(button);
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(strings.ai.status.refused),
+    );
+    await userEvent.click(button);
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(strings.ai.status.error),
+    );
+    // The local candidates stay below in every case.
+    expect(await screen.findByText('Trabalho e ansiedade')).toBeInTheDocument();
   });
 });

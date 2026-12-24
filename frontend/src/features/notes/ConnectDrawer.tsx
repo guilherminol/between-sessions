@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
+import { suggestConnections, type AiOutcome } from '@/features/ai/api';
 import { strings } from '@/i18n';
 import { formatRelativeDay } from '@/lib/datetime';
 import { interpolate } from '@/lib/format';
 
 import { type Candidate, type Connection, candidates, link, unlink } from './api';
 import { DrawerShell } from './DrawerShell';
+import { AiActionStatus } from './AiActionStatus';
+import { useAiAction, type NeedsConsent } from './useAiAction';
 import { useDebouncedValue } from './useDebouncedValue';
 
-export interface ConnectDrawerProps {
+export interface ConnectDrawerProps extends NeedsConsent {
   noteId: number;
   /** The note's current connections: listed here with `Desvincular`. */
   connections: Connection[];
@@ -27,6 +30,13 @@ interface Suggestions {
   query: string;
   list: Candidate[];
   failed: boolean;
+}
+
+/** What `✦ Sugerir conexões` answered, joined with the local candidate it names. */
+interface AiSuggestion {
+  id: number;
+  title: string;
+  reason: string;
 }
 
 /** Why a candidate is suggested (D-08): shared tags first, then the matched excerpt. */
@@ -51,6 +61,7 @@ export function ConnectDrawer({
   onClose,
   onChange,
   onOpenNote,
+  given,
 }: ConnectDrawerProps) {
   const [query, setQuery] = useState('');
   const debounced = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
@@ -59,6 +70,9 @@ export function ConnectDrawer({
   const [error, setError] = useState<'connect' | 'unlink' | null>(null);
   const [busy, setBusy] = useState(false);
   const sequence = useRef(0);
+  // Phase 4 (C7): the AI suggestions live for this drawer session only.
+  const ai = useAiAction<{ suggestions: Array<{ note_id: number; reason: string }> }>();
+  const [aiSuggestions, setAiSuggestions] = useState<AiSuggestion[] | null>(null);
 
   // Suggestions on open (shared tags, no query) and after the search settles; only the latest
   // answer lands, and a link or unlink asks for them again (linked notes leave the list).
@@ -113,6 +127,25 @@ export function ConnectDrawer({
     }
   };
 
+  /** `✦ Sugerir conexões`: the LLM chooses among the local candidates (D-02) and explains why. */
+  const runAiSuggestions = async () => {
+    const titles = new Map<number, string>();
+    for (const c of list) titles.set(c.id, c.title);
+    const next = await ai.run(
+      (): Promise<AiOutcome<{ suggestions: Array<{ note_id: number; reason: string }> }>> =>
+        suggestConnections(noteId),
+    );
+    if (next.status !== 'done') return;
+    const linked = new Set(connections.map((c) => c.id));
+    setAiSuggestions(
+      next.value.suggestions
+        .filter((s) => titles.has(s.note_id) && !linked.has(s.note_id))
+        .map((s) => ({ id: s.note_id, title: titles.get(s.note_id) ?? '', reason: s.reason })),
+    );
+  };
+  const linkedNow = new Set(connections.map((c) => c.id));
+  const shownAiSuggestions = (aiSuggestions ?? []).filter((s) => !linkedNow.has(s.id));
+
   return (
     <DrawerShell
       title={strings.notes.connectTitle}
@@ -120,6 +153,55 @@ export function ConnectDrawer({
       className="ns-drawer--connect"
     >
       <div className="cand">
+        {/* Phase 4 (C7): on demand only; the LLM only sees the local candidates below. */}
+        <div className="sug">
+          <div className="sug__head">
+            <Button
+              variant="secondary"
+              className="sug__btn"
+              onClick={() => void runAiSuggestions()}
+              disabled={given === false || ai.state.status === 'busy'}
+              aria-busy={ai.state.status === 'busy' || undefined}
+            >
+              {ai.state.status === 'busy' ? strings.notes.aiConnecting : strings.notes.aiConnect}
+            </Button>
+            {given === false ? (
+              <p className="ns__hint" role="alert">
+                {strings.ai.status.consentRequired}
+              </p>
+            ) : null}
+          </div>
+          <AiActionStatus state={ai.state} />
+          {ai.state.status === 'done' && aiSuggestions !== null ? (
+            shownAiSuggestions.length > 0 ? (
+              <>
+                <p className="ns__hint">
+                  {strings.notes.aiSuggestions} · <span>{strings.notes.aiSuggestionsAbout}</span>
+                </p>
+                <ul className="sug__list" aria-label={strings.notes.aiSuggestions}>
+                  {shownAiSuggestions.map((suggestion) => (
+                    <li key={suggestion.id} className="sug__item">
+                      <div className="sug__text">
+                        <b className="sug__title">{suggestion.title}</b>
+                        <i className="sug__reason">{suggestion.reason}</i>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        className="sug__action"
+                        onClick={() => void linkOne(suggestion.id)}
+                        disabled={busy}
+                      >
+                        {strings.notes.connectAction}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="ns__hint">{strings.notes.aiSuggestionsNone}</p>
+            )
+          ) : null}
+        </div>
         <div className="cand__search" role="search">
           <svg
             className="cand__icon"

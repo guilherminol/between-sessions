@@ -36,6 +36,7 @@ from app.ai.schemas import (
     AiStatus,
     ConsentState,
     LocalRecurrence,
+    NoteRef,
     SttState,
     output_schema,
 )
@@ -296,7 +297,7 @@ def _tag_recurrence(db: Session, user: User, tag: Tag, *, now: datetime) -> Loca
     """One tag's line: the user's notes carrying it inside the window (count, distinct ISO
     weeks, up to ``MAX_RECURRENCE_NOTES`` ids newest first); None when there is none."""
     stmt = (
-        select(Note.id, Note.occurred_at)
+        select(Note.id, Note.title, Note.occurred_at)
         .join(note_tags, note_tags.c.note_id == Note.id)
         .where(
             Note.user_id == user.id,
@@ -309,12 +310,14 @@ def _tag_recurrence(db: Session, user: User, tag: Tag, *, now: datetime) -> Loca
     if not rows:
         return None
     weeks = {week for week in (_iso_week(r.occurred_at) for r in rows) if week is not None}
+    kept = rows[:MAX_RECURRENCE_NOTES]
     return LocalRecurrence(
         kind="tag",
         tag=display_tag_name(tag.name),
         count=len(rows),
         weeks=len(weeks),
-        note_ids=[int(r.id) for r in rows[:MAX_RECURRENCE_NOTES]],
+        note_ids=[int(r.id) for r in kept],
+        notes=[NoteRef(id=int(r.id), title=str(r.title)) for r in kept],
     )
 
 
@@ -368,21 +371,26 @@ def tag_recurrences(
             items.append(item)
     linked = linked_note_ids(db, user, note)
     if linked:
-        occurred = dict(
-            db.execute(select(Note.id, Note.occurred_at).where(Note.id.in_(linked))).all()
-        )
+        rows = {
+            int(r.id): (str(r.title), r.occurred_at)
+            for r in db.execute(
+                select(Note.id, Note.title, Note.occurred_at).where(Note.id.in_(linked))
+            ).all()
+        }
         weeks = {
             week
-            for week in (_iso_week(occurred[i]) for i in linked if i in occurred)
+            for week in (_iso_week(rows[i][1]) for i in linked if i in rows)
             if week is not None
         }
+        kept = linked[:MAX_RECURRENCE_NOTES]
         items.append(
             LocalRecurrence(
                 kind="linked",
                 tag="",
                 count=len(linked),
                 weeks=len(weeks),
-                note_ids=linked[:MAX_RECURRENCE_NOTES],
+                note_ids=kept,
+                notes=[NoteRef(id=i, title=rows[i][0]) for i in kept if i in rows],
             )
         )
     return items
@@ -523,7 +531,7 @@ def synthesize_patterns(
     notes = pattern_notes(db, user, note, local)
     if len(notes) <= 1:
         # A note without tags or connections has nothing to synthesize: the local radar answers.
-        return {"local": _local_dump(local), "synth": "", "note_ids": []}
+        return {"local": _local_dump(local), "synth": "", "note_ids": [], "related": []}
     data = {
         "note": _note_ref(note),
         "notes": [_note_ref(n) for n in notes],
@@ -539,7 +547,9 @@ def synthesize_patterns(
     )
     if "crisis" in answer:
         return answer
-    return {"local": _local_dump(local), **answer}
+    titles = {n.id: n.title for n in notes}
+    related = [NoteRef(id=i, title=titles[i]) for i in answer["note_ids"] if i in titles]
+    return {"local": _local_dump(local), **answer, "related": related}
 
 
 def ask_questions(settings: Settings, db: Session, user: User, note_id: int) -> dict[str, Any]:

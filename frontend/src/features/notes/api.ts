@@ -18,11 +18,14 @@ export type NoteStatus = z.infer<typeof noteStatusSchema>;
 /** Menu order of the status pill (pauta first, then the three triage outcomes). */
 export const STATUS_ORDER: readonly NoteStatus[] = ['para_levar', 'citado', 'rola', 'nao_rolar'];
 
-/** Mirrors `NoteRead` of the Phase 3 backend: the inbox note plus `appointment_id`. */
+/** Mirrors `NoteRead` of the Phase 3/4 backend: the inbox note plus `appointment_id` and the AI questions. */
 export const noteSchema = inboxNoteSchema.extend({
   status: noteStatusSchema,
   /** The session the note was triaged in; null while it is still on the agenda. */
   appointment_id: z.number().nullable(),
+  /** Phase 4 (D-05): the last reflective questions saved by the ✦ Pergunta IA drawer; null until then. */
+  ai_questions: z.array(z.string()).nullable(),
+  ai_questions_at: z.string().nullable(),
 });
 
 export type Note = z.infer<typeof noteSchema>;

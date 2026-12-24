@@ -10,6 +10,7 @@ requires:
   - phase: 02-voice-capture-transcription/02-01
     provides: "the STTProvider pattern (lazy clients, httpx2 timeouts, error taxonomy, fake refused in production) mirrored here as LLMProvider; the installed openai==3.58.0 SDK"
 provides:
+  - "Contract amendment (plan 04-03): LocalRecurrence.notes and PatternsResponse.related carry {id, title} for the radar links"
   - "Migration 0005_contained_ai (down_revision 0004_sessions_panel): users.ai_consent_at (DateTime, nullable), notes.ai_questions (Text JSON list, nullable), notes.ai_questions_at (DateTime, nullable) — plain ALTER TABLE ADD COLUMN, native DROP COLUMN on downgrade; users and notes are never rebuilt (FK parents, FTS5 triggers), round-trip tested"
   - "app/llm/: LLMProvider protocol (name, model, local, complete_json(system, user, schema, *, max_output_tokens, reasoning_effort='low', developer=None)), LLMError/LLMRejected/LLMTimeout + map_llm_status (4xx → Rejected, 5xx → Error, 408/504/timeout → Timeout), one _OpenAICompat base (lazy openai.OpenAI(base_url, api_key, timeout=httpx2.Timeout(20, connect=10), max_retries=1), response_format json_schema strict, reasoning_effort low), GroqProvider (base_url https://api.groq.com/openai/v1, default openai/gpt-oss-120b), OpenRouterProvider (https://openrouter.ai/api/v1, extra_body {'provider': {'zdr': True}} when AI_PROVIDER_ZDR, extra_headers HTTP-Referer/X-Title), OllamaProvider (OLLAMA_BASE_URL default http://127.0.0.1:11434/v1, local=True, default qwen3:4b), FakeProvider (module-level state: call counter, call records, script() queue, reset(); canned outputs per task; LLM_PROVIDER=fake refused in production)"
   - "app/ai/lexicons.py: the PT-BR data module — CRISIS, PRESCRIPTIVE, DIAGNOSTIC, COACHING, CHATTY phrase tuples; normalize_text (lowercase, accents stripped, whitespace collapsed) and build_pattern (word-boundary regex); PATTERNS built once; find_hit(text, families); a test lists every family so no regex is built by hand in two places"
@@ -206,8 +207,10 @@ All routes need the session cookie; mutations go through the Origin check; `Cach
 | `POST /api/ai/notes/{id}/organize` | `{text: string (1..6000, not blank)}` | `{body: string}` | 403 `ai_consent_required`, 404, 422 `ai_input_too_large` / validation, 422 `ai_output_refused`, 503 `ai_unavailable` |
 | `POST /api/ai/notes/{id}/tags` | `{}` | `{tags: string[0..5]}` | same |
 | `POST /api/ai/notes/{id}/connections` | `{}` | `{suggestions: [{note_id, reason}][0..3]}` (`[]` when there are no local candidates, no call) | same |
-| `GET /api/ai/notes/{id}/patterns` | — | `{local: [{kind: "tag"｜"linked", tag, count, weeks, note_ids}]}` | 401, 404 |
-| `POST /api/ai/notes/{id}/patterns` | `{}` | `{local, synth: string, note_ids: int[]}` (`{local, synth: "", note_ids: []}` for a lone note, no call) | 403, 404, 422 refused, 503 |
+| `GET /api/ai/notes/{id}/patterns` | — | `{local: [{kind: "tag"｜"linked", tag, count, weeks, note_ids, notes: [{id, title}]}]}` | 401, 404 |
+| `POST /api/ai/notes/{id}/patterns` | `{}` | `{local, synth: string, note_ids: int[], related: [{id, title}]}` (`{local: [], synth: "", note_ids: [], related: []}` for a lone note, no call) | 403, 404, 422 refused, 503 |
+
+> **Amended by plan 04-03 (2026-12-24):** `notes` (per local line) and `related` (the synthesized ids) carry `{id, title}` so the radar can link to the notes without extra requests. Nothing else changed; the backend suite stayed at 383 passed after the test update.
 | `POST /api/ai/notes/{id}/questions` | `{}` | `{questions: string[1..2]}` — saved on the note (`GET /api/notes/{id}` → `ai_questions`, `ai_questions_at`); a second call overwrites | same |
 | `POST /api/ai/agenda/themes` | `{}` (the agenda is read server-side) | `{groups: [{title ≤ 40, note_ids}]}` partitioning every current agenda item exactly once (`[]` on an empty agenda, no call) | same |
 

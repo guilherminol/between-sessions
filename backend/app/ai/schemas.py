@@ -231,23 +231,34 @@ class ConnectionsResponse(BaseModel):
 LocalKind = Literal["tag", "linked"]
 
 
+class NoteRef(BaseModel):
+    """A note the client can link to: its id and title (never its body)."""
+
+    id: int
+    title: str
+
+
 class LocalRecurrence(BaseModel):
     """A deterministic recurrence from SQL: a tag shared by ``count`` notes over ``weeks``
-    distinct weeks (``kind="tag"``), or the note's connections (``kind="linked"``, ``tag=""``)."""
+    distinct weeks (``kind="tag"``), or the note's connections (``kind="linked"``, ``tag=""``).
+    ``notes`` mirrors ``note_ids`` with the titles the radar links to."""
 
     kind: LocalKind
     tag: str
     count: int
     weeks: int
     note_ids: list[int]
+    notes: list[NoteRef]
 
 
 class PatternsResponse(BaseModel):
-    """``POST …/patterns``: the local radar plus the on-demand synthesis."""
+    """``POST …/patterns``: the local radar plus the on-demand synthesis; ``related`` carries the
+    titles of the synthesized ``note_ids`` for the "Notas relacionadas" links."""
 
     local: list[LocalRecurrence]
     synth: str
     note_ids: list[int]
+    related: list[NoteRef]
 
 
 class LocalPatternsResponse(BaseModel):

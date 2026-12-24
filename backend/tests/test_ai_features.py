@@ -268,20 +268,28 @@ def test_get_patterns_is_pure_sql_without_consent_or_provider(
     assert set(res.json()) == {"local"}
     assert res.headers["cache-control"] == "no-store"
     local = res.json()["local"]
-    assert all(set(item) == {"kind", "tag", "count", "weeks", "note_ids"} for item in local)
+    assert all(
+        set(item) == {"kind", "tag", "count", "weeks", "note_ids", "notes"} for item in local
+    )
+
+    def refs(*keys: str) -> list[dict[str, object]]:  # the titles the radar links to, never a body
+        return [{"id": ids[k], "title": notes[k]["title"]} for k in keys]
+
     assert local[0] == {
         "kind": "tag",
         "tag": "Ansiedade",
         "count": 3,  # a, b, c (the 100-day-old note is outside the 12-week window)
         "weeks": _weeks(notes, "a", "b", "c"),
         "note_ids": [ids["a"], ids["b"], ids["c"]],  # newest first
+        "notes": refs("a", "b", "c"),
     }
     assert local[1] == {
         "kind": "tag",
-        "tag": "Trabalho",
+        "tag": "Trabalho",  # a neighbour tag: it shares a note (c) with Ansiedade in the window
         "count": 2,
         "weeks": _weeks(notes, "c", "d"),
         "note_ids": [ids["c"], ids["d"]],
+        "notes": refs("c", "d"),
     }
     assert local[2] == {
         "kind": "linked",  # the "Conectada a N notas" line
@@ -289,6 +297,7 @@ def test_get_patterns_is_pure_sql_without_consent_or_provider(
         "count": 1,
         "weeks": _weeks(notes, "e"),
         "note_ids": [ids["e"]],
+        "notes": refs("e"),
     }
     assert fake_provider.call_count() == 0
     assert ai_client.get("/api/ai/status").json()["consent"]["given"] is False
@@ -301,13 +310,17 @@ def test_post_patterns_synthesizes_over_the_recurrence_notes(
     _consent(ai_client)
     res = ai_client.post(f"/api/ai/notes/{ids['a']}/patterns", json={})
     assert res.status_code == 200, res.text
-    assert set(res.json()) == {"local", "synth", "note_ids"}
+    assert set(res.json()) == {"local", "synth", "note_ids", "related"}
     assert (
         res.json()["local"] == ai_client.get(f"/api/ai/notes/{ids['a']}/patterns").json()["local"]
     )
     assert res.json()["synth"] == "Ansiedade e trabalho aparecem juntos nas últimas semanas."
     assert len(res.json()["synth"]) <= 360
     assert res.json()["note_ids"] == [ids["a"], ids["b"], ids["c"]]  # canned: first three sent
+    # The "Notas relacionadas" links carry the titles of exactly the synthesized ids, in order.
+    assert res.json()["related"] == [
+        {"id": ids[k], "title": radar["notes"][k]["title"]} for k in ("a", "b", "c")
+    ]
     data = _data_of(fake_provider.calls()[0])
     assert fake_provider.calls()[0]["task"] == "patterns"
     assert [n["id"] for n in data["notes"]] == [ids["a"], ids["b"], ids["c"], ids["d"], ids["e"]]
@@ -318,7 +331,8 @@ def test_post_patterns_synthesizes_over_the_recurrence_notes(
     lone = int(_note(ai_client, "Sozinha", days_ago=1)["id"])
     before = fake_provider.call_count()
     res = ai_client.post(f"/api/ai/notes/{lone}/patterns", json={})
-    assert res.status_code == 200 and res.json() == {"local": [], "synth": "", "note_ids": []}
+    assert res.status_code == 200
+    assert res.json() == {"local": [], "synth": "", "note_ids": [], "related": []}
     assert fake_provider.call_count() == before
     # Refusals and provider failures.
     fake_provider.script({"crisis": False, "synth": "x" * 361, "note_ids": []})
