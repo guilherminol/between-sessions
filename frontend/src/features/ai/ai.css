@@ -1,0 +1,139 @@
+/* Phase 4 · IA Contida (Sketch 008): the highlighted consent gate (C1) and the crisis block (C9).
+   The overlay classes (.vs-root / .vs-backdrop) come from voice.css, imported by ConsentGate.
+   Tokens only (D-13): every colour, font, space and radius is a token of styles/tokens.css. */
+
+/* Consent gate: a centred card over any surface, highlighted by the 2 px primary border
+   (LGPD art. 11, I — consentimento específico e destacado). */
+.ai-consent {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: calc(100% - 36px);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  box-shadow: 0 24px 48px var(--scrim);
+}
+
+.ai-consent__eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-primary-text);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.ai-consent__title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text);
+}
+
+.ai-consent__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-text);
+}
+
+.ai-consent__body p {
+  margin: 0;
+}
+
+.ai-consent__body strong {
+  font-weight: 600;
+}
+
+.ai-consent__legal {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.ai-consent__error {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-danger);
+}
+
+/* DOM order is primary first (focus lands on it); the row is reversed so it sits on the right,
+   next to the quiet Agora não, as in the sketch. */
+.ai-consent__row {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.ai-consent__row .btn {
+  min-height: 44px;
+}
+
+.ai-consent__row .btn--primary {
+  flex: 1;
+}
+
+/* Crisis block (C9): factual, discreet, no advice — the tel link is the only action. */
+.ai-crisis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+
+.ai-crisis__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text);
+}
+
+.ai-crisis__body {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.ai-crisis__body p {
+  margin: 0;
+}
+
+.ai-crisis__body p + p {
+  margin-top: var(--space-2);
+}
+
+/* The padding grows the clickable box of the inline link to a touch target; the negative margin
+   keeps the paragraph line exactly where it was. */
+.ai-crisis__body a {
+  color: var(--color-primary-text);
+  font-weight: 600;
+  padding: var(--space-3) 0;
+  margin: calc(-1 * var(--space-3)) 0;
+}
+
+.ai-crisis__body a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}

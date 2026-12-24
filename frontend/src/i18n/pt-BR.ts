@@ -7,6 +7,7 @@ import sessions from './pt-BR/sessions';
 import settings from './pt-BR/settings';
 import shell from './pt-BR/shell';
 import voice from './pt-BR/voice';
+import ai from './pt-BR/ai';
 
 export const ptBR = {
   common,
@@ -17,6 +18,7 @@ export const ptBR = {
   sessions,
   settings,
   voice,
+  ai,
 } as const;
 
 export type PtBR = typeof ptBR;

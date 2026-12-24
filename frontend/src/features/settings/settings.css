@@ -73,3 +73,130 @@
   line-height: 1.5;
   color: var(--color-text-muted);
 }
+
+/* Ajustes › IA card (C2, Sketch 008): transparency rows with a badge, the quiet revoke action
+   and the inline confirm. It is a .panel like the other cards, so the 24 px rhythm of .settings
+   applies; only the rows and the confirm are specific. */
+.ai-card__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: 14px;
+  line-height: 1.5;
+  padding: var(--space-2) 0;
+}
+
+.ai-card__row + .ai-card__row {
+  border-top: 1px solid var(--color-border);
+}
+
+.ai-card__label {
+  color: var(--color-text-muted);
+}
+
+.ai-card__value {
+  font-weight: 600;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  color: var(--color-text);
+}
+
+.ai-card__name {
+  overflow-wrap: anywhere;
+}
+
+/* Badges: secondary palette for an external API, primary palette for local (UI spec §Color). */
+.ai-card__badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-secondary-text);
+  background: var(--color-secondary-soft);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  white-space: normal;
+  text-align: right;
+}
+
+.ai-card__badge--local {
+  color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+}
+
+/* Quiet text action (Revogar consentimento): discreet, never hidden, a 44 px target. */
+.ai-card__revoke {
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  padding: 0 var(--space-2);
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--space-2));
+  cursor: pointer;
+}
+
+.ai-card__revoke:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+/* Tentar de novo inside the load error line. */
+.ai-card__retry {
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary-text);
+  padding: 0 var(--space-2);
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* Inline confirmation (alertdialog): soft danger surface, the safe action on the left. */
+.ai-card__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.ai-card__confirm-title {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text);
+}
+
+.ai-card__confirm-body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.ai-card__confirm-row {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.ai-card__error {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-danger);
+}

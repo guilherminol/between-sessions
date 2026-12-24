@@ -46,3 +46,88 @@ describe('voice strings', () => {
     expect(strings.inbox.chipVoice).toBe('voz');
   });
 });
+
+describe('ai strings', () => {
+  it('exist as the `ai` resource with the consent, status, crisis, settings and providers blocks', () => {
+    expect(ptBR.ai).toBeDefined();
+    for (const block of ['consent', 'status', 'crisis', 'settings', 'providers'] as const) {
+      const entries = leaves(ptBR.ai[block], `ai.${block}`);
+      expect(entries.length, `ai.${block} has no string`).toBeGreaterThan(0);
+      for (const [path, value] of entries) {
+        expect(value.trim().length, `empty string at ${path}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('carry the Copywriting Contract of the consent gate (04-UI-SPEC ai.ts)', () => {
+    expect(strings.ai.consent.eyebrow).toBe('Uso de inteligência artificial');
+    expect(strings.ai.consent.title).toBe('Antes de usar a IA');
+    expect(strings.ai.consent.sendTitle).toBe('O que é enviado.');
+    expect(strings.ai.consent.sendBody).toBe(
+      'Só o texto da nota que você escolher — nada mais sai do seu diário.',
+    );
+    expect(strings.ai.consent.whoTitle).toBe('Para quem.');
+    expect(strings.ai.consent.whoBodyExternal).toBe(
+      '{provider}, API externa sem retenção de dados. Você pode trocar o provedor nos Ajustes.',
+    );
+    expect(strings.ai.consent.whoBodyLocal).toBe(
+      '{provider}, rodando no seu próprio servidor. Nada sai daqui.',
+    );
+    expect(strings.ai.consent.neverTitle).toBe('O que nunca acontece.');
+    expect(strings.ai.consent.neverBody).toBe(
+      'A IA não aconselha, não diagnostica e não fala sem você pedir. Ela organiza, sugere e faz perguntas.',
+    );
+    expect(strings.ai.consent.legal).toBe(
+      'Consentimento específico e destacado para tratar dado sensível de saúde (LGPD, art. 11). Você pode revogar quando quiser em Ajustes › IA.',
+    );
+    expect(strings.ai.consent.accept).toBe('Entendi e autorizo');
+    expect(strings.ai.consent.decline).toBe('Agora não');
+    expect(strings.ai.consent.saving).toBe('Registrando…');
+    expect(strings.ai.consent.error).toBe('Não foi possível registrar. Tente de novo.');
+  });
+
+  it('carry the status messages, the crisis block and the Ajustes › IA card', () => {
+    expect(strings.ai.status.refused).toBe(
+      'A resposta veio fora do combinado e não foi mostrada. Tente de novo.',
+    );
+    expect(strings.ai.status.error).toBe('Não foi possível concluir agora. Tente de novo.');
+    expect(strings.ai.status.consentRequired).toBe(
+      'Autorize o uso de IA em Ajustes › IA para usar este recurso.',
+    );
+    expect(strings.ai.crisis.title).toBe('Um apoio agora');
+    expect(strings.ai.crisis.lead).toBe(
+      'Se você está pensando em se machucar, há gente disponível para conversar agora, de graça e em sigilo:',
+    );
+    expect(strings.ai.crisis.phone).toBe('CVV · ligue 188');
+    expect(strings.ai.crisis.phoneHint).toBe('(24 horas, todos os dias).');
+    expect(strings.ai.crisis.therapist).toBe(
+      'Fale também com seu terapeuta ou com alguém de confiança. Este recurso não oferece aconselhamento.',
+    );
+    expect(strings.ai.settings.title).toBe('Inteligência artificial');
+    expect(strings.ai.settings.providerLabel).toBe('Provedor de IA');
+    expect(strings.ai.settings.sttLabel).toBe('Transcrição de voz');
+    expect(strings.ai.settings.badgeExternalZdr).toBe('API externa · sem retenção (ZDR)');
+    expect(strings.ai.settings.badgeExternal).toBe('API externa');
+    expect(strings.ai.settings.badgeLocal).toBe('Local · nada sai do servidor');
+    expect(strings.ai.settings.consentLabel).toBe('Consentimento');
+    expect(strings.ai.settings.consentGiven).toBe('Autorizado em {date}');
+    expect(strings.ai.settings.consentRevoked).toBe('Revogado em {date}');
+    expect(strings.ai.settings.consentNone).toBe('Ainda não autorizado');
+    expect(strings.ai.settings.hint).toBe(
+      'A IA só roda quando você pede: organizar texto, sugerir tags e conexões, agrupar a pauta, sintetizar padrões e perguntas reflexivas. Nada é usado para treinar modelos.',
+    );
+    expect(strings.ai.settings.revoke).toBe('Revogar consentimento');
+    expect(strings.ai.settings.authorize).toBe('Autorizar a IA');
+    expect(strings.ai.settings.revokeTitle).toBe('Revogar o uso de IA?');
+    expect(strings.ai.settings.revokeBody).toBe(
+      'Os recursos ✦ ficam desativados até você autorizar de novo.',
+    );
+    expect(strings.ai.settings.revokeConfirm).toBe('Revogar');
+    expect(strings.ai.providers).toEqual({
+      groq: 'Groq API',
+      openrouter: 'OpenRouter',
+      'ollama-local': 'Ollama (local)',
+      fake: 'Teste (fake)',
+    });
+  });
+});
