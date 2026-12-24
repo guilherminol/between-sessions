@@ -2,13 +2,13 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Personal MVP
-current_phase: 2
-current_phase_name: Voice Capture & Transcription
+current_phase: 3
+current_phase_name: Sessions Panel — Agenda, Timeline & Post-Session
 status: executing
-stopped_at: Phase 3 context gathered; Sketch 007 and /gsd-plan-phase 3 next (owner authorized plan + execute in the same session)
-last_updated: "2026-12-23T23:53:56.011Z"
-last_activity: 2026-12-23
-last_activity_desc: Phase 2 waves 1-3 executed locally; owner-approved polish (Cacau dark theme, Aparência, Ajustes breathing, color-scheme meta for Samsung Internet) and the Android real-phone adjustments (capitalized tags, auto-pause when hidden); awaiting the iPhone check 2-D-12
+stopped_at: "Phase 3 executed locally on gsd/phase-03-sessions-panel: plans 03-01 to 03-05 complete (strict TDD, wave 1 in parallel on disjoint files); backend 202 passed; npm test green (Vitest 427, Playwright 44 e2e incl. sessions/note-sheet/post-session on the fake microphone, axe 18 in Claro and Cacau, wrong-key 503). Halted at the owner gate: real-phone check after the VPS deploy (migration 0004_sessions_panel is additive). Phase 2 iPhone check D-12 still open. No push."
+last_updated: "2026-12-24T04:10:00.000Z"
+last_activity: 2026-12-24
+last_activity_desc: Phase 3 executed locally (sessions panel: agenda, timeline, note sheet, post-session flow); awaiting the owner's real-phone check
 state_head: d3b33e501f74a9e6cc2eab776a8ed6d0c6198d64
 progress:
   total_phases: 5
@@ -28,13 +28,14 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 
 ## Current Position
 
-Phase: 3 (Sessions Panel) — CONTEXT CAPTURED, awaiting `/gsd-plan-phase 3` (Phase 2 merged into `main` on 2026-12-23; its iPhone gate D-12 stays open)
-Plan: 4 of 5 complete (02-01 ✓, 02-02 ✓, 02-03 ✓, 02-04 ✓; 02-05 automated part ✓, halted at the human checkpoint D-12; D-07 closed by the owner on 2026-12-23)
-Status: Halted at owner gates
-Last activity: 2026-12-23 — Phase 2 waves 1-3 executed locally; Phase 1 at its gates (01-04 at D-10, 01-05 at D-12)
+Phase: 3 (Sessions Panel) — EXECUTED locally (all 5 plans), awaiting the owner's real-phone check after the VPS deploy
+Plan: 5 of 5 complete (03-01 ✓ 03-02 ✓ 03-03 ✓ 03-04 ✓ 03-05 ✓ — the human gate is the real device; Phase 2's iPhone check D-12 stays open)
+Status: Halted at owner gate (real phone)
+Last activity: 2026-12-24 — Phase 3 waves 1-2 executed locally; Phases 1-2 merged into main (deployed, validated on the owner's Android)
 
 Progress: [#######░░░] 70%
-Phase 1: Foundation & Text Capture — EXECUTING, 3/5 plans, paused at the gates 1-D-10 (VPS deploy) and 1-D-12 (real phone)
+Phase 1: Foundation & Text Capture — deployed on the VPS and validated on the owner's phone (2026-12-23)
+Phase 2: Voice Capture & Transcription — deployed and validated on Android (2026-12-23); iPhone check D-12 open
 
 ## Performance Metrics
 
@@ -54,6 +55,7 @@ Phase 1: Foundation & Text Capture — EXECUTING, 3/5 plans, paused at the gates
 ### Decisions
 
 Full log in `.planning/PROJECT.md` Key Decisions (20 locked, 3 pending). Recent highlights:
+- [Phase 3 execution (2026-12-24, branch `gsd/phase-03-sessions-panel`)]: Sketch 007 (Claro + Cacau, harness 59/59, axe 0) approved by the owner's standing authorization; planning (research, validation, UI spec, patterns, 5 plans, 21/21 covered); wave 1 in parallel with strict TDD — 03-01 backend (migration 0004: `appointments`, `commitments`, `note_connections`, `notes.appointment_id`, `users.next_appointment_on`; `PATCH /api/notes/{id}` with the raw transcript immutable; FTS5 search `?q=&tag=&status=` with LIKE fallback; bidirectional connections `a < b` + local candidates by shared tags then FTS5 rank; kept-audio `206` streaming in memory + audio-only delete; close session with automatic roll, agenda, timeline, later edit, next date), 03-02 note sheet (Sketch 003 A+C), 03-03 Sessões (Pauta | Linha do tempo, agenda, timeline, 3-step flow with dictation), 03-04 Caderno search + tag filter; wave 2 — 03-05 wiring (cards open the sheet; the Phase 1 inline expand is gone), e2e and axe in both themes. Status code stays `para_levar` (the plans' `para_lever` was a typo, fixed in `bd65b8a`). No new package (D-11 informational).
 
 - [Init]: Name `between-sessions` ("Between Sessions" / "Entre Sessões"), AGPL-3.0, React + Vite PWA + FastAPI, pluggable `STTProvider` (Groq `whisper-large-v3-turbo` default), English docs + PT-BR UI, approved design direction from sketches 001–005.
 - [Phase 1 planning]: SQLCipher-encrypted SQLite with FTS5 via `sqlcipher3` 0.7.0 + SQLAlchemy `pysqlcipher` dialect + Alembic; passkey (py_webauthn 3.1 + @simplewebauthn/browser 14.2) + Argon2id password with server-side secure sessions; key only in Compose `.env`; offline draft/outbox with idempotent sync; Sketch 001 Variant D shell; TypeScript pinned to 6.0.3 (typescript-eslint peer `<6.1.0`).

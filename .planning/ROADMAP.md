@@ -6,7 +6,7 @@ The project delivers the personal MVP of Between Sessions (Entre Sessões) in fi
 
 ## Milestones
 
-- 🚧 **v1.0 Personal MVP** - Phases 1-5 (Phases 1-2 merged into `main` on 2026-12-23 with the owner's approval after the real-phone validation on Android and the VPS deploy; the iPhone check of gate D-12 stays pending; Phase 3 context captured on `gsd/phase-03-sessions-panel`; Phases 4-5 not started)
+- 🚧 **v1.0 Personal MVP** - Phases 1-5 (Phases 1-2 merged into `main` on 2026-12-23 with the owner's approval after the real-phone validation on Android and the VPS deploy; the iPhone check of gate D-12 stays pending; Phase 3 executed locally on `gsd/phase-03-sessions-panel` (awaiting the real-phone check); Phases 4-5 not started)
 - 📋 **v2.0 Therapist Space** - therapist accounts, per-note visibility and light two-way (planned, pending CFP review; not in this roadmap)
 
 ## Phases
@@ -86,12 +86,12 @@ Plans:
   3. Items still pending when a session is recorded show up in the next session's agenda automatically.
   4. The patient can open a dated timeline and see what happened since the last appointment.
   5. The patient can link two notes and see the connection on both note sheets, and tag an emotion or trigger in one tap.
-**Plans**: 5 plans in 2 waves (planned 2026-12-24 on `gsd/phase-03-sessions-panel`; strict TDD `RED → GREEN → REFACTOR` in every task; no new package, so the D-11 gate is informational)
-- [ ] 03-01-PLAN.md — Backend: migration 0004 (appointments, commitments, note_connections), `PATCH /api/notes/{id}`, FTS5 search + tag/status filter, bidirectional connections + local candidates, kept-audio streaming (`206` Range) + audio-only delete, appointments (close session with automatic roll, next agenda, timeline, later edit, next date) — AGD-01…05, PST-01 (wave 1)
-- [ ] 03-02-PLAN.md — Frontend note sheet (Sketch 003 A+C): status menu, edit title/body, one-tap tags, audio player + erase, connections + connect drawer with local candidates, raw drawer, delete with confirmation, disabled `Pergunta IA` — AGD-02, AGD-04, AGD-05 (wave 1)
-- [ ] 03-03-PLAN.md — Frontend Sessões: `Pauta | Linha do tempo`, agenda (number, editable next date, commitments, items, `Fechar sessão`), timeline (search, tag filter, editable session cards), Pós-Sessão 3 steps with dictation + mood + commitments — AGD-01…03, PST-01 (wave 1)
-- [ ] 03-04-PLAN.md — Frontend Caderno: search bar + tag filter (server-side FTS5, debounced, offline cards matched locally) — AGD-03, AGD-04 (wave 1)
-- [ ] 03-05-PLAN.md — Integration (sheet + flow wired into Sessões and Caderno), e2e (sessions, sheet, post-session with fake mic), axe in both themes, full suites, docs — all requirements (wave 2)
+**Plans**: 5/5 executed on 2026-12-24 in 2 waves (wave 1 in parallel: 03-01 backend, 03-02 note sheet, 03-03 Sessões, 03-04 Caderno search; wave 2: 03-05 integration + e2e + axe both themes) with strict TDD in every task; no new package (D-11 informational). Suites: backend 202 passed, `npm test` green (Vitest 427, Playwright 44, axe 18, wrong-key 503). Owner gate pending: real-phone check after the VPS deploy (migration `0004_sessions_panel`)
+- [x] 03-01-PLAN.md — Backend: migration 0004 (appointments, commitments, note_connections), `PATCH /api/notes/{id}`, FTS5 search + tag/status filter, bidirectional connections + local candidates, kept-audio streaming (`206` Range) + audio-only delete, appointments (close session with automatic roll, next agenda, timeline, later edit, next date) — AGD-01…05, PST-01 (wave 1)
+- [x] 03-02-PLAN.md — Frontend note sheet (Sketch 003 A+C): status menu, edit title/body, one-tap tags, audio player + erase, connections + connect drawer with local candidates, raw drawer, delete with confirmation, disabled `Pergunta IA` — AGD-02, AGD-04, AGD-05 (wave 1)
+- [x] 03-03-PLAN.md — Frontend Sessões: `Pauta | Linha do tempo`, agenda (number, editable next date, commitments, items, `Fechar sessão`), timeline (search, tag filter, editable session cards), Pós-Sessão 3 steps with dictation + mood + commitments — AGD-01…03, PST-01 (wave 1)
+- [x] 03-04-PLAN.md — Frontend Caderno: search bar + tag filter (server-side FTS5, debounced, offline cards matched locally) — AGD-03, AGD-04 (wave 1)
+- [x] 03-05-PLAN.md — Integration (sheet + flow wired into Sessões and Caderno), e2e (sessions, sheet, post-session with fake mic), axe in both themes, full suites, docs — all requirements (wave 2)
 Context: `03-CONTEXT.md`, `03-RESEARCH.md`, `03-VALIDATION.md`, `03-UI-SPEC.md` (from Sketch 007), `03-PATTERNS.md`
 **UI hint**: yes
 
