@@ -15,9 +15,11 @@ from fastapi import FastAPI
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import health
+from app.appointments import router as appointments
 from app.auth import router as auth_router
 from app.auth.origin import OriginCheckMiddleware
 from app.config import Settings, get_settings
+from app.connections import router as connections
 from app.db import engine_factory, make_session_factory, run_migrations
 from app.notes import router as notes_router
 from app.security_headers import SecurityHeadersMiddleware
@@ -76,6 +78,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth_router.router)
     app.include_router(notes_router.router)
+    app.include_router(connections.router)
+    app.include_router(appointments.router)
+    app.include_router(appointments.commitments_router)
     app.include_router(tags_router.router)
     app.include_router(stt_router.router)
 

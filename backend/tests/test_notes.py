@@ -122,5 +122,8 @@ def test_count_only_and_status_filter(client: TestClient) -> None:
     _post(client, "duas", "2026-12-23T11:00:00Z").raise_for_status()
     assert client.get("/api/notes?status=para_levar&count_only=1").json() == {"count": 2}
     assert len(client.get("/api/notes?status=para_levar").json()) == 2
-    assert client.get("/api/notes?status=citado").status_code == 422
+    # Phase 3: the three triage statuses are valid filters (empty lists here), unknown ones 422.
+    assert client.get("/api/notes?status=citado").status_code == 200
+    assert client.get("/api/notes?status=rola").json() == []
+    assert client.get("/api/notes?status=concluido").status_code == 422
     assert client.get("/api/notes?count_only=2").status_code == 422

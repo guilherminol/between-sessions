@@ -1,8 +1,10 @@
-"""ORM models: User, Credential, Session, Note, Tag, NoteTag and AudioFile.
+"""ORM models: User, Credential, Session, Note, Tag, NoteTag, AudioFile, Appointment, Commitment.
 
 ``notes_fts`` (FTS5 virtual table kept in sync by triggers) lives only in the
 Alembic migration; Phase 3 queries it directly with SQL. Phase 2 adds the tags
 tables (reusable by Phase 3) and ``audio_files`` (opt-in encrypted audio).
+Phase 3 adds the therapy-session record (``appointments``; ``sessions`` is the
+auth table), ``commitments`` and the canonical ``note_connections`` pairs.
 """
 
 from __future__ import annotations
@@ -12,6 +14,8 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     ForeignKey,
@@ -22,6 +26,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -42,6 +47,8 @@ class User(Base):
     # Stable WebAuthn user handle (32 random bytes), generated at setup; never derived from the id.
     webauthn_user_id: Mapped[bytes | None] = mapped_column(LargeBinary, unique=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    # Phase 3: optional date of the next appointment as ``YYYY-MM-DD`` (edited on the agenda, D-02).
+    next_appointment_on: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
     credentials: Mapped[list[Credential]] = relationship(back_populates="user")
     notes: Mapped[list[Note]] = relationship(back_populates="user")
@@ -106,6 +113,11 @@ class Note(Base):
     # Phase 2 (voice): the STT text verbatim (never modified) and how the note was captured.
     raw_transcript: Mapped[str | None] = mapped_column(Text, nullable=True)
     source: Mapped[str] = mapped_column(String(8), default="text", nullable=False)
+    # Phase 3: the session that last moved this note on the agenda (rolled or triaged); the
+    # session record may be deleted without touching the note.
+    appointment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("appointments.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=_utcnow, server_default=func.current_timestamp(), nullable=False
     )
@@ -125,6 +137,7 @@ class Note(Base):
         lazy="selectin",
     )
     audio: Mapped[AudioFile | None] = relationship(back_populates="note", lazy="selectin")
+    appointment: Mapped[Appointment | None] = relationship(back_populates="notes")
 
 
 # Many-to-many between notes and tags (Phase 2; Phase 3 reuses it for one-tap tags).
@@ -133,6 +146,23 @@ note_tags = Table(
     Base.metadata,
     Column("note_id", ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True),
     Column("tag_id", ForeignKey("tags.id"), primary_key=True),
+)
+
+# Manual bidirectional connections (Phase 3, D-06): one row per pair, stored with
+# note_a_id < note_b_id; reads union both directions (no ORM relationship, explicit SQL).
+note_connections = Table(
+    "note_connections",
+    Base.metadata,
+    Column("note_a_id", ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True),
+    Column("note_b_id", ForeignKey("notes.id", ondelete="CASCADE"), primary_key=True),
+    CheckConstraint("note_a_id < note_b_id", name="ck_note_connections_order"),
+    Column(
+        "created_at",
+        DateTime,
+        default=_utcnow,
+        server_default=func.current_timestamp(),
+        nullable=False,
+    ),
 )
 
 
@@ -171,3 +201,62 @@ class WebauthnChallenge(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     challenge: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class Commitment(Base):
+    """One of the week's commitments of a closed session; ``done`` is toggled from the agenda."""
+
+    __tablename__ = "commitments"
+    __table_args__ = (
+        UniqueConstraint("appointment_id", "position", name="uq_commitments_position"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    appointment_id: Mapped[int] = mapped_column(
+        ForeignKey("appointments.id", ondelete="CASCADE"), nullable=False
+    )
+    text: Mapped[str] = mapped_column(String(120), nullable=False)
+    done: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    appointment: Mapped[Appointment] = relationship(back_populates="commitments")
+
+
+class Appointment(Base):
+    """A closed therapy session (``sessions`` is the auth table).
+
+    Records the triage, what resonated, the mood and the week's commitments (PST-01).
+    """
+
+    __tablename__ = "appointments"
+    __table_args__ = (UniqueConstraint("user_id", "number", name="uq_appointments_user_number"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    number: Mapped[int] = mapped_column(Integer, nullable=False)  # 1, 2, … per user (D-02)
+    # ISO 8601 instant of the session, normalized from the client's string (offset preserved).
+    held_on: Mapped[str] = mapped_column(String(40), nullable=False)
+    resonated: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mood: Mapped[str | None] = mapped_column(String(16), nullable=True)  # mais_leve | pensativo | …
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=_utcnow, server_default=func.current_timestamp(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=_utcnow,
+        onupdate=_utcnow,
+        server_default=func.current_timestamp(),
+        nullable=False,
+    )
+
+    commitments: Mapped[list[Commitment]] = relationship(
+        back_populates="appointment",
+        order_by="Commitment.position",
+        collection_class=list,
+        lazy="selectin",
+    )
+    # Notes moved by this session (rolled pending items and triaged notes).
+    notes: Mapped[list[Note]] = relationship(back_populates="appointment", order_by="Note.id")

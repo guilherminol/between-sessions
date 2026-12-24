@@ -1,18 +1,20 @@
-"""Note business rules: title derivation, idempotent creation, ordering."""
+"""Note business rules: title derivation, idempotent creation, ordering, editing, kept audio."""
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy import delete, or_
 from sqlalchemy.orm import Session
 
 from app.audio.store import AudioStore
 from app.config import Settings
-from app.models import Note, User
+from app.models import AudioFile, Note, User, note_connections
 from app.notes import repository
-from app.schemas import NoteCreate, NoteRead, TagRead, _first_line_title
+from app.schemas import NoteCreate, NoteRead, NoteUpdate, TagRead, _first_line_title
 from app.tags.service import SUGGESTED_KINDS, display_tag_name, resolve_tags
 
 # The client's date is kept exactly, but only within a sanity window: offline notes may carry an
@@ -42,6 +44,7 @@ def to_read(note: Note) -> NoteRead:
         ],
         has_audio=note.audio is not None,
         created_at=note.created_at,
+        appointment_id=note.appointment_id,
     )
 
 
@@ -74,8 +77,46 @@ def create_note(db: Session, user: User, payload: NoteCreate) -> tuple[NoteRead,
     return to_read(note), True
 
 
-def list_notes(db: Session, user: User, status: str | None = None) -> list[NoteRead]:
-    return [to_read(n) for n in repository.list_for_user(db, user, status)]
+def list_notes(
+    db: Session,
+    user: User,
+    status: str | None = None,
+    tag: str | None = None,
+    q: str | None = None,
+) -> list[NoteRead]:
+    """The single reader behind ``GET /api/notes``; every Phase 3 filter is optional."""
+    return [to_read(n) for n in repository.list_for_user(db, user, status, tag, q)]
+
+
+def search_notes(
+    db: Session, user: User, q: str | None, tag: str | None = None, status: str | None = None
+) -> list[NoteRead]:
+    """``GET /api/notes?q=&tag=&status=``: FTS5-ranked text search narrowed by tag and status."""
+    return list_notes(db, user, status, tag, q)
+
+
+def update_note(db: Session, user: User, note_id: int, payload: NoteUpdate) -> NoteRead:
+    """Edit title, clean text, tags and status in any combination (D-04).
+
+    ``raw_transcript`` never changes: the schema refuses the key (422) and nothing here writes it.
+    An omitted key keeps its value; ``tags`` is replaced as a whole (``[]`` clears it).
+    """
+    note = repository.get_by_id(db, user, note_id)
+    if note is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "note not found")
+    fields = payload.model_fields_set
+    if "title" in fields and payload.title is not None:
+        note.title = payload.title
+    if "body" in fields and payload.body is not None:
+        note.body = payload.body
+    if "status" in fields and payload.status is not None:
+        note.status = payload.status
+    if "tags" in fields and payload.tags is not None:
+        note.tags = resolve_tags(db, user, payload.tags, SUGGESTED_KINDS)
+    note.updated_at = datetime.now(UTC).replace(tzinfo=None)  # a tag-only edit bumps it too
+    db.flush()
+    db.refresh(note, attribute_names=["tags"])  # canonical order (lower(name), id)
+    return to_read(note)
 
 
 def count_notes(db: Session, user: User, status: str | None = None) -> int:
@@ -114,14 +155,63 @@ def attach_audio(
 
 
 def delete_note(db: Session, settings: Settings, user: User, note_id: int) -> bool:
-    """Delete a note together with its encrypted audio and tag links; False when absent."""
+    """Delete a note with its encrypted audio, tag links and connections; False when absent."""
     note = repository.get_by_id(db, user, note_id)
     if note is None:
         return False
     if note.audio is not None:
         AudioStore(settings).delete(db, note.audio)  # file first, then the row
     note.tags = []  # explicit link removal (the migration also declares ON DELETE CASCADE)
+    nc = note_connections.c
+    db.execute(
+        delete(note_connections).where(or_(nc.note_a_id == note.id, nc.note_b_id == note.id))
+    )
     db.flush()
     db.delete(note)
     db.flush()
     return True
+
+
+# --- Phase 3: kept-audio playback and audio-only deletion (D-05) ----------------------
+
+
+def read_audio_bytes(
+    db: Session, settings: Settings, user: User, note_id: int
+) -> tuple[AudioFile, bytes]:
+    """Decrypt the kept audio in memory (404 when the note has none or is not the owner's)."""
+    return AudioStore(settings).read(db, user, note_id)
+
+
+def delete_audio_only(db: Session, settings: Settings, user: User, note_id: int) -> None:
+    """`Apagar só o áudio`: remove the encrypted file and its row; the note text stays."""
+    note = repository.get_by_id(db, user, note_id)
+    if note is None or note.audio is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "note not found")
+    AudioStore(settings).delete(db, note.audio)
+    db.refresh(note, attribute_names=["audio"])
+
+
+RANGE_HEADER = re.compile(r"^bytes=([0-9]*)-([0-9]*)$")
+
+
+def parse_range(header: str | None, total: int) -> tuple[int, int] | None:
+    """One ``bytes=start-end`` range → inclusive ``(start, end)``; anything else → None.
+
+    Multiple ranges, other units, malformed or unsatisfiable headers return None so the route
+    answers the full 200 body (RFC 9110 §14.2 lets a server ignore ``Range``). ``bytes=-N``
+    means the last N bytes; ``bytes=N-`` runs to the end.
+    """
+    if total <= 0 or header is None:
+        return None
+    match = RANGE_HEADER.match(header)
+    if match is None:
+        return None
+    start_text, end_text = match.group(1), match.group(2)
+    if start_text == "":
+        suffix = int(end_text) if end_text else 0
+        return (max(total - suffix, 0), total - 1) if suffix > 0 else None
+    start = int(start_text)
+    if start >= total:
+        return None
+    end = min(int(end_text), total - 1) if end_text else total - 1
+    return (start, end) if start <= end else None
