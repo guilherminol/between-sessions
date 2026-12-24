@@ -1,5 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
-
 import {
   at,
   collectPageErrors,
@@ -7,11 +5,11 @@ import {
   expect,
   loggedInPage,
   MICROPHONE_CONTEXT,
+  noViolations,
   seedNotes,
+  tapTargetsOfAtLeast44,
   test,
 } from './fixtures';
-
-const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 // The fake microphone flags must be on the browser launch (top level); permission is granted per
 // test by `loggedInPage(browser, { microphone: true })`, so the other tests never see a microphone.
@@ -21,43 +19,6 @@ const NOTES = [
   'Cena de série disparou busca por certeza\nPercebi que penso tanto antes de agir que travo.',
   'Culpa no domingo por tirar tempo próprio\nPassei a semana na rotina e no domingo bateu culpa.',
 ];
-
-async function noViolations(page: import('@playwright/test').Page, label: string): Promise<void> {
-  // Let the in-flight requests settle (tags, agenda) so axe reads the resting state, never a spinner.
-  await page.waitForLoadState('networkidle');
-  const results = await new AxeBuilder({ page }).withTags(tags).analyze();
-  expect(
-    results.violations,
-    `${label}: ${JSON.stringify(
-      results.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target.join(' ')) })),
-    )}`,
-  ).toEqual([]);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow, `${label}: horizontal scroll`).toBeLessThanOrEqual(0);
-}
-
-/** The owner's 44 × 44 rule for the flow's navigation (axe's WCAG 2.1 tags do not size targets). */
-async function tapTargetsOfAtLeast44(
-  page: import('@playwright/test').Page,
-  label: string,
-  selectors: string[],
-): Promise<void> {
-  const sizes = await page.evaluate((list: string[]) => {
-    return list.flatMap((selector) =>
-      Array.from(document.querySelectorAll(selector)).map((el) => {
-        const rect = el.getBoundingClientRect();
-        return { selector, width: rect.width, height: rect.height };
-      }),
-    );
-  }, selectors);
-  expect(sizes.length, `${label}: every control exists`).toBeGreaterThanOrEqual(selectors.length);
-  for (const size of sizes) {
-    expect(size.height, `${label}: ${size.selector} 44 px tall`).toBeGreaterThanOrEqual(44);
-    expect(size.width, `${label}: ${size.selector} 44 px wide`).toBeGreaterThanOrEqual(44);
-  }
-}
 
 const FLOW_NAV = ['.ps__back', '.ps__close', '.stepper__step'];
 

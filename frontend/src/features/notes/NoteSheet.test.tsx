@@ -524,7 +524,7 @@ describe('NoteSheet', () => {
       expect(within(bar).getByRole('button', { name: strings.notes.barRaw })).toBeEnabled();
       expect(within(bar).getByRole('button', { name: strings.notes.barConnect })).toBeEnabled();
       const ask = within(bar).getByRole('button', { name: new RegExp(strings.notes.barAsk) });
-      // Phase 4: no "em breve" placeholder; the button is a real door to the Pergunta IA drawer.
+      // Phase 4: the Phase 3 placeholder is gone; the button is a real door to the Pergunta IA drawer.
       expect(ask).not.toHaveAttribute('title');
       expect(ask).toHaveAccessibleName(strings.notes.barAsk);
     });
@@ -647,6 +647,18 @@ describe('NoteSheet', () => {
 
 describe('NoteSheet · Phase 4 (contained AI, plan 04-03)', () => {
   beforeEach(() => {
+    // The same Phase 3 stack as the outer describe: this one is top-level, so nothing leaks in
+    // from the earlier tests (the suite once relied on that leak and went order-dependent).
+    stubObjectUrl();
+    vi.mocked(getNote).mockResolvedValue(note());
+    vi.mocked(updateNote).mockImplementation(async (_id, patch) => applyPatch(note(), patch));
+    vi.mocked(fetchAudio).mockResolvedValue(BYTES);
+    vi.mocked(eraseAudio).mockResolvedValue(undefined);
+    vi.mocked(deleteNote).mockResolvedValue(undefined);
+    vi.mocked(listConnections).mockResolvedValue([]);
+    vi.mocked(candidates).mockResolvedValue([]);
+    vi.mocked(link).mockResolvedValue([]);
+    vi.mocked(unlink).mockResolvedValue(undefined);
     resetAiConsentForTests();
     vi.spyOn(aiApi, 'getAiStatus').mockResolvedValue(AI_GIVEN);
     vi.spyOn(aiApi, 'organizeText').mockResolvedValue({ ok: true, value: { body: 'ok' } });
@@ -664,6 +676,10 @@ describe('NoteSheet · Phase 4 (contained AI, plan 04-03)', () => {
       ok: true,
       value: { suggestions: [] },
     });
+  });
+  afterEach(() => {
+    vi.clearAllMocks();
+    unstubObjectUrl();
   });
 
   it('renders the ✦ action row under the note text and nothing AI-related before a tap', async () => {
@@ -720,7 +736,7 @@ describe('NoteSheet · Phase 4 (contained AI, plan 04-03)', () => {
     const bar = screen.getByRole('toolbar');
     const ask = within(bar).getByRole('button', { name: n.barAsk });
     expect(ask).toBeEnabled();
-    expect(within(ask).queryByText(/em breve/)).toBeNull();
+    expect(within(ask).queryByText(/em\s+breve/)).toBeNull();
     await userEvent.click(ask);
     const drawer = await screen.findByRole('dialog', { name: n.askTitle });
     expect(drawer).toHaveAttribute('aria-modal', 'true');
@@ -790,7 +806,7 @@ describe('NoteSheet · Phase 4 (contained AI, plan 04-03)', () => {
     });
     await waitFor(() => expect(ask).toBeDisabled());
     expect(screen.getAllByText(strings.ai.status.consentRequired).length).toBeGreaterThan(0);
-    expect(within(ask).queryByText(/em breve/)).toBeNull();
+    expect(within(ask).queryByText(/em\s+breve/)).toBeNull();
   });
 });
 

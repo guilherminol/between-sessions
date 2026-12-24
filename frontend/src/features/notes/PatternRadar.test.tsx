@@ -95,12 +95,14 @@ describe('PatternRadar (C6, hybrid)', () => {
   it('`ver` opens the first note of the recurrence and a linked title opens that note', async () => {
     const { onOpenNote } = renderRadar();
     const section = await screen.findByRole('region', { name: n.radarTitle });
+    // `ver` names the note it opens and keeps its visible text inside the name (axe rule).
     await userEvent.click(
       within(section).getByRole('button', {
-        name: interpolate(n.radarOpenNote, { title: 'Cena de série e a busca por certeza' }),
+        name: interpolate(n.radarSeeNote, { title: 'Cena de série e a busca por certeza' }),
       }),
     );
     expect(onOpenNote).toHaveBeenCalledWith(3);
+    expect(within(section).getByText(n.radarSee)).toBeVisible(); // the visible text stays `ver`
     await userEvent.click(
       within(section).getByRole('button', {
         name: interpolate(n.radarOpenNote, { title: 'Culpa no domingo' }),
@@ -186,10 +188,8 @@ describe('PatternRadar (C6, hybrid)', () => {
     const section = await screen.findByRole('region', { name: n.radarTitle });
     const button = within(section).getByRole('button', { name: n.radarSynthesize });
     expect(button).toBeDisabled();
-    expect(within(section).getByText(strings.ai.status.consentRequired)).toHaveAttribute(
-      'role',
-      'alert',
-    );
+    // One hint per sheet: the ✦ row above carries it, the radar does not repeat the alert.
+    expect(within(section).queryByText(strings.ai.status.consentRequired)).toBeNull();
     await userEvent.click(button);
     expect(aiApi.synthesizePattern).not.toHaveBeenCalled();
   });

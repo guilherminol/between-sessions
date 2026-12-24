@@ -73,11 +73,7 @@ export function PatternRadar({ noteId, given, onOpenNote }: PatternRadarProps) {
           {busy ? n.radarSynthesizing : n.radarSynthesize}
         </Button>
       </div>
-      {given === false ? (
-        <p className="ns__hint" role="alert">
-          {strings.ai.status.consentRequired}
-        </p>
-      ) : null}
+      {/* The consent hint lives once on the sheet (the ✦ row above); here the button just stays off. */}
       <AiActionStatus state={ai.state}>
         {ai.state.status === 'done' ? (
           <>
@@ -128,7 +124,7 @@ export function PatternRadar({ noteId, given, onOpenNote }: PatternRadarProps) {
                     <button
                       type="button"
                       className="radar__link"
-                      aria-label={interpolate(n.radarOpenNote, { title: line.notes[0].title })}
+                      aria-label={interpolate(n.radarSeeNote, { title: line.notes[0].title })}
                       onClick={() => onOpenNote?.(line.notes[0]!.id)}
                     >
                       {n.radarSee}

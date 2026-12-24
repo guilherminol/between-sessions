@@ -205,3 +205,83 @@ export function at<T>(list: ReadonlyArray<T>, index: number): T {
   if (value === undefined) throw new Error(`missing seeded note ${index}`);
   return value;
 }
+
+// --- Phase 4 (plan 04-05): contained AI -------------------------------------------------------
+
+/** The fake provider's call counter (development only), read through `GET /api/ai/status`. */
+export async function aiCalls(page: Page): Promise<number> {
+  const res = await page.request.get('/api/ai/status');
+  expect(res.status()).toBe(200);
+  const body = (await res.json()) as { calls?: number; consent: { given: boolean } };
+  expect(typeof body.calls).toBe('number'); // the local stack runs LLM_PROVIDER=fake
+  return body.calls ?? -1;
+}
+
+/** A text note carrying the crisis phrase of the backend lexicon: every AI tap answers the CVV block. */
+export async function seedNoteWithCrisis(
+  request: import('@playwright/test').APIRequestContext,
+  index = 90,
+): Promise<{ id: number; title: string }> {
+  const res = await request.post('/api/notes', {
+    data: {
+      body: 'Estou pensando em me matar\nNão aguento mais essa semana.',
+      client_id: `70000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+      occurred_at: '2026-12-19T10:00:00-03:00',
+    },
+  });
+  expect(res.status(), 'seed crisis note').toBe(201);
+  return (await res.json()) as { id: number; title: string };
+}
+
+/** Opens the ✦ Pergunta IA drawer from the sheet's bottom bar and returns it. */
+export async function openQuestionsDrawer(page: Page): Promise<import('@playwright/test').Locator> {
+  await page
+    .getByRole('dialog', { name: 'Nota' })
+    .getByRole('toolbar')
+    .getByRole('button', { name: 'Pergunta IA' })
+    .click();
+  const drawer = page.getByRole('dialog', { name: 'Pergunta IA' });
+  await drawer.waitFor();
+  return drawer;
+}
+
+/** axe (WCAG 2.0/2.1 A+AA): no violations and no horizontal scroll, once the requests settle. */
+export async function noViolations(page: Page, label: string): Promise<void> {
+  const AxeBuilder = (await import('@axe-core/playwright')).default;
+  await page.waitForLoadState('networkidle');
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    results.violations,
+    `${label}: ${JSON.stringify(
+      results.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target.join(' ')) })),
+    )}`,
+  ).toEqual([]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow, `${label}: horizontal scroll`).toBeLessThanOrEqual(0);
+}
+
+/** The owner's 44 × 44 rule (axe's WCAG 2.1 tags do not size targets): every control of the
+ *  selectors exists and is at least 44 px wide and tall. */
+export async function tapTargetsOfAtLeast44(
+  page: Page,
+  label: string,
+  selectors: string[],
+): Promise<void> {
+  const sizes = await page.evaluate((list: string[]) => {
+    return list.flatMap((selector) =>
+      Array.from(document.querySelectorAll(selector)).map((el) => {
+        const rect = el.getBoundingClientRect();
+        return { selector, width: rect.width, height: rect.height };
+      }),
+    );
+  }, selectors);
+  expect(sizes.length, `${label}: every control exists`).toBeGreaterThanOrEqual(selectors.length);
+  for (const size of sizes) {
+    expect(size.height, `${label}: ${size.selector} 44 px tall`).toBeGreaterThanOrEqual(44);
+    expect(size.width, `${label}: ${size.selector} 44 px wide`).toBeGreaterThanOrEqual(44);
+  }
+}

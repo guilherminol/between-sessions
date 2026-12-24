@@ -387,10 +387,7 @@ export function NoteSheet({
             <TagSuggestions
               suggestions={tagSuggestions}
               selected={tags}
-              onAdd={(tag) => {
-                patchDraft({ tagSuggestions: null });
-                void run(() => update({ tags: [...tags, tag] }));
-              }}
+              onAdd={(tag) => void run(() => update({ tags: [...tags, tag] }))}
               onDismiss={() => patchDraft({ tagSuggestions: null })}
             />
           ) : null}
@@ -400,7 +397,14 @@ export function NoteSheet({
           ) : null}
 
           {/* Phase 4 (D-03): the hybrid radar — local lines on open, the synthesis on demand. */}
-          {note ? <PatternRadar noteId={note.id} given={ai.given} onOpenNote={onOpenNote} /> : null}
+          {note ? (
+            <PatternRadar
+              key={`radar-${note.id}`}
+              noteId={note.id}
+              given={ai.given}
+              onOpenNote={onOpenNote}
+            />
+          ) : null}
 
           {note ? (
             <ConnectionsBlock

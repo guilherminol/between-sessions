@@ -211,7 +211,7 @@ test.describe('Aparência', () => {
     await page.context().close();
   });
 
-  test('Ajustes breathes as approved: 24 px between the title block and the cards, 20 px inside, Acesso → Aparência → Privacidade', async ({
+  test('Ajustes breathes as approved: 24 px between the title block and the cards, 20 px inside, Acesso → Aparência → Privacidade → IA', async ({
     browser,
   }) => {
     const page = await loggedInPage(browser, { authenticator: true });
@@ -235,6 +235,8 @@ test.describe('Aparência', () => {
         headToCard: head && cards[0] ? cards[0].top - head.bottom : null,
         cardToCard: cards[1] && cards[0] ? cards[1].top - cards[0].bottom : null,
         cardToCard2: cards[2] && cards[1] ? cards[2].top - cards[1].bottom : null,
+        // Phase 4: the Inteligência artificial card (plan 04-02) follows Privacidade with the same rhythm.
+        cardToCard3: cards[3] && cards[2] ? cards[3].top - cards[2].bottom : null,
         lede: document.querySelector('.settings__lede')?.textContent,
         headings: Array.from(
           document.querySelectorAll('.settings .panel__heading, .settings .sess-header__heading'),
@@ -248,8 +250,14 @@ test.describe('Aparência', () => {
     expect(layout.headToCard).toBe(24);
     expect(layout.cardToCard).toBe(24);
     expect(layout.cardToCard2).toBe(24);
+    expect(layout.cardToCard3).toBe(24);
     expect(layout.lede).toBe('Acesso, aparência e privacidade deste caderno.');
-    expect(layout.headings).toEqual(['Acesso', 'Aparência', 'Privacidade']);
+    expect(layout.headings).toEqual([
+      'Acesso',
+      'Aparência',
+      'Privacidade',
+      'Inteligência artificial',
+    ]);
     expect(layout.panelPadding).toBe('20px');
     expect(layout.titleSize).toBe('28px');
     expect(layout.rowHeight).toBeGreaterThanOrEqual(48);

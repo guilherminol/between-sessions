@@ -352,6 +352,39 @@ def test_post_patterns_synthesizes_over_the_recurrence_notes(
     assert note["ai_questions"] is None and note["body"] == radar["notes"]["a"]["body"]
 
 
+# --- crisis (D-07): every feature route answers the CVV shape, shortcuts included ----------
+
+
+def test_a_crisis_note_answers_crisis_on_every_route_even_when_there_is_nothing_to_do(
+    ai_client: TestClient,
+) -> None:
+    """A lone crisis note (no tags, no candidates, the only agenda item) must still get the
+    crisis answer from patterns, connections and themes — the pre-filter shortcuts may not
+    skip the crisis check, and nothing reaches the provider (D-07)."""
+    crisis = int(_note(ai_client, "Estou pensando em me matar\nNão aguento mais.")["id"])
+    _consent(ai_client)
+    before = fake_provider.call_count()
+    for path in ("patterns", "connections", "questions"):
+        res = ai_client.post(f"/api/ai/notes/{crisis}/{path}", json={})
+        assert res.status_code == 200, res.text
+        assert res.json() == {"crisis": True}, path
+    res = ai_client.post("/api/ai/agenda/themes", json={})
+    assert res.status_code == 200 and res.json() == {"crisis": True}
+    assert fake_provider.call_count() == before
+    # The lone-note shortcut (no recurrence, no call) still applies to a calm note.
+    calm = int(_note(ai_client, "Sozinha e tranquila")["id"])
+    assert ai_client.post(f"/api/ai/notes/{calm}/patterns", json={}).json() == {
+        "local": [],
+        "synth": "",
+        "note_ids": [],
+        "related": [],
+    }
+    assert ai_client.post(f"/api/ai/notes/{calm}/connections", json={}).json() == {
+        "suggestions": []
+    }
+    assert fake_provider.call_count() == before
+
+
 # --- questions (AIS-03, D-05): the only write -------------------------------------------
 
 

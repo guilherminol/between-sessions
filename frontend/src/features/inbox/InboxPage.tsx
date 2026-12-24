@@ -202,6 +202,8 @@ export function InboxPage() {
           noteId={openNote.id}
           existingTags={tags}
           onClose={openNote.close}
+          // Phase 4 (D-03): the radar's `ver`/related links open the other note in this sheet.
+          onOpenNote={openNote.open}
           onDeleted={() => {
             openNote.close();
             void refresh();

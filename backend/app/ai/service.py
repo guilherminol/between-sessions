@@ -192,6 +192,25 @@ def _complete(
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE) from exc
 
 
+def crisis_answer(settings: Settings, task: str, note: Note) -> dict[str, Any] | None:
+    """The crisis answer when the note the patient is on carries a self-harm signal, else None.
+
+    Called at the top of every note feature, before any "nothing to do" shortcut: a crisis
+    note gets the CVV shape from every route, and nothing reaches the provider (D-07). The
+    log line is the same `outcome=crisis` the pipeline writes (task, provider, model only).
+    """
+    if not detect_crisis(note_text(note)):
+        return None
+    _log(task, get_llm_provider(settings), time.perf_counter(), "crisis", None)
+    return dict(CRISIS_ANSWER)
+
+
+def only_calm(notes: Sequence[Note]) -> list[Note]:
+    """Drop every related note whose text carries a self-harm signal: the provider never reads
+    it, and the note the patient is on does not inherit a crisis block from a neighbour."""
+    return [n for n in notes if not detect_crisis(note_text(n))]
+
+
 def run_task(
     settings: Settings,
     *,
@@ -505,7 +524,10 @@ def suggest_connections(
 ) -> dict[str, Any]:
     """Suggestions chosen only among the local candidates; the link stays the Phase 3 route."""
     note = owned_note(db, user, note_id)
-    pool = candidate_notes(db, user, note)
+    crisis = crisis_answer(settings, "connections", note)
+    if crisis is not None:
+        return crisis
+    pool = only_calm(candidate_notes(db, user, note))
     if not pool:
         return {"suggestions": []}  # nothing to choose from: no call
     data = {
@@ -527,8 +549,11 @@ def synthesize_patterns(
 ) -> dict[str, Any]:
     """The on-demand synthesis over the local recurrences (D-03); ``local`` is always computed."""
     note = owned_note(db, user, note_id)
+    crisis = crisis_answer(settings, "patterns", note)
+    if crisis is not None:
+        return crisis
     local = tag_recurrences(db, user, note)
-    notes = pattern_notes(db, user, note, local)
+    notes = [note, *only_calm(pattern_notes(db, user, note, local)[1:])]
     if len(notes) <= 1:
         # A note without tags or connections has nothing to synthesize: the local radar answers.
         return {"local": _local_dump(local), "synth": "", "note_ids": [], "related": []}
@@ -555,7 +580,10 @@ def synthesize_patterns(
 def ask_questions(settings: Settings, db: Session, user: User, note_id: int) -> dict[str, Any]:
     """1–2 reflective questions, saved on the note (the only write of the AI module, D-05)."""
     note = owned_note(db, user, note_id)
-    linked = linked_titles(db, user, note)
+    crisis = crisis_answer(settings, "questions", note)
+    if crisis is not None:
+        return crisis
+    linked = [t for t in linked_titles(db, user, note) if not detect_crisis(t)]
     data = {
         "title": note.title,
         "text": note.body[:MAX_CONTEXT_CHARS],
@@ -581,12 +609,17 @@ def ask_questions(settings: Settings, db: Session, user: User, note_id: int) -> 
 def group_themes(settings: Settings, db: Session, user: User) -> dict[str, Any]:
     """Group the current agenda by theme (a view: no note is changed, D-04)."""
     items = agenda_notes(db, user)
+    titles = "\n".join(n.title for n in items)
+    # The agenda is the patient's whole week read at once: one crisis title answers the block.
+    if detect_crisis(titles):
+        _log("themes", get_llm_provider(settings), time.perf_counter(), "crisis", None)
+        return dict(CRISIS_ANSWER)
     if not items:
         return {"groups": []}
     return run_task(
         settings,
         task="themes",
-        input_text="\n".join(n.title for n in items),
+        input_text=titles,
         data={"items": [_note_ref(n) for n in items]},
         context={"agenda_ids": [n.id for n in items]},
     )

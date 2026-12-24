@@ -94,6 +94,8 @@ const notes = {
   radarLinkedToOne: 'Conectada a {n} nota',
   radarLinkedToOther: 'Conectada a {n} notas',
   radarSee: 'ver',
+  /** Accessible name of `ver` (axe: the visible text must be part of the name). */
+  radarSeeNote: 'ver: {title}',
   /** Accessible name of each `ver`/title link of the radar: opens that note in the same sheet. */
   radarOpenNote: 'Abrir a nota {title}',
   radarNothing: 'Ainda sem recorrências para mostrar.',

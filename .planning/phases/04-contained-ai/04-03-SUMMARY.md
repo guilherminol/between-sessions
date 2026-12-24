@@ -189,3 +189,13 @@ The note sheet has the Contained AI of Sketch 008 surfaces 3–5: the `✦ Organ
 - `useAiAction` lives in `useAiAction.ts` with `AiActionStatus`/`ConsentRequiredHint` in `AiActionStatus.tsx` (the lint rule on fast refresh), not inside `AiActions.tsx` as the plan's REFACTOR suggested.
 - `isPartition`-style client checks were not needed here (the backend validates); the radar trusts `local` and the drawer filters already-linked suggestions.
 - Two strings beyond the UI spec: `aiActionsLabel` (the row's accessible name) and `aiTagsNone`; `radarOpenNote` names the links.
+
+## Amended by plan 04-05 (2026-12-24, found by the e2e and axe)
+
+- One consent hint per sheet: the radar keeps its button off but no longer repeats the `consentRequired` alert of the ✦ row.
+- The remaining tag suggestions survive an add (the row used to clear everything on the first chip).
+- Per-note keys: `AiActions` and `PatternRadar` reset with the note (`radar-${note.id}` for the radar — `key={note.id}` collided with the edit form's key in the same JSX array and remounted the form three times).
+- `InboxPage` passes `onOpenNote` so the Caderno's radar links open the other note in the same sheet (only `SessionsPage` wired it before).
+- `ver` is named `ver: {title}` (`radarSeeNote`) so its visible text stays inside the accessible name (axe `label-content-name-mismatch`); `ver` and the `tel:188` link are 44 px targets.
+- The Phase 4 `NoteSheet` tests set their own Phase 3 mocks (the top-level describe had inherited them and was order-dependent).
+

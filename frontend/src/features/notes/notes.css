@@ -951,8 +951,11 @@
   background: transparent;
   padding: 0;
   min-height: 44px;
+  /* `ver` alone is 21 px wide: the owner's rule is a 44 × 44 target on every control. */
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
   color: var(--color-primary-text);
   font-family: var(--font-sans);
   font-size: inherit;

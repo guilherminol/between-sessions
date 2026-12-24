@@ -64,6 +64,9 @@ export function stackEnv(fresh: boolean): NodeJS.ProcessEnv {
     // Phase 2: every transcription answers from the canned fake provider (no network, no key).
     STT_PROVIDER: 'fake',
     AUDIO_DIR: audioDir,
+    // Phase 4: every AI tap answers from the canned fake LLM (no network, no key); the crisis
+    // lexicon still runs on the input, so a seeded crisis note shows the CVV block for real.
+    LLM_PROVIDER: 'fake',
   };
 }
 

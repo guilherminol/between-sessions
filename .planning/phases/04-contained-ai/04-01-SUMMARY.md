@@ -233,3 +233,8 @@ Fake provider scripting (tests and e2e): `fake_provider.reset()` clears the coun
 1. Groq: the Zero Data Retention toggle in Data Controls is **global** (chat completions included) — confirmed by the owner on 2026-12-24.
 2. OpenRouter (only if chosen): set the workspace privacy setting to **"ZDR only"**; the per-request `provider.zdr` flag alone still allows "Safety Retention" endpoints.
 3. Migration `0005_contained_ai` runs at startup (three nullable columns, nothing rewritten); back up `/data` first as with every deploy.
+
+## Amended by plan 04-05 (2026-12-24, found by the e2e)
+
+- **Crisis before the shortcuts:** a lone crisis note (no tags, no candidates, the only agenda item) answered the "nothing to do" shortcut (`{local: [], synth: ""…}`, `{suggestions: []}`) instead of the CVV block. `crisis_answer(settings, task, note)` now runs at the top of `connections`, `patterns` and `questions` (and on the agenda titles for `themes`), before any shortcut, with the same `outcome=crisis` log line. Related notes carrying a crisis signal are excluded from the payload (`only_calm()`) instead of making a calm note inherit the block. Test: `test_a_crisis_note_answers_crisis_on_every_route_even_when_there_is_nothing_to_do` (RED `13 failed` → GREEN). Full suite: 384 passed, 1 skipped.
+
