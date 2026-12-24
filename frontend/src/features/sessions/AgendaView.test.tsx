@@ -1,7 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import * as aiApi from '@/features/ai/api';
+import type { AiOutcome, AiRefusal, AiStatus, ThemesResult } from '@/features/ai/api';
+import { getAiConsentState, resetAiConsentForTests } from '@/features/ai/useAiConsent';
 import { strings } from '@/i18n';
 import { formatAppointmentDate } from '@/lib/datetime';
 import { interpolate } from '@/lib/format';
@@ -22,6 +25,37 @@ vi.mock('./api', () => ({
 }));
 
 const copy = strings.sessions;
+
+/** `GET /api/ai/status`: Groq, external with ZDR; consent given or not yet. */
+const STATUS: AiStatus = {
+  provider: 'groq',
+  model: 'openai/gpt-oss-120b',
+  local: false,
+  zdr: true,
+  consent: { given: true, at: '2026-12-24T10:00:00-03:00' },
+  stt: { provider: 'groq', local: false },
+};
+const NOT_GIVEN: AiStatus = { ...STATUS, consent: { given: false, at: null } };
+
+/** `POST /api/ai/agenda/themes` over the agenda below: every item exactly once. */
+const THEMES: ThemesResult = {
+  groups: [
+    { title: 'Trabalho e a necessidade de certeza', note_ids: [13, 12, 14] },
+    { title: 'Descanso e culpa', note_ids: [11] },
+  ],
+};
+
+const getAiStatus = () => vi.mocked(aiApi.getAiStatus);
+const groupAgendaThemes = () => vi.mocked(aiApi.groupAgendaThemes);
+
+/** Makes the store know the consent record (the way `refresh()` does on a mounted AI surface). */
+async function knowConsent(status: AiStatus): Promise<void> {
+  getAiStatus().mockResolvedValue(status);
+  await getAiConsentState().refresh();
+}
+
+const groupButton = (): HTMLElement => screen.getByRole('button', { name: copy.groupByTheme });
+const radio = (name: string): HTMLElement => screen.getByRole('radio', { name });
 
 function note(overrides: Partial<SessionNote> = {}): SessionNote {
   return {
@@ -83,12 +117,23 @@ function item(title: string): HTMLElement {
 }
 
 describe('AgendaView', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.mocked(getAgenda).mockReset();
     vi.mocked(setCommitmentDone).mockReset();
     vi.mocked(setNextDate).mockReset();
     vi.mocked(getAgenda).mockResolvedValue(agenda);
     vi.mocked(setCommitmentDone).mockResolvedValue(undefined);
+    // Phase 4: consent is given by default, so the ✦ button is enabled and no gate opens
+    resetAiConsentForTests();
+    vi.spyOn(aiApi, 'getAiStatus').mockResolvedValue(STATUS);
+    vi.spyOn(aiApi, 'giveAiConsent').mockResolvedValue(undefined);
+    vi.spyOn(aiApi, 'groupAgendaThemes').mockResolvedValue({ ok: true, value: THEMES });
+    await knowConsent(STATUS);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('shows the session number, the next appointment date and the Para levar items, rolled ones last', async () => {
@@ -259,5 +304,281 @@ describe('AgendaView', () => {
     expect(getAgenda).toHaveBeenCalledTimes(1);
     rerender(<AgendaView onOpenNote={vi.fn()} onCloseSession={vi.fn()} reloadKey={1} />);
     await waitFor(() => expect(getAgenda).toHaveBeenCalledTimes(2));
+  });
+  describe('AgendaView · ✦ Agrupar por tema (Phase 4, C11)', () => {
+    it('keeps the chronological list by default: the ✦ button with its hint, Ordem cronológica checked, Por tema disabled and no AI call', async () => {
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      expect(screen.getByText('Para levar · 3')).toBeInTheDocument();
+      const button = groupButton();
+      expect(button).toBeEnabled();
+      expect(button).toHaveClass('agenda-themes__btn');
+      expect(button).toHaveAccessibleDescription(copy.groupByThemeHint);
+      expect(screen.getByText(copy.groupByThemeHint)).toBeInTheDocument();
+      const seg = screen.getByRole('radiogroup', { name: copy.orderLabel });
+      expect(
+        within(seg)
+          .getAllByRole('radio')
+          .map((r) => r.textContent),
+      ).toEqual([copy.orderChrono, copy.orderTheme]);
+      expect(radio(copy.orderChrono)).toHaveAttribute('aria-checked', 'true');
+      expect(radio(copy.orderChrono)).toHaveAttribute('tabindex', '0');
+      expect(radio(copy.orderTheme)).toBeDisabled();
+      expect(radio(copy.orderTheme)).toHaveAttribute('aria-checked', 'false');
+      expect(radio(copy.orderTheme)).toHaveAttribute('tabindex', '-1');
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(groupAgendaThemes()).not.toHaveBeenCalled();
+    });
+
+    it('is disabled with the consent hint in role=alert when the AI was not authorized; a tap does nothing', async () => {
+      await knowConsent(NOT_GIVEN);
+      getAiStatus().mockClear();
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      expect(groupButton()).toBeDisabled();
+      expect(screen.getByRole('alert')).toHaveTextContent(strings.ai.status.consentRequired);
+      expect(groupButton()).toHaveAccessibleDescription(strings.ai.status.consentRequired);
+      await userEvent.click(groupButton());
+      expect(groupAgendaThemes()).not.toHaveBeenCalled();
+      expect(getAiStatus()).not.toHaveBeenCalled();
+    });
+
+    it('is disabled when the agenda is empty (nothing to group), without a consent hint', async () => {
+      vi.mocked(getAgenda).mockResolvedValue({
+        ...agenda,
+        items: [],
+        commitments: [],
+        next_appointment_on: null,
+        rolled_from: null,
+      });
+      renderView();
+      await screen.findByRole('heading', { name: copy.emptyTitle });
+      expect(groupButton()).toBeDisabled();
+      expect(screen.getByText(copy.groupByThemeHint)).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('asks through ensure() before the request: the first tap of an unknown consent looks the status up, busy reads Agrupando… with aria-busy, then Por tema shows the groups', async () => {
+      resetAiConsentForTests(); // consent unknown: ensure() has to look it up before any request
+      getAiStatus().mockClear();
+      let answer!: (outcome: AiOutcome<ThemesResult>) => void;
+      groupAgendaThemes().mockReturnValue(
+        new Promise<AiOutcome<ThemesResult>>((resolve) => {
+          answer = resolve;
+        }),
+      );
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await userEvent.click(groupButton());
+      await waitFor(() => expect(groupAgendaThemes()).toHaveBeenCalledTimes(1));
+      expect(groupAgendaThemes()).toHaveBeenCalledWith();
+      // ensure() ran first: the status lookup precedes the request
+      expect(getAiStatus()).toHaveBeenCalledTimes(1);
+      expect(getAiStatus().mock.invocationCallOrder[0]).toBeLessThan(
+        groupAgendaThemes().mock.invocationCallOrder[0] as number,
+      );
+      const busy = screen.getByRole('button', { name: copy.grouping });
+      expect(busy).toHaveAttribute('aria-busy', 'true');
+      expect(busy).toBeDisabled();
+      expect(screen.getByText('Para levar · 3')).toBeInTheDocument();
+      await act(async () => answer({ ok: true, value: THEMES }));
+      const trabalho = await screen.findByRole('region', {
+        name: 'Trabalho e a necessidade de certeza',
+      });
+      expect(within(trabalho).getByText('3 notas')).toBeInTheDocument();
+      expect(radio(copy.orderTheme)).toHaveAttribute('aria-checked', 'true');
+      expect(radio(copy.orderTheme)).toHaveAttribute('tabindex', '0');
+      expect(radio(copy.orderChrono)).toHaveAttribute('aria-checked', 'false');
+      expect(screen.getByText(copy.themesHint)).toBeInTheDocument();
+      expect(screen.queryByText('Para levar · 3')).toBeNull();
+      expect(screen.queryByRole('button', { name: copy.groupByTheme })).toBeNull();
+      expect(screen.queryByRole('button', { name: copy.grouping })).toBeNull();
+    });
+
+    it('mounts the consent gate: the first tap opens it, and Agora não stops before any request with the button disabled', async () => {
+      resetAiConsentForTests();
+      getAiStatus().mockResolvedValue(NOT_GIVEN);
+      getAiStatus().mockClear();
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      await userEvent.click(groupButton());
+      const gate = await screen.findByRole('alertdialog', { name: strings.ai.consent.title });
+      await userEvent.click(within(gate).getByRole('button', { name: strings.ai.consent.decline }));
+      await waitFor(() => expect(groupButton()).toBeDisabled());
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(screen.getByRole('alert')).toHaveTextContent(strings.ai.status.consentRequired);
+      expect(groupAgendaThemes()).not.toHaveBeenCalled();
+      expect(getAiStatus()).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Para levar · 3')).toBeInTheDocument();
+    });
+
+    it('goes through the gate on the unknown consent, records it and then groups', async () => {
+      resetAiConsentForTests();
+      getAiStatus().mockResolvedValueOnce(NOT_GIVEN).mockResolvedValue(STATUS);
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await userEvent.click(groupButton());
+      const gate = await screen.findByRole('alertdialog');
+      await userEvent.click(within(gate).getByRole('button', { name: strings.ai.consent.accept }));
+      expect(await screen.findByRole('region', { name: 'Descanso e culpa' })).toBeInTheDocument();
+      expect(aiApi.giveAiConsent).toHaveBeenCalledTimes(1);
+      expect(groupAgendaThemes()).toHaveBeenCalledTimes(1);
+    });
+
+    it('Ordem cronológica goes back with no request and no note touched; Por tema shows the groups already fetched', async () => {
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await userEvent.click(groupButton());
+      await screen.findByRole('region', { name: 'Trabalho e a necessidade de certeza' });
+      expect(radio(copy.orderChrono)).toHaveAttribute('tabindex', '-1');
+      await userEvent.click(radio(copy.orderChrono));
+      expect(screen.getByText('Para levar · 3')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: /certeza/ })).toBeNull();
+      expect(screen.queryByText(copy.themesHint)).toBeNull();
+      expect(radio(copy.orderChrono)).toHaveAttribute('aria-checked', 'true');
+      expect(radio(copy.orderTheme)).toBeEnabled();
+      expect(groupButton()).toBeEnabled();
+      await userEvent.click(radio(copy.orderTheme));
+      expect(await screen.findByRole('region', { name: 'Descanso e culpa' })).toBeInTheDocument();
+      expect(groupAgendaThemes()).toHaveBeenCalledTimes(1);
+      expect(setCommitmentDone).not.toHaveBeenCalled();
+      expect(setNextDate).not.toHaveBeenCalled();
+    });
+
+    it('switches the order with the arrow keys, like the Pauta | Linha do tempo control', async () => {
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await userEvent.click(groupButton());
+      await screen.findByRole('region', { name: 'Descanso e culpa' });
+      radio(copy.orderTheme).focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(radio(copy.orderChrono)).toHaveFocus();
+      expect(radio(copy.orderChrono)).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByText('Para levar · 3')).toBeInTheDocument();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(radio(copy.orderTheme)).toHaveFocus();
+      expect(radio(copy.orderTheme)).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByRole('region', { name: 'Descanso e culpa' })).toBeInTheDocument();
+      expect(groupAgendaThemes()).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps Ordem cronológica checked on the arrows while there is nothing to show by theme', async () => {
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      radio(copy.orderChrono).focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(radio(copy.orderChrono)).toHaveFocus();
+      expect(radio(copy.orderChrono)).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByText('Para levar · 3')).toBeInTheDocument();
+    });
+
+    it('shows the crisis block in place of the groups on a crisis answer; going back and forth makes no new request', async () => {
+      groupAgendaThemes().mockResolvedValue({ ok: false, reason: 'crisis' });
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await userEvent.click(groupButton());
+      const crisis = await screen.findByRole('region', { name: strings.ai.crisis.title });
+      expect(within(crisis).getByRole('link', { name: strings.ai.crisis.phone })).toHaveAttribute(
+        'href',
+        strings.ai.crisis.phoneHref,
+      );
+      expect(radio(copy.orderTheme)).toHaveAttribute('aria-checked', 'true');
+      expect(screen.queryByText(copy.themesHint)).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByText('Para levar · 3')).toBeNull();
+      await userEvent.click(radio(copy.orderChrono));
+      expect(screen.getByText('Para levar · 3')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: strings.ai.crisis.title })).toBeNull();
+      await userEvent.click(radio(copy.orderTheme));
+      expect(screen.getByRole('region', { name: strings.ai.crisis.title })).toBeInTheDocument();
+      expect(groupAgendaThemes()).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['refused', strings.ai.status.refused],
+      ['error', strings.ai.status.error],
+    ])(
+      'keeps the chronological list with the status copy in role=alert on a %s answer',
+      async (reason, text) => {
+        groupAgendaThemes().mockResolvedValue({ ok: false, reason: reason as AiRefusal });
+        renderView();
+        await screen.findByRole('heading', { name: 'Sessão #7' });
+        await userEvent.click(groupButton());
+        expect(await screen.findByRole('alert')).toHaveTextContent(text);
+        expect(screen.getByText('Para levar · 3')).toBeInTheDocument();
+        expect(radio(copy.orderChrono)).toHaveAttribute('aria-checked', 'true');
+        expect(radio(copy.orderTheme)).toBeDisabled();
+        expect(groupButton()).toBeEnabled();
+        expect(groupButton()).toHaveTextContent(copy.groupByTheme);
+      },
+    );
+
+    it('says nothing more when the consent was declined on the 403 path inside the request', async () => {
+      groupAgendaThemes().mockResolvedValue({ ok: false, reason: 'consent' });
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await userEvent.click(groupButton());
+      await waitFor(() => expect(groupButton()).toBeEnabled());
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByText('Para levar · 3')).toBeInTheDocument();
+      expect(radio(copy.orderTheme)).toBeDisabled();
+    });
+
+    it.each([
+      ['leaves an item out', [{ title: 'Trabalho e certeza', note_ids: [13, 12, 14] }]],
+      [
+        'shows an item twice',
+        [
+          { title: 'Trabalho e certeza', note_ids: [13, 12, 14, 12] },
+          { title: 'Descanso e culpa', note_ids: [11] },
+        ],
+      ],
+    ])(
+      'falls back to the chronological list with themesEmpty when the grouping %s (AIS-04)',
+      async (_, groups) => {
+        groupAgendaThemes().mockResolvedValue({
+          ok: true,
+          value: { groups: groups as ThemesResult['groups'] },
+        });
+        renderView();
+        await screen.findByRole('heading', { name: 'Sessão #7' });
+        await userEvent.click(groupButton());
+        expect(await screen.findByRole('alert')).toHaveTextContent(copy.themesEmpty);
+        expect(screen.getByText('Para levar · 3')).toBeInTheDocument();
+        expect(radio(copy.orderTheme)).toBeDisabled();
+        expect(radio(copy.orderChrono)).toHaveAttribute('aria-checked', 'true');
+        expect(screen.queryByRole('region', { name: 'Trabalho e certeza' })).toBeNull();
+        expect(screen.queryByRole('region', { name: 'Descanso e culpa' })).toBeNull();
+        expect(screen.queryByText(copy.themesHint)).toBeNull();
+        expect(groupButton()).toBeEnabled();
+      },
+    );
+
+    it('drops a grouping that no longer describes the agenda (a note was deleted) back to the chronological list', async () => {
+      const { rerender } = renderView({ reloadKey: 0 });
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await userEvent.click(groupButton());
+      await screen.findByRole('region', { name: 'Descanso e culpa' });
+      // the note sheet deletes note 14: the agenda refetches without it
+      vi.mocked(getAgenda).mockResolvedValue({
+        ...agenda,
+        items: agenda.items.filter((n) => n.id !== 14),
+      });
+      rerender(<AgendaView onOpenNote={vi.fn()} onCloseSession={vi.fn()} reloadKey={1} />);
+      await waitFor(() => expect(screen.getByText('Para levar · 2')).toBeInTheDocument());
+      expect(screen.queryByRole('region', { name: /certeza/ })).toBeNull();
+      expect(radio(copy.orderChrono)).toHaveAttribute('aria-checked', 'true');
+      expect(radio(copy.orderTheme)).toBeDisabled();
+    });
+
+    it('opens a note from the groups through the same onOpenNote', async () => {
+      const { onOpenNote } = renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await userEvent.click(groupButton());
+      const descanso = await screen.findByRole('region', { name: 'Descanso e culpa' });
+      await userEvent.click(within(descanso).getByRole('button', { name: /Cena de série/ }));
+      expect(onOpenNote).toHaveBeenCalledWith(11);
+    });
   });
 });

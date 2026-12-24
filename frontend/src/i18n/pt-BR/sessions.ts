@@ -1,6 +1,7 @@
 /**
- * Sessões tab (Phase 3): the agenda (`Pauta`), the timeline (`Linha do tempo`) and the 3-step
- * post-session flow. Every string as written in `03-UI-SPEC.md` (Copywriting Contract).
+ * Sessões tab (Phase 3, plus the Pauta order and themes of Phase 4): the agenda (`Pauta`), the
+ * timeline (`Linha do tempo`) and the 3-step post-session flow. Every string as written in
+ * `03-UI-SPEC.md` and `04-UI-SPEC.md` (Copywriting Contracts).
  */
 const sessions = {
   title: 'Sessões',
@@ -20,6 +21,17 @@ const sessions = {
   itemsTitle: 'Para levar · {n}',
   rolledFrom: 'Rolou da #{n}',
   itemsHint: 'Toque num item para abrir a nota.',
+  // Phase 4 (plan 04-04, C11): the Pauta order and the ✦ Agrupar por tema view (Sketch 008)
+  orderLabel: 'Ordem da pauta',
+  orderChrono: 'Ordem cronológica',
+  orderTheme: 'Por tema',
+  groupByTheme: '✦ Agrupar por tema',
+  grouping: 'Agrupando…',
+  groupByThemeHint: 'Só visual: nenhuma nota é alterada.',
+  themesHint: 'Temas sugeridos pela IA · toque num item para abrir a nota.',
+  themeCountOne: '{n} nota',
+  themeCountOther: '{n} notas',
+  themesEmpty: 'Não deu para agrupar agora. Tente de novo.',
   closeSession: 'Fechar sessão',
   closeSessionHint: 'Abre o registro pós-sessão em 3 passos curtos.',
   searchLabel: 'Buscar nas notas',
