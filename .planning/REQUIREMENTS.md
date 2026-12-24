@@ -138,8 +138,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ACC-02 | Phase 5 | Pending |
 | PRV-01 | Phase 5 | Pending |
 | PRV-02 | Phase 5 | Pending |
-| PRV-04 | Phase 5 | Pending |
-| PRV-05 | Phase 5 | Pending |
+| PRV-04 | Phase 4 (card) / Phase 5 (full screen) | Pending |
+| PRV-05 | Phase 4 | Pending |
 
 **Coverage:**
 - v1 requirements: 34 total
@@ -148,4 +148,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-12-23*
-*Last updated: 2026-12-23 after roadmap creation (5 phases)*
+*Last updated: 2026-12-24 after the Phase 4 discussion (PRV-04/05 pulled into Phase 4 by D-06)*
