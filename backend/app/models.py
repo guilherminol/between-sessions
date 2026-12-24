@@ -5,6 +5,7 @@ Alembic migration; Phase 3 queries it directly with SQL. Phase 2 adds the tags
 tables (reusable by Phase 3) and ``audio_files`` (opt-in encrypted audio).
 Phase 3 adds the therapy-session record (``appointments``; ``sessions`` is the
 auth table), ``commitments`` and the canonical ``note_connections`` pairs.
+Phase 4 adds the AI consent on ``users`` and the saved reflective questions on ``notes``.
 """
 
 from __future__ import annotations
@@ -49,6 +50,8 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
     # Phase 3: optional date of the next appointment as ``YYYY-MM-DD`` (edited on the agenda, D-02).
     next_appointment_on: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # Phase 4: the highlighted LGPD consent for the on-demand AI (D-06); null = not given/revoked.
+    ai_consent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     credentials: Mapped[list[Credential]] = relationship(back_populates="user")
     notes: Mapped[list[Note]] = relationship(back_populates="user")
@@ -118,6 +121,10 @@ class Note(Base):
     appointment_id: Mapped[int | None] = mapped_column(
         ForeignKey("appointments.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    # Phase 4: the last reflective questions the on-demand AI produced (JSON list, PT-BR) and
+    # when; the AI module writes nothing else on a note (D-05, R-10).
+    ai_questions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ai_questions_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=_utcnow, server_default=func.current_timestamp(), nullable=False
     )

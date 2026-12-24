@@ -81,8 +81,9 @@ def test_migration_0004_round_trip(
     }
     # notes was never rebuilt: the FTS5 triggers of migration 0001 are still in place.
     assert {"notes_ai", "notes_ad", "notes_au"} <= _trigger_names(raw_engine)
-    # Back to head on the same file (what a Phase 2 deployment goes through).
-    command.upgrade(cfg, "head")
+    # Back to the Phase 3 head on the same file (what a Phase 2 deployment goes through);
+    # Phase 4 adds 0005 on top, so the target is named explicitly instead of "head".
+    command.upgrade(cfg, PHASE_3_HEAD)
     assert {"appointments", "commitments", "note_connections"} <= _tables(raw_engine)
     assert "appointment_id" in _columns(raw_engine, "notes")
     assert "next_appointment_on" in _columns(raw_engine, "users")
@@ -90,6 +91,8 @@ def test_migration_0004_round_trip(
         assert (
             conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == PHASE_3_HEAD
         )
+    # The application's ORM maps Phase 4's columns too, so it serves requests at head only.
+    command.upgrade(cfg, "head")
     assert client.get("/api/notes").status_code == 200
 
 

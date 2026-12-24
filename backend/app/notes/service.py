@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
@@ -45,7 +46,25 @@ def to_read(note: Note) -> NoteRead:
         has_audio=note.audio is not None,
         created_at=note.created_at,
         appointment_id=note.appointment_id,
+        ai_questions=parse_ai_questions(note.ai_questions),
+        ai_questions_at=as_utc(note.ai_questions_at),
     )
+
+
+def parse_ai_questions(raw: str | None) -> list[str] | None:
+    """``notes.ai_questions`` is a JSON list written by the AI module; anything else is None."""
+    if not raw:
+        return None
+    try:
+        value: object = json.loads(raw)
+    except ValueError:
+        return None
+    return value if isinstance(value, list) else None
+
+
+def as_utc(value: datetime | None) -> datetime | None:
+    """Naive timestamps are stored in UTC (``_utcnow``); expose them as UTC instants."""
+    return None if value is None else value.replace(tzinfo=UTC)
 
 
 def create_note(db: Session, user: User, payload: NoteCreate) -> tuple[NoteRead, bool]:

@@ -125,6 +125,9 @@ class NoteRead(BaseModel):
     created_at: datetime
     # Phase 3: the session that last moved this note on the agenda (rolled or triaged), else None.
     appointment_id: int | None = None
+    # Phase 4: the last reflective questions saved by the on-demand AI (D-05), else None.
+    ai_questions: list[str] | None = None
+    ai_questions_at: datetime | None = None
 
 
 class AudioAttachResponse(BaseModel):

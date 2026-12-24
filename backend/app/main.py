@@ -15,6 +15,8 @@ from fastapi import FastAPI
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import health
+from app.ai import router as ai_router
+from app.ai.guardrails import AIOutputRefused
 from app.appointments import router as appointments
 from app.auth import router as auth_router
 from app.auth.origin import OriginCheckMiddleware
@@ -83,6 +85,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(appointments.commitments_router)
     app.include_router(tags_router.router)
     app.include_router(stt_router.router)
+    app.include_router(ai_router.router)
+    # A twice-refused AI output answers 422 ai_output_refused; the output itself is never shown.
+    app.add_exception_handler(AIOutputRefused, ai_router.ai_output_refused_handler)
 
     mount_spa(app, settings.static_dir)
     return app

@@ -17,7 +17,8 @@ from app.models import Note, User
 from app.notes import repository, service
 from app.schemas import NoteUpdate
 
-#: The Phase 2 NoteRead fields plus the Phase 3 ``appointment_id`` (null until a session moves it).
+#: The Phase 2 NoteRead fields plus the Phase 3 ``appointment_id`` (null until a session moves it)
+#: and the Phase 4 ``ai_questions``/``ai_questions_at`` (null until the Pergunta IA drawer runs).
 NOTE_KEYS = {
     "id",
     "client_id",
@@ -31,8 +32,10 @@ NOTE_KEYS = {
     "has_audio",
     "created_at",
     "appointment_id",
+    "ai_questions",
+    "ai_questions_at",
 }
-PHASE_2_NOTE_KEYS = NOTE_KEYS - {"appointment_id"}
+PHASE_2_NOTE_KEYS = NOTE_KEYS - {"appointment_id", "ai_questions", "ai_questions_at"}
 
 
 def _post(

@@ -208,3 +208,27 @@ def stt_client(stt_settings: Settings) -> Iterator[TestClient]:
 @pytest.fixture
 def audio_dir(stt_settings: Settings) -> Path:
     return Path(stt_settings.audio_dir)
+
+
+# --- contained-AI fixtures (plan 04-01) ---------------------------------------------
+
+
+@pytest.fixture
+def ai_settings(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Settings]:
+    """Development settings on the fake LLM provider; the fake state is reset around each test."""
+    from app.llm import fake_provider
+
+    monkeypatch.setenv("LLM_PROVIDER", "fake")
+    get_settings.cache_clear()
+    fake_provider.reset()
+    yield Settings()
+    fake_provider.reset()
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def ai_client(ai_settings: Settings) -> Iterator[TestClient]:
+    """Logged-in stack on the fake LLM provider (``fake_provider.call_count()`` is per test)."""
+    with TestClient(create_app(ai_settings)) as c:
+        _setup_owner(c)
+        yield c

@@ -170,3 +170,89 @@ def test_readme_documents_providers() -> None:
     assert "local-stt" in readme
     assert "Zero Data Retention" in readme
     assert "whisper-large-v3-turbo" in readme
+
+
+# --- Phase 4 contained AI (plan 04-01): LLM settings, keys in production, compose passthrough
+
+
+def test_production_default_llm_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    _env(monkeypatch)
+    settings = get_settings()
+    assert settings.llm_provider == "groq" and settings.llm_model == ""
+    assert settings.openrouter_api_key == ""
+    assert settings.ollama_base_url == "http://127.0.0.1:11434/v1"
+    assert settings.llm_timeout_seconds == 20.0
+    assert settings.ai_provider_zdr is True
+    get_settings.cache_clear()
+
+
+def test_llm_fake_provider_is_refused_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    _env(monkeypatch, LLM_PROVIDER="fake")
+    with pytest.raises(RuntimeError, match="LLM_PROVIDER=fake is only allowed in development"):
+        get_settings()
+    get_settings.cache_clear()
+
+
+def test_production_requires_the_llm_provider_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    # STT on the local provider so that only the LLM key rule can fire for groq.
+    _env(monkeypatch, LLM_PROVIDER="groq", STT_PROVIDER="faster-whisper-local", GROQ_API_KEY="")
+    with pytest.raises(RuntimeError, match=r"GROQ_API_KEY is required when LLM_PROVIDER=groq"):
+        get_settings()
+    get_settings.cache_clear()
+    _env(monkeypatch, LLM_PROVIDER="groq", STT_PROVIDER="faster-whisper-local", GROQ_API_KEY="k")
+    assert get_settings().llm_provider == "groq"
+    get_settings.cache_clear()
+    _env(monkeypatch, LLM_PROVIDER="openrouter", OPENROUTER_API_KEY="")
+    with pytest.raises(
+        RuntimeError, match=r"OPENROUTER_API_KEY is required when LLM_PROVIDER=openrouter"
+    ):
+        get_settings()
+    get_settings.cache_clear()
+    _env(monkeypatch, LLM_PROVIDER="openrouter", OPENROUTER_API_KEY="k")
+    assert get_settings().llm_provider == "openrouter"
+    get_settings.cache_clear()
+
+
+def test_production_accepts_the_local_llm_without_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    _env(monkeypatch, LLM_PROVIDER="ollama-local", OLLAMA_BASE_URL="http://ollama:11434/v1")
+    assert get_settings().llm_provider == "ollama-local"
+    get_settings.cache_clear()
+
+
+def test_development_runs_the_llm_without_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    _env(
+        monkeypatch,
+        ENV="development",
+        APP_ORIGIN="http://127.0.0.1:8080",
+        RP_ID="127.0.0.1",
+        GROQ_API_KEY="",
+        LLM_PROVIDER="fake",
+    )
+    assert get_settings().llm_provider == "fake"
+    get_settings.cache_clear()
+    _env(
+        monkeypatch,
+        ENV="development",
+        APP_ORIGIN="http://127.0.0.1:8080",
+        RP_ID="127.0.0.1",
+        GROQ_API_KEY="",
+        LLM_PROVIDER="openrouter",
+    )
+    assert get_settings().llm_provider == "openrouter"
+    get_settings.cache_clear()
+
+
+def test_compose_passes_the_llm_variables_through_to_the_app_service() -> None:
+    compose = _read("docker-compose.yml")
+    app_block = compose.split("app-local-stt:", 1)[0]  # the default `app` service only
+    for line in (
+        "LLM_PROVIDER: ${LLM_PROVIDER:-groq}",
+        "LLM_MODEL: ${LLM_MODEL:-}",
+        "OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}",
+        "OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://127.0.0.1:11434/v1}",
+        "LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-20}",
+        "AI_PROVIDER_ZDR: ${AI_PROVIDER_ZDR:-true}",
+    ):
+        assert line in app_block, line
+    # Secrets are never pre-filled: the passthrough defaults to empty.
+    assert "OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}" in app_block

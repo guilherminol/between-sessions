@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     max_audio_seconds: int = 600
     ffmpeg_bin: str = "ffmpeg"
     ffprobe_bin: str = "ffprobe"
+    # Contained AI (Phase 4): the LLM provider behind ``/api/ai/*``, keys never in code or logs.
+    llm_provider: Literal["groq", "openrouter", "ollama-local", "fake"] = "groq"
+    llm_model: str = ""  # empty = the provider's default (app.llm.base.DEFAULT_MODELS)
+    openrouter_api_key: str = ""
+    ollama_base_url: str = "http://127.0.0.1:11434/v1"
+    llm_timeout_seconds: float = 20.0
+    # Transparency flag shown in Ajustes; on OpenRouter it also routes to ZDR endpoints only.
+    ai_provider_zdr: bool = True
 
     @property
     def cookie_secure(self) -> bool:
@@ -79,6 +87,17 @@ class Settings(BaseSettings):
             raise RuntimeError("GROQ_API_KEY is required when STT_PROVIDER=groq")
         if self.env == "production" and self.stt_provider == "openai" and not self.openai_api_key:
             raise RuntimeError("OPENAI_API_KEY is required when STT_PROVIDER=openai")
+        # Phase 4: the fake LLM provider exists for automated tests only (D-01).
+        if self.llm_provider == "fake" and self.env == "production":
+            raise RuntimeError("LLM_PROVIDER=fake is only allowed in development")
+        if self.env == "production" and self.llm_provider == "groq" and not self.groq_api_key:
+            raise RuntimeError("GROQ_API_KEY is required when LLM_PROVIDER=groq")
+        if (
+            self.env == "production"
+            and self.llm_provider == "openrouter"
+            and not self.openrouter_api_key
+        ):
+            raise RuntimeError("OPENROUTER_API_KEY is required when LLM_PROVIDER=openrouter")
         if self.max_audio_seconds > 600 or self.max_audio_bytes > 20 * 1024 * 1024:
             raise RuntimeError("audio limits cannot exceed 10 minutes / 20 MB")
 
