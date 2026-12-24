@@ -18,6 +18,8 @@ import {
 import type { SaveVoiceInput, SaveVoiceOutcome } from '@/features/voice/ui/VoiceSheet';
 import { RecoveryBanner } from '@/features/voice/ui/RecoveryBanner';
 import { VoiceSheet } from '@/features/voice/ui/VoiceSheet';
+import { NoteSheet } from '@/features/notes/NoteSheet';
+import { useOpenNote } from '@/features/notes/useOpenNote';
 
 import './inbox.css';
 import { type TagWithCount, listTags } from './api';
@@ -35,6 +37,8 @@ export function InboxPage() {
     tag,
   });
   const [composerError, setComposerError] = useState<'network' | 'generic' | null>(null);
+  // Phase 3 (plan 03-05): a synced card opens the note sheet; a deletion refetches the list.
+  const openNote = useOpenNote();
 
   // Voice: provider badge, the sheet and the recovery queue. The owner's tags (one GET /api/tags)
   // feed both the filter chips and the sheet's suggestions.
@@ -191,7 +195,19 @@ export function InboxPage() {
           setComposerError(null);
           void refresh();
         }}
+        onOpenNote={openNote.open}
       />
+      {openNote.id !== null ? (
+        <NoteSheet
+          noteId={openNote.id}
+          existingTags={tags}
+          onClose={openNote.close}
+          onDeleted={() => {
+            openNote.close();
+            void refresh();
+          }}
+        />
+      ) : null}
       {loading && shownError ? (
         <ErrorBanner kind={shownError} onRetry={() => void refresh()} />
       ) : null}

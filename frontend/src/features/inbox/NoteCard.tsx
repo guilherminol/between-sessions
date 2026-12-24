@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import { strings } from '@/i18n';
 import { formatRelativeDay } from '@/lib/datetime';
 import { displayTag } from '@/features/voice/ui/tagRules';
@@ -7,17 +5,23 @@ import { displayTag } from '@/features/voice/ui/tagRules';
 import { SyncIndicator } from './SyncIndicator';
 import type { NoteView } from './useNotes';
 
+/** A synced card opens the note sheet (plan 03-05): the full text lives there, so no inline expand. */
 export interface NoteCardProps {
   note: NoteView;
+  onOpenNote?: (serverId: number, opener: HTMLButtonElement) => void;
 }
 
-/** Dated card: relative day + voice/status chip, serif title, 3-line preview that expands on tap, tags. */
-export function NoteCard({ note }: NoteCardProps) {
-  const [expanded, setExpanded] = useState(false);
+/** Dated card: relative day + voice/status chip, serif title, 3-line preview, tags. */
+export function NoteCard({ note, onOpenNote }: NoteCardProps) {
   const preview = note.body.trim();
-  const long = preview.split('\n').length > 3 || preview.length > 160;
+  const titleId = `note-title-${note.key}`;
+  const openable = note.serverId !== null && onOpenNote !== undefined;
   return (
-    <article className="ed-note" data-sync={note.sync} data-source={note.source}>
+    <article
+      className={openable ? 'ed-note ed-note--openable' : 'ed-note'}
+      data-sync={note.sync}
+      data-source={note.source}
+    >
       <div className="ed-date">
         <span>{formatRelativeDay(note.occurredAt)}</span>
         <span className="ed-date__chips">
@@ -31,16 +35,18 @@ export function NoteCard({ note }: NoteCardProps) {
           )}
         </span>
       </div>
-      <h2 className="ed-title">{note.title}</h2>
-      <button
-        type="button"
-        className="ed-text"
-        aria-expanded={long ? expanded : undefined}
-        aria-label={long ? (expanded ? strings.inbox.collapse : strings.inbox.expand) : undefined}
-        onClick={long ? () => setExpanded((v) => !v) : undefined}
-      >
-        {preview}
-      </button>
+      <h2 className="ed-title" id={titleId}>
+        {note.title}
+      </h2>
+      <p className="ed-text">{preview}</p>
+      {openable ? (
+        <button
+          type="button"
+          className="ed-note__hit"
+          aria-labelledby={titleId}
+          onClick={(e) => onOpenNote(note.serverId as number, e.currentTarget)}
+        />
+      ) : null}
       {note.tags.length > 0 ? (
         <div className="ed-tags" aria-label={strings.voice.card.tagsLabel}>
           {note.tags.map((tag) => (

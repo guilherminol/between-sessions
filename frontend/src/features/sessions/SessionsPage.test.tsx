@@ -22,6 +22,20 @@ vi.mock('./PostSessionFlow', () => ({
     </div>
   )),
 }));
+vi.mock('@/features/notes/NoteSheet', () => ({
+  NoteSheet: vi.fn(({ noteId, onClose, onDeleted }) => (
+    <div role="dialog" aria-label="sheet">
+      note {noteId}
+      <button type="button" onClick={onClose}>
+        back
+      </button>
+      <button type="button" onClick={() => onDeleted(noteId)}>
+        deleted
+      </button>
+    </div>
+  )),
+}));
+vi.mock('@/features/inbox/api', () => ({ listTags: vi.fn(async () => []) }));
 vi.mock('./api', () => ({
   getAgenda: vi.fn(),
   setNextDate: vi.fn(),
@@ -180,6 +194,26 @@ describe('SessionsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: copy.closeSession }));
     expect(onCloseSession).toHaveBeenCalledWith(agenda);
     expect(screen.queryByRole('dialog', { name: 'flow' })).toBeNull();
+  });
+
+  it('without onOpenNote the page mounts its own note sheet; Voltar closes it, a deletion closes it and refetches', async () => {
+    render(<SessionsPage />);
+    await screen.findByRole('button', { name: /Culpa no domingo/ });
+    expect(getAgenda).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: /Culpa no domingo/ }));
+    const sheet = screen.getByRole('dialog', { name: 'sheet' });
+    expect(sheet).toHaveTextContent('note 12');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'back' }));
+    expect(screen.queryByRole('dialog', { name: 'sheet' })).toBeNull();
+    expect(getAgenda).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: /Culpa no domingo/ }));
+    await userEvent.click(
+      within(screen.getByRole('dialog', { name: 'sheet' })).getByRole('button', {
+        name: 'deleted',
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'sheet' })).toBeNull());
+    expect(getAgenda).toHaveBeenCalledTimes(2);
   });
 
   it('renders the note sheet slot under the active view and refetches when refreshKey changes', async () => {

@@ -144,3 +144,64 @@ export async function recordAndFinish(page: Page): Promise<void> {
   });
   await page.getByRole('button', { name: 'Concluir e transcrever' }).click();
 }
+
+// --- Phase 3 (plan 03-05): the sessions panel --------------------------------------------
+
+export interface SeededNote {
+  body: string;
+  tags?: string[];
+  occurredAt?: string;
+}
+
+/** Text notes straight through the API (the first line becomes the title). */
+export async function seedNotes(
+  request: import('@playwright/test').APIRequestContext,
+  notes: SeededNote[],
+): Promise<Array<{ id: number; title: string }>> {
+  const created: Array<{ id: number; title: string }> = [];
+  for (const [index, note] of notes.entries()) {
+    const res = await request.post('/api/notes', {
+      data: {
+        body: note.body,
+        client_id: `70000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+        occurred_at: note.occurredAt ?? `2026-12-2${index}T10:0${index}:00-03:00`,
+        tags: note.tags ?? [],
+      },
+    });
+    expect(res.status(), `seed note ${index}`).toBe(201);
+    const json = (await res.json()) as { id: number; title: string };
+    created.push(json);
+  }
+  return created;
+}
+
+/** Opens the note sheet from any card whose title is visible (agenda item or Caderno card). */
+export async function openNote(page: Page, title: string): Promise<void> {
+  // A Caderno card is named after its title; an agenda item is named after its whole card.
+  await page
+    .getByRole('button', { name: new RegExp(escapeRegExp(title)) })
+    .first()
+    .click();
+  await page.getByRole('dialog', { name: 'Nota' }).waitFor();
+}
+
+/** `‹ Voltar` on the note sheet. */
+export async function closeSheet(page: Page): Promise<void> {
+  await page
+    .getByRole('dialog', { name: 'Nota' })
+    .getByRole('button', { name: /Voltar/ })
+    .click();
+  await expect(page.getByRole('dialog', { name: 'Nota' })).toBeHidden();
+}
+
+/** RegExp-escapes a title so it can be matched inside an accessible name. */
+export function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** The seeded note at `index`, or a thrown error (keeps the specs free of `possibly undefined`). */
+export function at<T>(list: ReadonlyArray<T>, index: number): T {
+  const value = list[index];
+  if (value === undefined) throw new Error(`missing seeded note ${index}`);
+  return value;
+}

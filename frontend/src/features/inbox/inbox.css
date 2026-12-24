@@ -127,9 +127,29 @@
   white-space: pre-wrap;
 }
 
-.ed-text[aria-expanded='true'] {
-  display: block;
-  -webkit-line-clamp: unset;
+/* Phase 3: a synced card is opened through an invisible full-card button (the article keeps its
+   heading; the button is named after the title). The full text lives in the note sheet. */
+.ed-note--openable {
+  position: relative;
+}
+
+.ed-note__hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: none;
+  background: transparent;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.ed-note:has(.ed-note__hit:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.ed-note__hit:focus-visible {
+  outline: none;
 }
 
 .tag-warm {

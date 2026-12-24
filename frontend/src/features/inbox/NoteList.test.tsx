@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { strings } from '@/i18n';
@@ -162,5 +163,32 @@ describe('NoteList with a search filter (Phase 3, D-07)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(strings.common.errors.network);
     expect(screen.queryByText(strings.inbox.noResultsTitle)).toBeNull();
     expect(screen.queryByText(strings.inbox.emptyTitle)).toBeNull();
+  });
+});
+
+describe('Phase 3 wiring (plan 03-05)', () => {
+  it('a synced card is one button named after its title that opens the note sheet; a local card is not a button', async () => {
+    const onOpenNote = vi.fn();
+    render(
+      <NoteList
+        notes={[note({}), note({ key: 'local-1', serverId: null, sync: 'local' })]}
+        loading={false}
+        error={null}
+        onRetry={vi.fn()}
+        onOpenNote={onOpenNote}
+      />,
+    );
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(1); // the synced card; the local card has no server note yet
+    expect(buttons[0]).not.toHaveAttribute('aria-expanded'); // the Phase 1 expand toggle is gone
+    await userEvent.click(buttons[0] as HTMLElement);
+    expect(onOpenNote).toHaveBeenCalledWith(1, buttons[0]);
+    expect(screen.getByText(strings.inbox.chipLocal)).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2);
+  });
+
+  it('without onOpenNote nothing is a button (cards stay plain)', () => {
+    render(<NoteList notes={[note({})]} loading={false} error={null} onRetry={vi.fn()} />);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

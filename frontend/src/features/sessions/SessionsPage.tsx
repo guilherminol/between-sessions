@@ -1,5 +1,8 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { listTags, type TagWithCount } from '@/features/inbox/api';
+import { NoteSheet } from '@/features/notes/NoteSheet';
+import { useOpenNote } from '@/features/notes/useOpenNote';
 import { strings } from '@/i18n';
 
 import type { AgendaRead, AppointmentRead } from './api';
@@ -19,7 +22,7 @@ const VIEWS: ReadonlyArray<{ value: SessionsView; label: string }> = [
 ];
 
 export interface SessionsPageProps {
-  /** An agenda item or a timeline note was tapped: plan 03-05 opens the note sheet. Default: no-op. */
+  /** An agenda item or a timeline note was tapped. When provided it replaces the page's own note sheet. */
   onOpenNote?: (id: number) => void;
   /** `Fechar sessão` was tapped. When provided it replaces the page's own `PostSessionFlow`. */
   onCloseSession?: (agenda: AgendaRead) => void;
@@ -46,6 +49,21 @@ export function SessionsPage({
   const [flow, setFlow] = useState<AgendaRead | null>(null);
   const [bump, setBump] = useState(0);
   const reloadKey = `${refreshKey}:${bump}`;
+  // Phase 3 (plan 03-05): the page's own note sheet, fed with the owner's tags for the chip groups.
+  const ownNote = useOpenNote();
+  const [tags, setTags] = useState<TagWithCount[]>([]);
+  useEffect(() => {
+    let active = true;
+    listTags().then(
+      (rows) => {
+        if (active) setTags(rows);
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const select = useCallback((next: SessionsView) => {
     setView(next);
@@ -63,7 +81,13 @@ export function SessionsPage({
     },
   );
 
-  const openNote = useCallback((id: number) => onOpenNote?.(id), [onOpenNote]);
+  const openNote = useCallback(
+    (id: number) => {
+      if (onOpenNote) onOpenNote(id);
+      else ownNote.open(id);
+    },
+    [onOpenNote, ownNote],
+  );
   const closeSession = useCallback(
     (agenda: AgendaRead) => {
       if (onCloseSession) onCloseSession(agenda);
@@ -116,6 +140,17 @@ export function SessionsPage({
         <TimelineView onOpenNote={openNote} reloadKey={reloadKey} />
       )}
       {noteSheet}
+      {!onOpenNote && ownNote.id !== null ? (
+        <NoteSheet
+          noteId={ownNote.id}
+          existingTags={tags}
+          onClose={ownNote.close}
+          onDeleted={() => {
+            ownNote.close();
+            setBump((n) => n + 1); // the item leaves the agenda and the timeline
+          }}
+        />
+      ) : null}
       {flow ? <PostSessionFlow agenda={flow} onClose={closeFlow} onSaved={saved} /> : null}
     </section>
   );

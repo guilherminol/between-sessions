@@ -14,6 +14,8 @@ export interface NoteListProps {
   filtered?: boolean;
   /** A search request is in flight: the cards stay on screen and the region is aria-busy. */
   searching?: boolean;
+  /** A synced card was tapped: opens the note sheet (plan 03-05). Local cards have no server note yet. */
+  onOpenNote?: (serverId: number, opener: HTMLButtonElement) => void;
 }
 
 /**
@@ -27,6 +29,7 @@ export function NoteList({
   onRetry,
   filtered = false,
   searching = false,
+  onOpenNote,
 }: NoteListProps) {
   if (loading) {
     return <div className="note-list" aria-busy="true" aria-label={strings.inbox.listLabel} />;
@@ -50,7 +53,7 @@ export function NoteList({
         </div>
       ) : null}
       {notes.map((n) => (
-        <NoteCard key={n.key} note={n} />
+        <NoteCard key={n.key} note={n} onOpenNote={onOpenNote} />
       ))}
     </div>
   );
