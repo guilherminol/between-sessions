@@ -99,27 +99,33 @@ Context: `03-CONTEXT.md`, `03-RESEARCH.md`, `03-VALIDATION.md`, `03-UI-SPEC.md` 
 **Goal**: On demand, the AI organizes the patient's notes (clean text with the original preserved, tags, connections, agenda themes, recurring patterns) and offers 1–2 short reflective questions — never as a therapist and never unprompted.
 **Mode:** mvp
 **Depends on**: Phase 3
-**Requirements**: AIS-01, AIS-02, AIS-03, AIS-04, AGD-06
+**Requirements**: AIS-01, AIS-02, AIS-03, AIS-04, AGD-06, PRV-04, PRV-05 (pulled into this phase by D-06: the Ajustes › IA card and the highlighted consent; the full provider transparency screen stays in Phase 5)
 **Success Criteria** (what must be TRUE):
   1. From a note, the patient can ask the AI to clean up the dictated text and gets a cleaned version while the original stays intact and reachable.
   2. On demand, the AI suggests tags, connections to earlier notes and agenda grouping by theme, and the patient can accept or dismiss each suggestion.
   3. The `✦ Pergunta IA` sheet from the note's bottom bar offers 1–2 short reflective questions only when the patient opens it; nothing appears unprompted.
   4. No AI response contains advice, diagnosis or coaching language, enforced by the system prompt, by output validation and by a test suite of adversarial prompts.
   5. The pattern radar on the note sheet shows recurring themes across the weeks.
-**Plans**: TBD (defined after the complete Discuss of Phase 4 — open decision: LLM provider abstraction)
+**Plans**: 5 plans in 3 waves, planned on 2026-12-24 on `gsd/phase-04-contained-ai` after the owner's complete discussion (D-01…D-08 in `04-CONTEXT.md`) and Sketch 008 (Claro + Cacau, harness 71/71, axe 0); strict TDD in every task; no new package (D-11 informational). Execution waits for the owner's review of the sketch and the plans.
+- [ ] 04-01-PLAN.md — Backend: `LLM_PROVIDER` adapters (Groq default + ZDR, OpenRouter `provider.zdr`, `ollama-local`, `fake` tests-only), migration 0005 (`users.ai_consent_at`, `notes.ai_questions`), consent + status endpoints with the 403 gate, guardrails (system rules, output validator with one retry, adversarial suite, crisis short-circuit), six on-demand endpoints over local pre-filters — AIS-01…04, AGD-06, PRV-04/05 (wave 1)
+- [ ] 04-02-PLAN.md — Frontend foundation: typed AI client with the `runAi` outcome wrapper, consent store + highlighted ConsentGate, CrisisBlock (CVV 188), `ai.ts` strings, Ajustes › IA card with revoke — AIS-04, PRV-04, PRV-05 (wave 1)
+- [ ] 04-03-PLAN.md — Note sheet: `✦ Organizar texto` preview (Aceitar/Descartar), `✦ Sugerir tags`, hybrid pattern radar + `✦ Sintetizar padrão`, `✦ Sugerir conexões` in `+ Conectar`, `✦ Pergunta IA` drawer with saved questions — AIS-01, AIS-02, AIS-03, AIS-04, AGD-06 (wave 2)
+- [ ] 04-04-PLAN.md — Pauta: `✦ Agrupar por tema` with `Ordem cronológica | Por tema`, view-only — AIS-02, AIS-04 (wave 2)
+- [ ] 04-05-PLAN.md — Integration: `LLM_PROVIDER=fake` in the local stack, e2e of every surface (consent, organize, tags, connections, radar, questions, crisis, themes, revoke), axe both themes + 44 px targets, full suites, docs — all requirements (wave 3)
+Context: `04-CONTEXT.md`, `04-RESEARCH.md`, `04-VALIDATION.md`, `04-UI-SPEC.md` (from Sketch 008), `04-PATTERNS.md`
 **UI hint**: yes
 
 ### Phase 5: Selective Sharing & Privacy Controls
 **Goal**: The patient can share only the notes they choose through a temporary, revocable, read-only link the therapist opens without an account, and can export or delete everything in one click with clear provider transparency and consent.
 **Mode:** mvp
-**Depends on**: Phase 3
-**Requirements**: SHR-01, SHR-02, SHR-03, SHR-04, ACC-02, PRV-01, PRV-02, PRV-04, PRV-05
+**Depends on**: Phase 4
+**Requirements**: SHR-01, SHR-02, SHR-03, SHR-04, ACC-02, PRV-01, PRV-02 (PRV-04 and PRV-05 landed in Phase 4; this phase keeps the full provider transparency screen)
 **Success Criteria** (what must be TRUE):
   1. The patient can select specific notes, see exactly the ~1-minute card the therapist will see, and create a temporary read-only link with `Expira 24h`, `1 leitura` or `Só texto`.
   2. The therapist opens the link in any browser without login and sees only the selected notes; the link stops working after expiry or revocation.
   3. The patient copies the link in one tap with `✓ Link copiado!` and revokes it from a visually separated control.
   4. The patient exports the full history (JSON and Markdown) and, separately, deletes everything permanently after a confirmation step.
-  5. Settings show whether transcription and organization go to an external API or run locally and which provider is active; the first AI use on sensitive data asks for specific consent that can be withdrawn later.
+  5. The provider transparency screen lists every processor (transcription, AI, storage) with retention terms and links to their terms, next to the Ajustes › IA card and the consent that Phase 4 already ships.
 **Plans**: TBD (defined after the complete Discuss of Phase 5 — open decisions: AI-assisted summary, consent wording)
 **UI hint**: yes
 
@@ -132,6 +138,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|-----------|----------------|--------|-----------|
 | 1. Foundation & Text Capture | v1.0 | 3/5 | In Progress | - |
 | 2. Voice Capture & Transcription | v1.0 | 4/5 | In Progress | - |
-| 3. Sessions Panel — Agenda, Timeline & Post-Session | v1.0 | 0/TBD | Not started | - |
-| 4. Contained AI — Organizer & Reflective Questions | v1.0 | 0/TBD | Not started | - |
+| 3. Sessions Panel — Agenda, Timeline & Post-Session | v1.0 | 5/5 | Executed locally and checked on the owner's phone (second real-phone check open) | - |
+| 4. Contained AI — Organizer & Reflective Questions | v1.0 | 0/5 | Planned (awaiting the owner's review of Sketch 008 and the plans) | - |
 | 5. Selective Sharing & Privacy Controls | v1.0 | 0/TBD | Not started | - |

@@ -2,13 +2,13 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Personal MVP
-current_phase: 3
-current_phase_name: Sessions Panel — Agenda, Timeline & Post-Session
-status: executing
-stopped_at: "Phase 3 executed locally on gsd/phase-03-sessions-panel (plans 03-01 to 03-05) and validated on the owner's Samsung: items 1, 2, 3 and 6 approved; the two requested adjustments (D-13) are implemented in strict TDD — CSP `media-src 'self' blob:` so kept audio really plays (player shows audioError on any media failure, reset per note) and the post-session flow navigates without losing answers (‹ Voltar step by step, clickable stepper, Fechar). Backend 203 passed; npm test green (Vitest 433, Playwright 45 e2e, axe 18 in Claro and Cacau with 44 px targets, wrong-key 503). Halted at the owner gate: redeploy on the VPS and re-check kept audio + the flow on the real phone. Phase 2 iPhone check D-12 still open. No push."
-last_updated: "2026-12-24T19:30:00.000Z"
+current_phase: 4
+current_phase_name: Contained AI — Organizer & Reflective Questions
+status: planning
+stopped_at: "Phase 4 planned on gsd/phase-04-contained-ai (from main after the owner-authorized fast-forward merge of Phase 3, which the owner validated on the Samsung: kept audio, post-session navigation and the editorial audio player approved). Owner decisions D-01…D-08 recorded in 04-CONTEXT.md; Sketch 008 (Claro + Cacau, harness 71/71, axe 0); research (Groq gpt-oss-120b default with ZDR, OpenRouter provider.zdr, Ollama optional, no new package), validation, UI spec, patterns and 5 plans in 3 waves with strict TDD; decision coverage 14/14 and ui-plan-gate green. Halted at the owner gate: review of Sketch 008 and the plans before /gsd-execute-phase 4. No Phase 4 code, no push, VPS untouched."
+last_updated: "2026-12-24T20:30:00.000Z"
 last_activity: 2026-12-24
-last_activity_desc: Phase 3 real-phone follow-up (D-13): kept audio under the CSP, post-session navigation without losing answers
+last_activity_desc: Phase 4 planned (contained AI: context, research, Sketch 008, five plans in three waves) after the Phase 3 real-phone follow-up and the editorial audio player
 state_head: d3b33e501f74a9e6cc2eab776a8ed6d0c6198d64
 progress:
   total_phases: 5
@@ -24,18 +24,20 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** The patient can discharge a thought in seconds — by voice or text — and trust it becomes a dated, organized note that feeds the next session, with everything private by default and the raw transcript always preserved.
-**Current focus:** Phase 2 — Voice Capture & Transcription (owner gates); Phase 1 — Foundation & Text Capture (owner gates)
+**Current focus:** Phase 4 — Contained AI (planned, owner review of Sketch 008 and the plans); owner gates of Phases 1–3 (iPhone check, second Phase 3 phone check)
 
 ## Current Position
 
-Phase: 3 (Sessions Panel) — EXECUTED locally (all 5 plans) and checked on the owner's phone; both requested adjustments (D-13) implemented, awaiting the redeploy and a second real-phone check
-Plan: 5 of 5 complete (03-01 ✓ 03-02 ✓ 03-03 ✓ 03-04 ✓ 03-05 ✓ — the human gate is the real device; Phase 2's iPhone check D-12 stays open)
-Status: Halted at owner gate (redeploy + real phone)
-Last activity: 2026-12-24 — Phase 3 real-phone follow-up: `media-src 'self' blob:` for kept audio and the post-session `‹ Voltar` / stepper / `Fechar` navigation (strict TDD, all suites green)
+Phase: 4 (Contained AI) — PLANNED on `gsd/phase-04-contained-ai`, awaiting the owner's review of Sketch 008 and the plans (no Phase 4 code yet)
+Plan: 0 of 5 executed (04-01 backend, 04-02 foundation, 04-03 note sheet, 04-04 Pauta, 04-05 integration + e2e — three waves, strict TDD, no new package)
+Status: Halted at owner gate (review of Sketch 008 + plans)
+Last activity: 2026-12-24 — Phase 3 merged into `main` (`ca3d4ad`) after the owner's phone check; Phase 4 context (D-01…D-08), research, Sketch 008 (Claro + Cacau, 71/71, axe 0) and five plans written; gates green
 
-Progress: [#######░░░] 70%
+Progress: [########░░] 78%
 Phase 1: Foundation & Text Capture — deployed on the VPS and validated on the owner's phone (2026-12-23)
 Phase 2: Voice Capture & Transcription — deployed and validated on Android (2026-12-23); iPhone check D-12 open
+Phase 3: Sessions Panel — executed, merged into `main` (2026-12-24) and checked on the owner's Android (kept audio, navigation, editorial player); second check after the redeploy open
+Phase 4: Contained AI — planned 2026-12-24 (Sketch 008 + 5 plans); execution waits for the owner's review
 
 ## Performance Metrics
 
@@ -54,7 +56,8 @@ Phase 2: Voice Capture & Transcription — deployed and validated on Android (20
 
 ### Decisions
 
-Full log in `.planning/PROJECT.md` Key Decisions (21 locked, 3 pending). Recent highlights:
+Full log in `.planning/PROJECT.md` Key Decisions (24 locked, 2 pending). Recent highlights:
+- [Phase 4 planning (2026-12-24, branch `gsd/phase-04-contained-ai` from `main`)]: eight owner decisions recorded in `04-CONTEXT.md` — pluggable `LLM_PROVIDER` (Groq default with ZDR, OpenRouter with `provider.zdr`, `ollama-local` optional, `fake` tests-only), no embeddings (on-demand LLM over the local FTS5/tags/recency pre-filter), hybrid pattern radar, on-demand organizer (organize preview, tags, connections, agenda themes), the `✦ Pergunta IA` drawer with saved questions, LGPD consent on the first AI tap recorded on the server and revocable in Ajustes, three guardrail layers with the CVV 188 crisis block. `04-RESEARCH.md` verified on 2026-12-24: Groq `openai/gpt-oss-120b` ($0.33/$0.71 per 1M, strict json_schema, ZDR in Data Controls), OpenRouter ZDR endpoints (12 for gpt-oss-120b), installed `openai` 3.58.0 covers all providers, Ollama `/v1` compatible, no new package. Sketch 008 (`.planning/sketches/008-ia-contida-fase-4/index.html`): harness 71/71, axe 0 in Claro and Cacau. Plans: wave 1 (04-01 backend ∥ 04-02 foundation), wave 2 (04-03 note sheet ∥ 04-04 Pauta), wave 3 (04-05 e2e + axe + docs); `check decision-coverage-plan` 14/14, `check ui-plan-gate 4` green.
 - [Phase 3 real-phone follow-up (2026-12-24, branch `gsd/phase-03-sessions-panel`, D-13)]: owner approved items 1, 2, 3 and 6 on the Samsung and asked for two adjustments, both in strict TDD: (1) kept audio was refused by the CSP (`GET /api/notes/{id}/audio` 200 but no `media-src`, so `<audio src="blob:…">` fell under `default-src 'self'`) — `media-src 'self' blob:' added with every other directive and `no-store` intact, `AudioPlayer` shows `audioError` on any media error and remounts per note (`key`), the e2e polls `error === null && readyState >= 1` and fails on any console/CSP error (reproduced the refusal in Chromium before the fix); (2) post-session navigation keeps every answer — `‹ Voltar` goes back one step (closes on step 1), the stepper is three 44 px buttons (`1 Pauta`, `2 O que ficou`, `3 Combinados`, `aria-current="step"`) that jump to any step, discreet `Fechar` top right leaves without saving, everything disabled while saving, scroll to top on step change; axe clean in Claro and Cacau, 44 × 44 targets asserted at 360 px. No new package.
 - [Phase 3 execution (2026-12-24, branch `gsd/phase-03-sessions-panel`)]: Sketch 007 (Claro + Cacau, harness 59/59, axe 0) approved by the owner's standing authorization; planning (research, validation, UI spec, patterns, 5 plans, 21/21 covered); wave 1 in parallel with strict TDD — 03-01 backend (migration 0004: `appointments`, `commitments`, `note_connections`, `notes.appointment_id`, `users.next_appointment_on`; `PATCH /api/notes/{id}` with the raw transcript immutable; FTS5 search `?q=&tag=&status=` with LIKE fallback; bidirectional connections `a < b` + local candidates by shared tags then FTS5 rank; kept-audio `206` streaming in memory + audio-only delete; close session with automatic roll, agenda, timeline, later edit, next date), 03-02 note sheet (Sketch 003 A+C), 03-03 Sessões (Pauta | Linha do tempo, agenda, timeline, 3-step flow with dictation), 03-04 Caderno search + tag filter; wave 2 — 03-05 wiring (cards open the sheet; the Phase 1 inline expand is gone), e2e and axe in both themes. Status code stays `para_levar` (the plans' `para_lever` was a typo, fixed in `bd65b8a`). No new package (D-11 informational).
 
@@ -70,13 +73,16 @@ Full log in `.planning/PROJECT.md` Key Decisions (21 locked, 3 pending). Recent 
 
 ### Pending Todos
 
-None yet.
+- Owner: review Sketch 008 (live preview) and the five plans; approve or adjust before `/gsd-execute-phase 4`.
+- Owner: confirm in Groq's Data Controls that the ZDR toggle is global (chat completions included); if OpenRouter is chosen later, set the workspace privacy to "ZDR only".
+- Phase 2 iPhone check (D-12) and the second Phase 3 real-phone check (after the redeploy) remain open owner gates.
 
 ### Blockers/Concerns
 
 - [Spike open items]: Reconfirm API pricing at deploy. Zero Data Retention: the owner activated it in Groq's Data Controls on 2026-12-23 (D-07) and validated `GROQ_API_KEY` with an HTTP 200 from `whisper-large-v3-turbo` (`.planning/spikes/001-vps-stt-audio-pwa-lgpd/README.md` § 5).
 - [Repository]: Remote `guilherminol/between-sessions` does not exist on GitHub yet; nothing pushed. No `git push` without owner approval.
 - [Phase 1 gates]: blocking-human checkpoint on the pinned package list before any install (plan 01-01, D-11 — passed); VPS deploy approval (plan 01-04, D-10 — open); owner verification on a real phone (plan 01-05, D-12 — open).
+- [Phase 4 gates]: execution waits for the owner's review of Sketch 008 and the plans; D-11 — no new npm/PyPI package needed (informational); the real provider run (owner's `GROQ_API_KEY`, ZDR global) is a manual gate after the deploy.
 - [Phase 2 gates]: real iPhone + Android recording/lock/recovery check still open (plan 02-05 Task 2, D-12 — checklist in `02-05-SUMMARY.md`). D-07 closed on 2026-12-23 by the owner: Groq ZDR enabled and `GROQ_API_KEY` validated (HTTP 200, `whisper-large-v3-turbo`); only the pricing reconfirmation stays with the deploy step (plan 02-05 Task 3). Deferred to the deploy gate (no Docker/ffmpeg on this host): `docker compose build` of both images, image-size delta of the ffmpeg layer, `ffmpeg`/`ffprobe` inside the image, the real iOS `audio/mp4` conversion, a real Groq/OpenAI call.
 
 ## Deferred Items
@@ -87,6 +93,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-24T19:30:00.000Z
-Stopped at: Phase 3 real-phone follow-up (D-13) committed locally; the Secreatário redeploys on the VPS and the owner re-checks kept audio and the post-session navigation on the phone
-Resume file: .planning/phases/03-sessions-panel/03-CONTEXT.md
+Last session: 2026-12-24T20:30:00.000Z
+Stopped at: Phase 4 planned (context, research, Sketch 008, five plans); the owner reviews Sketch 008 and the plans before `/gsd-execute-phase 4`
+Resume file: .planning/phases/04-contained-ai/04-CONTEXT.md
