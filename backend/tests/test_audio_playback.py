@@ -62,6 +62,9 @@ def test_get_audio_streams_full_body_with_no_store(
     assert res.headers["cache-control"] == "no-store"
     assert res.headers["content-disposition"] == "inline"
     assert res.headers["content-length"] == str(len(data))
+    # Real-phone finding (Phase 3): 200 here, but the browser refused `<audio src="blob:…">`
+    # because the CSP had no `media-src`; the answer must allow same-origin and blob media.
+    assert "media-src 'self' blob:;" in res.headers["content-security-policy"]
     assert "content-range" not in res.headers
     assert "etag" not in res.headers and "last-modified" not in res.headers
     # Without a session the route does not exist for the caller.

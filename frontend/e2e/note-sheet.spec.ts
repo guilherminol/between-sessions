@@ -1,5 +1,6 @@
 import {
   at,
+  collectPageErrors,
   expect,
   loggedInPage,
   MICROPHONE_CONTEXT,
@@ -128,10 +129,13 @@ test('the sheet edits title and text, tags in one tap, links a suggested note fr
 });
 
 test.use(MICROPHONE_CONTEXT);
-test('kept audio plays in the sheet, can be erased alone, and the note can be deleted with confirmation', async ({
+test('kept audio really loads in the sheet (CSP allows the Blob URL), can be erased alone, and the note can be deleted with confirmation', async ({
   browser,
 }) => {
   const page = await loggedInPage(browser, { microphone: true });
+  // Console errors (CSP refusals included), uncaught exceptions: the real-phone finding was a
+  // `Refused to load media … blob:` console error while the element sat there, broken and silent.
+  const errors = collectPageErrors(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Falar nota' }).click();
   const record = page.getByRole('dialog');
@@ -151,10 +155,22 @@ test('kept audio plays in the sheet, can be erased alone, and the note can be de
     .poll(async () => (await (await page.request.get('/api/notes')).json())[0].has_audio)
     .toBe(true);
 
-  // The card opens the sheet; the kept audio is there as a native player; the raw transcript is one tap away
+  // The card opens the sheet; the kept audio is there as a native player that really loaded the
+  // bytes (no MediaError, at least the metadata) and the raw transcript is one tap away
   await openNote(page, CLEAN_FIRST_LINE);
   const sheet = page.getByRole('dialog', { name: 'Nota' });
-  await expect(sheet.getByLabel('Ouvir áudio')).toHaveCount(1);
+  const audio = sheet.getByLabel('Ouvir áudio');
+  await expect(audio).toHaveCount(1);
+  await expect
+    .poll(() =>
+      audio.evaluate((el) => {
+        const media = el as HTMLAudioElement;
+        return media.error === null && media.readyState >= 1;
+      }),
+    )
+    .toBe(true);
+  await expect(audio).toHaveJSProperty('error', null);
+  expect(errors).toEqual([]); // no CSP refusal, no console error while the player loaded
   await sheet.getByRole('button', { name: 'Texto bruto' }).click();
   await expect(page.getByRole('dialog', { name: 'Transcrição bruta' })).toContainText(
     'Percebi que penso tanto   antes de agir',
@@ -184,5 +200,6 @@ test('kept audio plays in the sheet, can be erased alone, and the note can be de
   await expect(page.getByRole('dialog', { name: 'Nota' })).toBeHidden();
   await expect(page.getByRole('button', { name: CLEAN_FIRST_LINE })).toHaveCount(0);
   expect((await page.request.get(`/api/notes/${id}`)).status()).toBe(404);
+  expect(errors).toEqual([]);
   await page.context().close();
 });

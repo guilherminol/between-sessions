@@ -1,6 +1,9 @@
 """Security headers on every response (pure ASGI middleware).
 
-- Content-Security-Policy without inline scripts (React escaping + CSP block XSS)
+- Content-Security-Policy without inline scripts (React escaping + CSP block XSS).
+  `media-src 'self' blob:` lets the note sheet play the kept audio (D-05) through a Blob
+  URL built from the authenticated, no-store `GET /api/notes/{id}/audio` answer; every other
+  source stays `self`-only.
 - X-Content-Type-Options, Referrer-Policy, X-Frame-Options
 - Cache-Control: no-store on every /api response (private notes never cached)
 """
@@ -15,6 +18,7 @@ CSP = (
     "script-src 'self'; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data:; "
+    "media-src 'self' blob:; "
     "connect-src 'self'; "
     "manifest-src 'self'; "
     "worker-src 'self'; "

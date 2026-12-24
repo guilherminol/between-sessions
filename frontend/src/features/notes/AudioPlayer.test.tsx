@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -109,6 +109,48 @@ describe('AudioPlayer', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(strings.notes.audioError);
     expect(screen.queryByLabelText(strings.notes.playLabel)).toBeNull();
     expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('shows audioError instead of a silent broken player when the media element itself fails', async () => {
+    // Real-phone finding (Phase 3): the bytes arrived, but the browser refused `<audio src="blob:…">`
+    // (CSP without media-src). The element fires `error`; the sheet must say so.
+    renderPlayer();
+    const audio = await screen.findByLabelText(strings.notes.playLabel);
+    fireEvent.error(audio);
+    expect(screen.getByRole('alert')).toHaveTextContent(strings.notes.audioError);
+    expect(screen.queryByLabelText(strings.notes.playLabel)).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('resets to loading on a note change: never the previous URL, never a stale error', async () => {
+    const { rerender } = renderPlayer();
+    await screen.findByLabelText(strings.notes.playLabel);
+    // (a) loaded player → the next note shows loading while its bytes come, not the old (revoked) URL
+    let release!: (bytes: Blob) => void;
+    vi.mocked(fetchAudio).mockImplementationOnce(
+      () =>
+        new Promise<Blob>((resolvePromise) => {
+          release = resolvePromise;
+        }),
+    );
+    rerender(<AudioPlayer noteId={8} onErased={vi.fn()} />);
+    expect(screen.getByRole('status')).toHaveTextContent(strings.common.loading);
+    expect(screen.queryByLabelText(strings.notes.playLabel)).toBeNull();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(BLOB_URL);
+    await act(async () => {
+      release(new Blob([new Uint8Array([9])], { type: 'audio/mpeg' }));
+    });
+    expect(await screen.findByLabelText(strings.notes.playLabel)).toBeInTheDocument();
+    expect((createCalls()[1]?.[0] as Blob).type).toBe('audio/mpeg');
+    // (b) failed load → the next note starts clean instead of staying on the error
+    vi.mocked(fetchAudio).mockRejectedValueOnce(new ApiError(503, 'boom'));
+    rerender(<AudioPlayer noteId={9} onErased={vi.fn()} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(strings.notes.audioError);
+    rerender(<AudioPlayer noteId={10} onErased={vi.fn()} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(strings.common.loading);
+    expect(await screen.findByLabelText(strings.notes.playLabel)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('Apagar só o áudio asks first; Escape and Cancelar keep the audio', async () => {
