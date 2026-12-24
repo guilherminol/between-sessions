@@ -14,7 +14,7 @@
 | R-5 | How are connection candidates ranked locally (D-08)? | SQL: shared tags first (`COUNT(note_tags ∩)`), then FTS5 `rank` when the drawer has a query, then date; limit 6 | Zero cost, nothing leaves the server; the planner may tune the limit |
 | R-6 | How is kept audio played without touching the service worker cache or disk? | `GET /api/notes/{id}/audio` decrypts on demand and streams with manual single-range `206` support; `Cache-Control: no-store` already applies to `/api`; the client fetches with `credentials: 'include'` into a Blob URL for `<audio>` | FastAPI `FileResponse` supports Range but needs a path — plaintext must never touch the `read_only` rootfs; `StreamingResponse` of the decrypted slice keeps the bytes in memory (≤ ~5 MB at 10 min / 64 kbps) |
 | R-7 | Does dictation in the post-session step 2 need anything new? | No: reuse `useRecorder` + `RecordingPanel` (Phase 2) and `POST /api/transcriptions`; the cleaned text lands in the textarea | Same engine, same `STTProvider`; no new package |
-| R-8 | How does the agenda roll pending items automatically? | `POST /api/appointments` sets every `para_lever` note of the user to `rola` with `appointment_id = <closed session>`; triaged notes take their chosen status | AGD-02, D-09 |
+| R-8 | How does the agenda roll pending items automatically? | `POST /api/appointments` sets every `para_levar` note of the user to `rola` with `appointment_id = <closed session>`; triaged notes take their chosen status | AGD-02, D-09 |
 | R-9 | Are any new npm/PyPI packages needed? | **None.** Everything uses React 19, react-router, zod, idb, FastAPI, SQLAlchemy, Alembic, pydantic, cryptography (already locked) | Package Legitimacy Audit below: zero new dependencies → the D-11 gate is informational in this phase |
 | R-10 | Can the real-iPhone and Samsung findings of Phase 2 be reused? | Yes: auto-pause on hidden, capitalized tags, `displayTag`/`normalizeTag`, `color-scheme` per appearance | Phase 2 polish on `main` (2026-12-23) |
 
@@ -40,7 +40,7 @@
 ### Existing code the phase extends (read on 2026-12-24)
 - `backend/app/notes/router.py`: `POST /api/notes`, `GET /api/notes`, `GET/DELETE /api/notes/{id}`, `POST /api/notes/{id}/audio`; `service.py`: `create_note` (idempotent on `client_id`), `resolve_tags`, `to_read`, `delete_note` (audio cascade), `attach_audio`.
 - `backend/app/audio/store.py`: `save`, `delete`, `read(db, user, note_id) -> (AudioFile, bytes)` (added in Phase 2 for tests/export — the playback route reuses it), `sweep_orphans`.
-- `backend/app/models.py`: `Note.status` (`String(32)`, default `para_lever`), `Note.tags` (`note_tags`, ordered by `lower(name)`), `AudioFile` (1:1), the **auth** `Session` model (`__tablename__ = "sessions"`).
+- `backend/app/models.py`: `Note.status` (`String(32)`, default `para_levar`), `Note.tags` (`note_tags`, ordered by `lower(name)`), `AudioFile` (1:1), the **auth** `Session` model (`__tablename__ = "sessions"`).
 - `frontend/src/features/voice/ui/TagEditor.tsx` + `tagRules.ts` (`displayTag`, `normalizeTag`, `validateTag`, 10-tag limit) — reused as is by the note sheet.
 - `frontend/src/features/voice/lib/useRecorder.ts` + `ui/RecordingPanel.tsx`: the recorder hook (chunks to IndexedDB, auto-pause on hidden) and the recording UI; `transcribe.ts` wraps `POST /api/transcriptions`.
 - `frontend/src/features/inbox/useNotes.ts`: merges server notes and outbox cards; `NoteCard.tsx` renders tags through `displayTag`; `NoteList.tsx`.
@@ -60,11 +60,11 @@
 
 1. **FTS5 syntax errors** on free text — escape every token (`"…"*`), catch `sqlite3.OperationalError` and fall back to `LIKE` on `title`/`body` so search never 500s.
 2. **Auth `sessions` vs therapy sessions** — never name the new model `Session`; use `Appointment` (`appointments`).
-3. **Status vocabulary** stays in the existing `notes.status` column (`para_lever`, `citado`, `rola`, `nao_rolar`); Phase 1's `countNotes('para_lever')` must keep working (the agenda endpoint supersedes it in the UI but the function stays for the placeholder fallback).
+3. **Status vocabulary** stays in the existing `notes.status` column (`para_levar`, `citado`, `rola`, `nao_rolar`); Phase 1's `countNotes('para_levar')` must keep working (the agenda endpoint supersedes it in the UI but the function stays for the placeholder fallback).
 4. **Audio playback must stay off disk and off the SW cache**: decrypt in memory, stream, `no-store` (API middleware already sets it); never use `FileResponse` with a temp file.
 5. **Blob URLs leak** — revoke on unmount and when the note changes.
 6. **Bidirectional connections**: always insert with `a < b`; reads must union both directions; deleting one note must remove its connections (cascade in the migration + explicit delete in `delete_note` like `note_tags`).
-7. **Pending items roll automatically** — the transaction that closes a session updates every `para_lever` note of the user to `rola`; the next agenda lists `para_lever` + `rola` (the sketch chip `Rolou da #N-1` reads `appointment_id` of the previous session).
+7. **Pending items roll automatically** — the transaction that closes a session updates every `para_levar` note of the user to `rola`; the next agenda lists `para_levar` + `rola` (the sketch chip `Rolou da #N-1` reads `appointment_id` of the previous session).
 8. **Commitments after the week**: the next agenda shows the commitments of the latest appointment only; the checkbox state lives on the server (`PATCH /api/commitments/{id}`) so it survives reinstalls (D-09, agent's discretion resolved in favour of the server field).
 9. **Dictation inside the post-session flow** reuses `RecordingPanel`; when the tab goes hidden the recorder auto-pauses (Phase 2) — keep the "Gravação pausada ao sair da tela." copy.
 10. **Both themes**: every new CSS uses tokens (`--color-*`, `--scrim`, spacing, radii); e2e runs axe in Claro and Cacau; the dark refinements in `base.css` (secondary buttons) apply automatically.

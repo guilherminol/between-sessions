@@ -278,9 +278,9 @@ const state = {
   view: 'pauta', query: '', tagFilter: null, editDate: false, dateDraft: '',
   openId: 1, drawer: null, connQuery: '', menuOpen: false, confirmDelete: false, confirmAudio: false, playing: false, progress: 35,
   notes: [
-    { id: 1, day: 'Hoje', date: '2026-12-23', sync: 'synced', source: 'voice', status: 'para_lever', title: 'Cena de série disparou busca por certeza', text: 'Percebi que penso tanto antes de agir que travo sempre que não tenho 100% de garantia da decisão. Vale lembrar disso na sessão.', tags: ['Ansiedade', 'Trabalho'], audio: { duration: 42 }, raw: 'tava vendo uma série e pensei que eu nunca ia conseguir agir sutil assim porque eu preciso ter certeza absoluta de tudo né…', conns: [4] },
-    { id: 2, day: 'Hoje', date: '2026-12-23', sync: 'synced', source: 'text', status: 'para_lever', title: 'Culpa no domingo por tirar tempo próprio', text: 'Passei a semana na rotina e no domingo bateu culpa por descansar sozinho. Reparei que dificilmente deixo o dia passar sem produzir algo.', tags: ['Culpa'], audio: null, raw: null, conns: [] },
-    { id: 3, day: 'Ontem', date: '2026-12-22', sync: 'local', source: 'text', status: 'para_lever', title: 'Ansiedade antes da reunião de terça', text: 'Acordei com o peito apertado antecipando a fala do relatório. Passou depois do café, mas quero entender o que disparou.', tags: ['Ansiedade', 'Trabalho'], audio: null, raw: null, conns: [] },
+    { id: 1, day: 'Hoje', date: '2026-12-23', sync: 'synced', source: 'voice', status: 'para_levar', title: 'Cena de série disparou busca por certeza', text: 'Percebi que penso tanto antes de agir que travo sempre que não tenho 100% de garantia da decisão. Vale lembrar disso na sessão.', tags: ['Ansiedade', 'Trabalho'], audio: { duration: 42 }, raw: 'tava vendo uma série e pensei que eu nunca ia conseguir agir sutil assim porque eu preciso ter certeza absoluta de tudo né…', conns: [4] },
+    { id: 2, day: 'Hoje', date: '2026-12-23', sync: 'synced', source: 'text', status: 'para_levar', title: 'Culpa no domingo por tirar tempo próprio', text: 'Passei a semana na rotina e no domingo bateu culpa por descansar sozinho. Reparei que dificilmente deixo o dia passar sem produzir algo.', tags: ['Culpa'], audio: null, raw: null, conns: [] },
+    { id: 3, day: 'Ontem', date: '2026-12-22', sync: 'local', source: 'text', status: 'para_levar', title: 'Ansiedade antes da reunião de terça', text: 'Acordei com o peito apertado antecipando a fala do relatório. Passou depois do café, mas quero entender o que disparou.', tags: ['Ansiedade', 'Trabalho'], audio: null, raw: null, conns: [] },
     { id: 4, day: '15 dez', date: '2026-12-15', sync: 'synced', source: 'voice', status: 'rola', title: 'Duvidar de mim antes de agir', text: 'Antes de qualquer decisão eu listo os cenários ruins primeiro. A terapeuta perguntou de onde vem essa necessidade de garantia.', tags: ['Cansaço', 'Trabalho'], audio: { duration: 95 }, raw: 'antes de qualquer decisão eu listo os cenários ruins primeiro né e ela perguntou de onde vem isso…', conns: [1] },
     { id: 5, day: '9 dez', date: '2026-12-09', sync: 'synced', source: 'text', status: 'citado', title: 'Sono ruim depois de ver notícias', text: 'Três noites seguidas dormi mal depois do jornal da noite.', tags: ['Sono', 'Saúde'], audio: null, raw: null, conns: [] },
     { id: 6, day: '2 dez', date: '2026-12-02', sync: 'synced', source: 'text', status: 'nao_rolar', title: 'Perfeccionismo no projeto da firma', text: 'Refiz o slide quatro vezes. Ninguém percebeu a diferença.', tags: ['Trabalho'], audio: null, raw: null, conns: [] },
@@ -293,7 +293,7 @@ const state = {
   selectedTags: { Ansiedade: true, Trabalho: true, Culpa: false, Cansaço: false, Sono: false },
   pos: { step: 1, triage: {}, resonated: '', mood: null, commitments: [], dictating: false },
 };
-const STATUS = { para_lever: 'Para levar', citado: 'Citado', rola: 'Rola', nao_rolar: 'Não rolar' };
+const STATUS = { para_levar: 'Para levar', citado: 'Citado', rola: 'Rola', nao_rolar: 'Não rolar' };
 const EMOTIONS = ['Ansiedade', 'Culpa', 'Tristeza', 'Raiva', 'Alívio', 'Gratidão', 'Cansaço', 'Esperança'];
 const TRIGGERS = ['Trabalho', 'Família', 'Relacionamento', 'Sono', 'Dinheiro', 'Saúde'];
 const MOODS = ['Mais leve', 'Pensativo', 'Mexido', 'Cansado'];
@@ -307,18 +307,18 @@ function toast(msg) { const t = document.getElementById('toast'); t.textContent 
 const statusbar = () => `<div class="statusbar" aria-hidden="true"><span>22:42</span><span class="island"></span><span class="icons"><i></i></span></div>`;
 const header = () => `<header class="app-header"><h1 class="app-header__brand">Entre Sessões</h1><p class="app-header__date">quarta-feira, 23 de dezembro</p></header>`;
 const tabbar = (active) => `<nav class="bottom-tabs" aria-label="Navegação principal">${[['inbox', 'Caderno'], ['sessions', 'Sessões'], ['settings', 'Ajustes']].map(([t, l]) => `<button type="button" class="btab${t === active ? ' active' : ''}" data-act="tab" data-tab="${t}">${l}</button>`).join('')}</nav>`;
-const chipsOf = (n) => `<span class="ed-date__chips">${n.source === 'voice' ? `<span class="tag-warm tag-voice">voz</span>` : ''}${n.status === 'para_lever' ? `<span class="tag-warm">Para levar</span>` : n.status === 'rola' ? `<span class="tag-warm">Rolou da #${state.session - 1}</span>` : ''}${n.sync === 'local' ? `<span class="tag-warm tag-voice">no celular</span>` : ''}</span>`;
+const chipsOf = (n) => `<span class="ed-date__chips">${n.source === 'voice' ? `<span class="tag-warm tag-voice">voz</span>` : ''}${n.status === 'para_levar' ? `<span class="tag-warm">Para levar</span>` : n.status === 'rola' ? `<span class="tag-warm">Rolou da #${state.session - 1}</span>` : ''}${n.sync === 'local' ? `<span class="tag-warm tag-voice">no celular</span>` : ''}</span>`;
 const noteCard = (n, attrs = '') => `<article class="ed-note" data-sync="${n.sync}" data-source="${n.source}" ${attrs}><div class="ed-date"><span>${n.day}</span>${chipsOf(n)}</div><h2 class="ed-title">${esc(n.title)}</h2><div class="ed-text">${esc(n.text)}</div>${n.tags.length ? `<div class="ed-tags" aria-label="Tags">${n.tags.map((t) => `<span class="tag-warm">${esc(t)}</span>`).join('')}</div>` : ''}</article>`;
 
 function pautaScreen() {
-  const items = state.notes.filter((n) => n.status === 'para_lever' || n.status === 'rola');
+  const items = state.notes.filter((n) => n.status === 'para_levar' || n.status === 'rola');
   return `<div class="app-shell">${header()}<div class="scroll"><main class="app-content"><section class="sess" aria-label="Pauta">
     <h2 class="sess__title">Sessões</h2>
     <div class="seg" role="radiogroup" aria-label="Visão das sessões">${[['pauta', 'Pauta'], ['tempo', 'Linha do tempo']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${state.view === v}" data-act="view" data-view="${v}">${l}</button>`).join('')}</div>
     ${state.view === 'tempo' ? tempoScreen(true) : `
     <div class="agenda-head"><span class="agenda-head__num">Sessão #${state.session}</span>${state.editDate ? `<label class="agenda-head__date" for="next-date">Próxima consulta</label><input id="next-date" type="date" value="${state.nextDate}" data-act="date-input" aria-label="Data da próxima consulta"><div class="ps__foot"><button type="button" class="text-btn text-btn--muted" data-act="edit-date">Cancelar</button><button type="button" class="btn btn--secondary" data-act="save-date">Salvar data</button></div>` : `<span class="agenda-head__date">Próxima consulta: ${fmtDate(state.nextDate)} <button type="button" data-act="edit-date">Editar</button></span>`}</div>
     <div class="check-card" aria-label="Combinados da semana"><span class="section-label">Combinados da semana</span>${state.commitments.map((c) => `<label class="check-item" data-done="${c.done}"><input type="checkbox" ${c.done ? 'checked' : ''} data-act="commit" data-id="${c.id}"><span>${esc(c.text)}</span></label>`).join('')}<span class="hint">Marque durante a semana.</span></div>
-    <span class="section-label">Para levar · ${items.filter((n) => n.status === 'para_lever').length}</span>
+    <span class="section-label">Para levar · ${items.filter((n) => n.status === 'para_levar').length}</span>
     ${items.map((n) => `<button type="button" class="ed-note agenda-item" data-act="open-note" data-id="${n.id}"><div class="ed-date"><span>${n.day}</span>${chipsOf(n)}</div><h2 class="ed-title">${esc(n.title)}</h2><div class="ed-text">${esc(n.text)}</div></button>`).join('')}
     <div class="agenda-cta"><button type="button" class="btn btn--primary" data-act="start-pos">Fechar sessão</button><p class="hint">Abre o registro pós-sessão em 3 passos curtos. Toque num item para abrir a nota.</p></div>`}
     </section></main></div>${tabbar('sessions')}</div>`;
@@ -326,7 +326,7 @@ function pautaScreen() {
 
 function tempoScreen(inside) {
   const q = state.query.trim().toLowerCase();
-  const since = state.notes.filter((n) => n.status === 'para_lever' || n.status === 'rola');
+  const since = state.notes.filter((n) => n.status === 'para_levar' || n.status === 'rola');
   const matches = (n) => (!q || (n.title + ' ' + n.text).toLowerCase().includes(q)) && (!state.tagFilter || n.tags.includes(state.tagFilter));
   const hist = state.notes.filter((n) => n.status === 'citado' || n.status === 'nao_rolar');
   const head = `<h2 class="sess__title">Sessões</h2>
@@ -363,7 +363,7 @@ function folhaScreen() {
 }
 
 function posScreen() {
-  const p = state.pos; const items = state.notes.filter((n) => n.status === 'para_lever' || n.status === 'rola');
+  const p = state.pos; const items = state.notes.filter((n) => n.status === 'para_levar' || n.status === 'rola');
   const count = () => { const c = { citado: 0, rola: 0, nao_rolar: 0, open: 0 }; for (const n of items) { const s = p.triage[n.id]; if (s) c[s] += 1; else c.open += 1; } return c; };
   const c = count();
   const tri = (n) => `<div class="triage" role="radiogroup" aria-label="Destino de: ${esc(n.title)}">${[['citado', '✓ Citado'], ['rola', '→ Rola'], ['nao_rolar', '· Não rolar']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${p.triage[n.id] === k}" data-state="${k}" data-act="triage" data-id="${n.id}" data-state-value="${k}">${l}</button>`).join('')}</div>`;
@@ -448,7 +448,7 @@ document.addEventListener('input', (e) => {
   if (el.dataset.act === 'save-resonated') { const s = state.sessions.find((x) => x.num === Number(el.dataset.num)); s.resonated = el.value; }
 });
 function finish() {
-  const items = state.notes.filter((n) => n.status === 'para_lever' || n.status === 'rola');
+  const items = state.notes.filter((n) => n.status === 'para_levar' || n.status === 'rola');
   const tri = { citado: 0, rola: 0, nao_rolar: 0 };
   for (const n of items) { const s = state.pos.triage[n.id]; if (s === 'citado') { n.status = 'citado'; tri.citado += 1; } else if (s === 'nao_rolar') { n.status = 'nao_rolar'; tri.nao_rolar += 1; } else { n.status = 'rola'; tri.rola += 1; } }
   state.sessions.unshift({ num: state.session, date: '30 dez', triage: tri, resonated: state.pos.resonated || '—', mood: state.pos.mood, commitments: state.pos.commitments });

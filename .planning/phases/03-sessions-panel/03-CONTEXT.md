@@ -93,7 +93,7 @@ Outside this phase: the AI pattern radar and reflective questions (Phase 4 — t
 - `.planning/spikes/001-vps-stt-audio-pwa-lgpd/README.md` — § 2 PWA facts (IndexedDB, timeslice chunks), § 5 privacy posture (audio never cached by the service worker).
 
 ### Existing code this phase extends
-- `backend/app/models.py` — `Note.status` (`para_lever` today), `Note.tags` (`note_tags`), `AudioFile`, the `sessions` table is the **auth** session (name clash to avoid).
+- `backend/app/models.py` — `Note.status` (`para_levar` today), `Note.tags` (`note_tags`), `AudioFile`, the `sessions` table is the **auth** session (name clash to avoid).
 - `backend/alembic/versions/0001_initial.py` — `notes_fts` (FTS5, `unicode61 remove_diacritics 2`, triggers keep it in sync); `0003_voice_tags_audio.py` — latest revision.
 - `backend/app/notes/{router,service,repository,schemas}.py` — `POST /api/notes`, `GET /api/notes`, `GET/DELETE /api/notes/{id}`, `POST /api/notes/{id}/audio`; `to_read` serializes tags capitalized.
 - `backend/app/audio/` — AES-256-GCM store (write, read, delete) used by the playback and the audio-only deletion.
