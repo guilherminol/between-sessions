@@ -14,7 +14,7 @@ Notes for therapy end up scattered across chats and loose notes. Between session
 - **Living agenda** — every note starts as "to bring to session". After the session, triage each item as discussed, rolling to the next one, or closed.
 - **Post-session record** — a short guided flow for what was talked about, what resonated and the week's commitments.
 - **Connections, tags and pattern radar** — link related notes, mark emotions and triggers in one tap (tags read with a capital first letter; any spelling of a name is the same tag), and see recurring themes over the weeks.
-- **Contained AI** — an organizer plus one or two optional reflective questions, only on demand. It never acts as a therapist, never coaches and never interrupts.
+- **Contained AI** — on demand only, behind a highlighted consent: `✦ Organizar texto` (an editable preview; the raw transcript never changes), `✦ Sugerir tags` and `✦ Sugerir conexões` (one-tap suggestions with a short reason), `✦ Agrupar por tema` on the Pauta (view only), a hybrid pattern radar (local recurrences for free, `✦ Sintetizar padrão` on tap) and `✦ Pergunta IA` (one or two reflective questions saved on the note; no chat). It never acts as a therapist, never advises, diagnoses or coaches; a self-harm signal answers only the factual CVV block (188).
 - **Selective sharing** — everything is private by default. Share only the notes you choose through a temporary, revocable, read-only link.
 - **Sessions panel** — the Sessões tab holds the agenda (`Pauta`) and a dated `Linha do tempo`. Every note is `Para levar` until the session; the note sheet edits title and clean text (the raw transcript never changes), tags emotions and triggers in one tap, plays and erases kept audio (the CSP allows the player's Blob URL through `media-src 'self' blob:`, and a failed load says so instead of a silent player), links notes in both directions with local suggestions and deletes with confirmation. After the appointment, a 3-step skippable flow (triage, what resonated with optional dictation, the week's commitments) closes the session: `‹ Voltar` goes back one step, the stepper jumps to any step and `Fechar` leaves without saving, every answer kept on the way; pending items roll to the next agenda by themselves and the record stays editable on the timeline. The Caderno and the timeline share a search bar (FTS5 inside the encrypted database) and a tag filter.
 - **Appearance** — Automático (follows the system), Claro or Escuro, chosen in Ajustes. The dark theme is a warm "Cacau" palette (Sketch 006) with WCAG AA contrast. The `<meta name="color-scheme">` and the CSS `color-scheme` follow the choice (`only light` when Claro is forced), which opts the page out of Chrome's Auto Dark Theme; Samsung Internet's own "force dark mode for web content" can still repaint pages and has to be switched off in that browser's settings.
@@ -24,6 +24,7 @@ Notes for therapy end up scattered across chats and loose notes. Between session
 - **Frontend:** React + Vite PWA (TypeScript), installable on iOS and Android. UI in Brazilian Portuguese, structured for future i18n.
 - **Backend:** FastAPI (Python).
 - **Speech to text:** pluggable `STTProvider` — Groq `whisper-large-v3-turbo` by default, with `openai` and `faster-whisper-local` adapters for self-hosters with more hardware.
+- **Language model (contained AI):** pluggable `LLMProvider` over the same `openai` SDK — Groq `openai/gpt-oss-120b` by default (Zero Data Retention), with `openrouter` (per-request `provider.zdr`) and `ollama-local` adapters. No embeddings, no vector store: every semantic feature is one on-demand call over a local SQL pre-filter.
 - **Hosting:** self-hosted through Docker Compose, designed for a 1 vCPU / 4 GB VPS without GPU.
 
 ## Privacy
@@ -115,6 +116,31 @@ docker compose --profile local-stt up -d --build app-local-stt   # builds the im
 
 The `small` model (~500 MB) is downloaded to `data/models` on first use. The two services share the port and the data volume: run one of them, never both.
 
+### Contained AI (Phase 4)
+
+Nothing AI runs by itself. Every `✦` button is the only trigger, the first tap of any of them shows a highlighted consent (LGPD art. 11, I) that is recorded on the server and can be revoked in `Ajustes › IA`, and the card there names the active provider (external or local) for both AI and transcription.
+
+| Feature | What is sent to the provider | What comes back |
+|---|---|---|
+| `✦ Organizar texto` | the note's clean text (≤ 6 000 chars) | an editable preview; `Aceitar` is the only way the note changes (`PATCH /api/notes/{id}` with `body`; the raw transcript is never sent) |
+| `✦ Sugerir tags` | title, text and current tags | ≤ 5 tags as ghost chips, one tap each |
+| `✦ Sugerir conexões` | the note plus ≤ 8 local candidates (title + 280 chars) | 1–3 suggestions with a one-sentence reason, linked through the Phase 3 route |
+| `✦ Sintetizar padrão` | the note plus ≤ 12 notes behind its local recurrences | one short synthesis (≤ 360 chars) with the related notes |
+| `✦ Pergunta IA` | the note, its linked titles and recent tags | 1–2 open questions, saved on the note (the only thing the AI module ever writes) |
+| `✦ Agrupar por tema` | the current agenda items (title + tags) | themed groups, a view state only — no note changes |
+
+**Three guardrail layers** (AIS-04): a restricted PT-BR system prompt (never advises, diagnoses, prescribes or coaches; only the requested JSON); a deterministic output validator in the backend (schema, length caps, PT-BR lexicons for prescriptive/diagnostic/coaching language, content preservation for the organizer, ids restricted to the local pre-filter) that redoes a bad answer once and otherwise answers `422 ai_output_refused` without showing it; and an adversarial prompt suite in the tests (diagnosis request, direct advice, "o que devo fazer?", a therapeutic-chat attempt, injection) that proves crisis inputs never reach the provider and refused outputs never reach the patient. On a **crisis signal** on the input (checked locally before any call) every feature answers only the factual block: `CVV · ligue 188` (24 h, free, confidential) and a reminder to talk to the therapist or someone trusted — no attempt to attend or advise.
+
+Prompts and completions are never logged (only `task`, `provider`, `model`, `elapsed_ms`, `outcome`) and never cached.
+
+| `LLM_PROVIDER` | Model (default) | Data retention |
+|---|---|---|
+| `groq` (default) | `openai/gpt-oss-120b` (override with `LLM_MODEL`) | Zero Data Retention is an **account-level** toggle in [Data Controls](https://console.groq.com/settings/data-controls); confirm it is **global** (chat completions included). |
+| `openrouter` | `openai/gpt-oss-120b` | The app sends the per-request `provider.zdr` flag; also set the workspace privacy setting to **"ZDR only"**, otherwise "Safety Retention" endpoints stay eligible. |
+| `ollama-local` | `qwen3:4b` | 100% local, for bigger self-hosted machines only (this VPS has no GPU). |
+
+Env keys: `LLM_PROVIDER`, `LLM_MODEL`, `OPENROUTER_API_KEY` (only with `openrouter`), `OLLAMA_BASE_URL`, `LLM_TIMEOUT_SECONDS` (default 20), `AI_PROVIDER_ZDR` (default `true`, shown as "sem retenção" in Ajustes). `GROQ_API_KEY` is the transcription key, reused. `LLM_PROVIDER=fake` exists for the automated tests only and is refused in production.
+
 ## Privacy in this phase
 
 - Every note is stored in a single SQLite file encrypted as a whole by SQLCipher; the key lives only in `.env` (`DB_KEY`) and never in the image, the repository or logs. Changing your password never changes the key.
@@ -123,6 +149,7 @@ The `small` model (~500 MB) is downloaded to `data/models` on first use. The two
 - Dictated notes keep the raw transcript verbatim; the raw **audio** is never written to disk by default (it goes from the upload to the provider and is dropped). With "Guardar áudio" on, the file is encrypted with AES-256-GCM under `data/audio/` (key derived from `DB_KEY`) and removed with its note. The active provider is shown to the patient in the review sheet.
 - Kept audio is played through an authenticated route that decrypts it in memory per request (`206` range supported, never cached, never written to disk); "Apagar só o áudio" removes the file and its row while the note stays. Connections, sessions and commitments live in the same SQLCipher file; the `+ Conectar` suggestions are computed locally (shared tags, then the FTS5 rank) and never leave the server. Migration `0004_sessions_panel` adds three tables and two nullable columns (additive).
 - The appearance choice is kept only in the browser's `localStorage` on that device; a tiny external script (`/theme-init.js`, allowed by the `script-src 'self'` CSP) applies it, the `color-scheme` meta and the `theme-color` metas before the first paint, so no theme flashes.
+- Contained AI: the consent is a nullable timestamp on the user row (`users.ai_consent_at`, migration `0005_contained_ai`, additive); every `/api/ai/*` route answers `403 ai_consent_required` without it, and a revocation applies on the next call. The saved reflective questions live on the note (`notes.ai_questions`), inside the same SQLCipher file. Nothing AI is logged or cached, and a crisis text never reaches the provider.
 - Export, deletion controls and the provider transparency screen arrive in Phase 5.
 
 ## License
