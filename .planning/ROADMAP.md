@@ -86,7 +86,13 @@ Plans:
   3. Items still pending when a session is recorded show up in the next session's agenda automatically.
   4. The patient can open a dated timeline and see what happened since the last appointment.
   5. The patient can link two notes and see the connection on both note sheets, and tag an emotion or trigger in one tap.
-**Plans**: TBD — context captured on 2026-12-23 (`03-CONTEXT.md`, eleven owner decisions); `/gsd-plan-phase 3` runs after the Sketch 007 review, on `gsd/phase-03-sessions-panel` (created from `main` after the owner-authorized local merge of Phases 1–2)
+**Plans**: 5 plans in 2 waves (planned 2026-12-24 on `gsd/phase-03-sessions-panel`; strict TDD `RED → GREEN → REFACTOR` in every task; no new package, so the D-11 gate is informational)
+- [ ] 03-01-PLAN.md — Backend: migration 0004 (appointments, commitments, note_connections), `PATCH /api/notes/{id}`, FTS5 search + tag/status filter, bidirectional connections + local candidates, kept-audio streaming (`206` Range) + audio-only delete, appointments (close session with automatic roll, next agenda, timeline, later edit, next date) — AGD-01…05, PST-01 (wave 1)
+- [ ] 03-02-PLAN.md — Frontend note sheet (Sketch 003 A+C): status menu, edit title/body, one-tap tags, audio player + erase, connections + connect drawer with local candidates, raw drawer, delete with confirmation, disabled `Pergunta IA` — AGD-02, AGD-04, AGD-05 (wave 1)
+- [ ] 03-03-PLAN.md — Frontend Sessões: `Pauta | Linha do tempo`, agenda (number, editable next date, commitments, items, `Fechar sessão`), timeline (search, tag filter, editable session cards), Pós-Sessão 3 steps with dictation + mood + commitments — AGD-01…03, PST-01 (wave 1)
+- [ ] 03-04-PLAN.md — Frontend Caderno: search bar + tag filter (server-side FTS5, debounced, offline cards matched locally) — AGD-03, AGD-04 (wave 1)
+- [ ] 03-05-PLAN.md — Integration (sheet + flow wired into Sessões and Caderno), e2e (sessions, sheet, post-session with fake mic), axe in both themes, full suites, docs — all requirements (wave 2)
+Context: `03-CONTEXT.md`, `03-RESEARCH.md`, `03-VALIDATION.md`, `03-UI-SPEC.md` (from Sketch 007), `03-PATTERNS.md`
 **UI hint**: yes
 
 ### Phase 4: Contained AI — Organizer & Reflective Questions
