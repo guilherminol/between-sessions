@@ -1,0 +1,416 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+
+import { Button } from '@/components/ui/Button';
+import { strings } from '@/i18n';
+import { formatRelativeDay } from '@/lib/datetime';
+import { TagEditor, type ReviewTag } from '@/features/voice/ui/TagEditor';
+import { useFocusTrap } from '@/features/voice/ui/useFocusTrap';
+
+import { type Note } from './api';
+import { AudioPlayer } from './AudioPlayer';
+import { ConfirmBlock } from './ConfirmBlock';
+import { ConnectDrawer } from './ConnectDrawer';
+import { ConnectionsBlock } from './ConnectionsBlock';
+import { RawDrawer } from './RawDrawer';
+import { StatusMenu } from './StatusMenu';
+import { useConnections, useNote } from './useNote';
+
+import '../voice/ui/voice.css';
+import './notes.css';
+
+const HEADING_ID = 'note-sheet-heading';
+const TITLE_ID = 'note-sheet-title';
+const TITLE_MAX = 80;
+const BODY_MAX = 20_000;
+
+/** The two drawers of the bottom bar (C15): the raw transcript and the connections. */
+type DrawerKind = 'raw' | 'connect';
+
+export interface NoteSheetProps {
+  noteId: number;
+  /** The owner's tags (`GET /api/tags`), for the chip groups of `TagEditor`. */
+  existingTags: ReviewTag[];
+  onClose: () => void;
+  /** Called with the id after `DELETE /api/notes/{id}` answered; the parent unmounts the sheet. */
+  onDeleted: (noteId: number) => void;
+  /** Opens another note in the same sheet (a connection from the drawer). */
+  onOpenNote?: (noteId: number) => void;
+}
+
+/** Auto-grow: the textarea follows its content (one line for the title, the whole text for the body). */
+function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, value: string): void {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    if (el.scrollHeight > 0) el.style.height = `${el.scrollHeight}px`;
+  }, [ref, value]);
+}
+
+interface EditNoteFormProps {
+  note: Note;
+  saving: boolean;
+  failed: boolean;
+  onSave: (title: string, body: string) => Promise<void>;
+  onCancel: () => void;
+}
+
+/** C10: two textareas over the clean title and body; the raw transcript has no field here. */
+function EditNoteForm({ note, saving, failed, onSave, onCancel }: EditNoteFormProps) {
+  const [title, setTitle] = useState(note.title);
+  const [body, setBody] = useState(note.body);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(titleRef, title);
+  useAutoGrow(bodyRef, body);
+  const canSave = title.trim().length > 0 && body.trim().length > 0 && !saving;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (canSave) void onSave(title, body);
+  };
+
+  return (
+    <form className="ns__edit" onSubmit={submit} aria-busy={saving}>
+      <label className="ns__label" htmlFor={`${TITLE_ID}-input`}>
+        {strings.notes.titleLabel}
+      </label>
+      <textarea
+        id={`${TITLE_ID}-input`}
+        ref={titleRef}
+        className="ns__input ns__input-title"
+        value={title}
+        maxLength={TITLE_MAX}
+        rows={1}
+        onChange={(event) => setTitle(event.target.value)}
+      />
+      <label className="ns__label" htmlFor="note-sheet-body">
+        {strings.notes.bodyLabel}
+      </label>
+      <textarea
+        id="note-sheet-body"
+        ref={bodyRef}
+        className="ns__input ns__input-body"
+        value={body}
+        maxLength={BODY_MAX}
+        rows={6}
+        onChange={(event) => setBody(event.target.value)}
+      />
+      {failed ? (
+        <p className="ns__error" role="alert">
+          {strings.notes.saveError}
+        </p>
+      ) : null}
+      <div className="ns__actions">
+        <Button variant="secondary" onClick={onCancel} disabled={saving}>
+          {strings.notes.cancel}
+        </Button>
+        <Button variant="primary" className="vs-flex-2" type="submit" disabled={!canSave}>
+          {saving ? strings.notes.saving : strings.notes.save}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * C8: the Folha da Nota as a full-height bottom sheet (`vs-root` / `vs-backdrop` / `vs-sheet`
+ * from voice.css) that traps focus, closes on Voltar and Escape (never while a request is in
+ * flight) and returns focus to the opener.
+ */
+export function NoteSheet({
+  noteId,
+  existingTags,
+  onClose,
+  onDeleted,
+  onOpenNote,
+}: NoteSheetProps) {
+  const { note, tags, loading, error, update, remove, refresh, merge } = useNote(noteId);
+  const {
+    connections,
+    loading: connectionsLoading,
+    failed: connectionsFailed,
+    reload: reloadConnections,
+  } = useConnections(noteId);
+  const [editTarget, setEditTarget] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [editFailed, setEditFailed] = useState(false);
+  const [actionFailed, setActionFailed] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const [drawer, setDrawer] = useState<DrawerKind | null>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const editing = editTarget === noteId;
+  const confirmingDelete = deleteTarget === noteId;
+
+  // The close/Escape callbacks must keep their identity: the focus trap resets focus whenever
+  // `onEscape` changes. Both refuse while a save or a deletion is in flight; the latest prop,
+  // the busy flag and the open drawer live behind plain refs written from effects (never read
+  // during render).
+  const onCloseRef = useRef(onClose);
+  const busyRef = useRef(false);
+  const drawerRef = useRef<DrawerKind | null>(null);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    busyRef.current = saving || deleting;
+  }, [saving, deleting]);
+  useEffect(() => {
+    drawerRef.current = drawer;
+  }, [drawer]);
+  const closeDrawer = useCallback(() => setDrawer(null), []);
+  const requestClose = useCallback(() => {
+    if (busyRef.current) return;
+    onCloseRef.current();
+  }, []);
+  const onEscape = useCallback(() => {
+    if (busyRef.current) return;
+    // A nested surface (menu, confirmation) handles its own Escape; a drawer does too when
+    // focus is inside it — this covers a backdrop tap that left focus nowhere.
+    if (sheetRef.current?.querySelector('[role="menu"], [role="alertdialog"]')) return;
+    if (drawerRef.current !== null) {
+      setDrawer(null);
+      return;
+    }
+    onCloseRef.current();
+  }, []);
+  useFocusTrap(sheetRef, true, onEscape);
+
+  /** One request, one outcome: a failure shows the save copy instead of throwing. */
+  const run = useCallback(async (request: () => Promise<unknown>) => {
+    setActionFailed(false);
+    try {
+      await request();
+    } catch {
+      setActionFailed(true);
+    }
+  }, []);
+
+  const save = async (title: string, body: string) => {
+    setSaving(true);
+    setEditFailed(false);
+    try {
+      await update({ title, body });
+      setEditTarget(null);
+    } catch {
+      setEditFailed(true); // the textareas keep the edits
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** C14: the confirmation's Excluir; the parent unmounts the sheet through `onDeleted`. */
+  const removeNote = async () => {
+    setDeleting(true);
+    setDeleteFailed(false);
+    try {
+      await remove();
+      onDeleted(noteId);
+    } catch {
+      setDeleteFailed(true);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  /** A connection tapped in the drawer: the same sheet shows that note from its clean state. */
+  const openNote = (otherId: number) => {
+    setDrawer(null);
+    setEditTarget(null);
+    setDeleteTarget(null);
+    setActionFailed(false);
+    onOpenNote?.(otherId);
+  };
+
+  const back = (
+    <button
+      type="button"
+      className="ns__back"
+      onClick={requestClose}
+      disabled={saving || deleting}
+      title={editing ? strings.notes.backDiscardsTitle : undefined}
+    >
+      <span aria-hidden="true">‹ </span>
+      {strings.notes.back}
+    </button>
+  );
+
+  return (
+    <div className="vs-root">
+      <div className="vs-backdrop" aria-hidden="true" />
+      <div
+        className="vs-sheet ns"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={HEADING_ID}
+        ref={sheetRef}
+      >
+        <h2 className="visually-hidden" id={HEADING_ID}>
+          {strings.notes.title}
+        </h2>
+        <div className="ns__top">
+          {back}
+          {note ? (
+            <span className="ns__meta">
+              {formatRelativeDay(note.occurred_at)} ·{' '}
+              {note.source === 'voice' ? strings.notes.sourceVoice : strings.notes.sourceText}
+            </span>
+          ) : null}
+          {note ? (
+            <StatusMenu
+              value={note.status}
+              onChange={(next) => void run(() => update({ status: next }))}
+            />
+          ) : null}
+        </div>
+
+        <div className="ns__body">
+          {loading ? (
+            <p className="ns__hint" role="status">
+              {strings.common.loading}
+            </p>
+          ) : null}
+
+          {error ? (
+            <div className="ns__block">
+              <p className="ns__error" role="alert">
+                {strings.common.errors.generic}
+              </p>
+              <div className="ns__actions">
+                <Button variant="secondary" onClick={refresh}>
+                  {strings.common.retry}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {actionFailed ? (
+            <p className="ns__error" role="alert">
+              {strings.notes.saveError}
+            </p>
+          ) : null}
+
+          {note && editing ? (
+            <EditNoteForm
+              key={note.id}
+              note={note}
+              saving={saving}
+              failed={editFailed}
+              onSave={save}
+              onCancel={() => setEditTarget(null)}
+            />
+          ) : null}
+
+          {note && !editing ? (
+            <>
+              <h3 className="ns__title" id={TITLE_ID}>
+                {note.title}
+              </h3>
+              <p className="ns__text">{note.body}</p>
+              <div className="ns__actions ns__actions--start">
+                <Button variant="secondary" onClick={() => setEditTarget(noteId)}>
+                  {strings.notes.edit}
+                </Button>
+              </div>
+            </>
+          ) : null}
+
+          {note ? (
+            <TagEditor
+              selected={tags}
+              existingTags={existingTags}
+              onChange={(next) => void run(() => update({ tags: next }))}
+            />
+          ) : null}
+
+          {note?.has_audio ? (
+            <AudioPlayer noteId={note.id} onErased={() => merge({ has_audio: false })} />
+          ) : null}
+
+          {note ? (
+            <ConnectionsBlock
+              noteId={note.id}
+              connections={connections}
+              loading={connectionsLoading}
+              failed={connectionsFailed}
+              onChange={reloadConnections}
+            />
+          ) : null}
+
+          {note ? (
+            <div className="ns__block ns__block--delete">
+              {confirmingDelete ? (
+                <ConfirmBlock
+                  title={strings.notes.deleteNote}
+                  body={note.has_audio ? strings.notes.deleteBodyAudio : strings.notes.deleteBody}
+                  confirmLabel={strings.notes.deleteConfirm}
+                  cancelLabel={strings.notes.cancel}
+                  onConfirm={() => void removeNote()}
+                  onCancel={() => {
+                    if (!deleting) setDeleteTarget(null);
+                  }}
+                  busy={deleting}
+                  error={deleteFailed ? strings.notes.deleteError : undefined}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="ns__text-btn ns__text-btn--danger"
+                  onClick={() => setDeleteTarget(noteId)}
+                >
+                  {strings.notes.deleteNote}
+                </button>
+              )}
+            </div>
+          ) : null}
+        </div>
+
+        {note ? (
+          <div className="ns__bar" role="toolbar">
+            <button type="button" className="ns__bar-btn" onClick={() => setDrawer('raw')}>
+              <i className="ns__bar-glyph" aria-hidden="true">
+                ≡
+              </i>
+              {strings.notes.barRaw}
+            </button>
+            <button type="button" className="ns__bar-btn" onClick={() => setDrawer('connect')}>
+              <i className="ns__bar-glyph" aria-hidden="true">
+                ＋
+              </i>
+              {strings.notes.barConnect}
+            </button>
+            {/* Phase 4 ships the pattern radar; until then the button stays visible and disabled. */}
+            <button
+              type="button"
+              className="ns__bar-btn"
+              disabled
+              aria-disabled="true"
+              title={strings.notes.barAskTitle}
+            >
+              <i className="ns__bar-glyph" aria-hidden="true">
+                ✦
+              </i>
+              {strings.notes.barAsk}
+              <small className="ns__bar-soon">{strings.notes.barAskSoon}</small>
+            </button>
+          </div>
+        ) : null}
+
+        {drawer === 'raw' && note ? (
+          <RawDrawer raw={note.raw_transcript} onClose={closeDrawer} />
+        ) : null}
+        {drawer === 'connect' && note ? (
+          <ConnectDrawer
+            noteId={note.id}
+            connections={connections}
+            onClose={closeDrawer}
+            onChange={reloadConnections}
+            onOpenNote={openNote}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}

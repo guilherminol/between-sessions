@@ -2,6 +2,7 @@
 import auth from './pt-BR/auth';
 import common from './pt-BR/common';
 import inbox from './pt-BR/inbox';
+import notes from './pt-BR/notes';
 import sessions from './pt-BR/sessions';
 import settings from './pt-BR/settings';
 import shell from './pt-BR/shell';
@@ -11,6 +12,7 @@ export const ptBR = {
   common,
   shell,
   inbox,
+  notes,
   auth,
   sessions,
   settings,

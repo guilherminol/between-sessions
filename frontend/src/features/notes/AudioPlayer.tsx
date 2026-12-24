@@ -1,0 +1,108 @@
+import { useEffect, useState } from 'react';
+
+import { strings } from '@/i18n';
+
+import { eraseAudio, fetchAudio } from './api';
+import { ConfirmBlock } from './ConfirmBlock';
+
+export interface AudioPlayerProps {
+  noteId: number;
+  /** Blob type when the response carries none (the server always sends the stored mime). */
+  mime?: string;
+  /** The erase answered 204: the parent drops `has_audio`; the note text stays. */
+  onErased: () => void;
+}
+
+/**
+ * C12: kept audio through native controls fed by a Blob URL. The bytes are fetched with the
+ * session cookie on mount only (D-05), live in memory for the player and are never cached by the
+ * service worker or written to IndexedDB. The URL is revoked on unmount and on note change.
+ */
+export function AudioPlayer({ noteId, mime, onErased }: AudioPlayerProps) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [erasing, setErasing] = useState(false);
+  const [eraseFailed, setEraseFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    let url: string | null = null;
+    fetchAudio(noteId, controller.signal).then(
+      (bytes) => {
+        if (!active) return; // unmounted or another note: the bytes are dropped, no URL is made
+        const blob = bytes.type ? bytes : new Blob([bytes], { type: mime ?? 'audio/webm' });
+        url = URL.createObjectURL(blob);
+        setSrc(url);
+      },
+      () => {
+        if (active) setFailed(true);
+      },
+    );
+    return () => {
+      active = false;
+      controller.abort();
+      if (url !== null) URL.revokeObjectURL(url); // Pitfall 5: Blob URLs leak otherwise
+    };
+  }, [noteId, mime]);
+
+  const erase = async () => {
+    setErasing(true);
+    setEraseFailed(false);
+    try {
+      await eraseAudio(noteId);
+      setConfirming(false);
+      onErased();
+    } catch {
+      setEraseFailed(true);
+    } finally {
+      setErasing(false);
+    }
+  };
+
+  return (
+    <div className="ns__block ns__block--audio">
+      <span className="ns__label">{strings.notes.audioSection}</span>
+      {failed ? (
+        <p className="ns__error" role="alert">
+          {strings.notes.audioError}
+        </p>
+      ) : src === null ? (
+        <p className="ns__hint" role="status">
+          {strings.common.loading}
+        </p>
+      ) : (
+        <div className="player">
+          <audio
+            className="player__audio"
+            controls
+            src={src}
+            aria-label={strings.notes.playLabel}
+          />
+        </div>
+      )}
+      {confirming ? (
+        <ConfirmBlock
+          title={strings.notes.eraseAudio}
+          body={strings.notes.eraseAudioBody}
+          confirmLabel={strings.notes.eraseAudioConfirm}
+          cancelLabel={strings.notes.cancel}
+          onConfirm={() => void erase()}
+          onCancel={() => {
+            if (!erasing) setConfirming(false);
+          }}
+          busy={erasing}
+          error={eraseFailed ? strings.notes.eraseAudioError : undefined}
+        />
+      ) : (
+        <div className="player__row">
+          <span className="ns__hint">{strings.notes.audioHint}</span>
+          <button type="button" className="ns__text-btn" onClick={() => setConfirming(true)}>
+            {strings.notes.eraseAudio}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
