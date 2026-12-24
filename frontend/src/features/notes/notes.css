@@ -243,19 +243,161 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* Kept audio (C12): a discreet card around the native controls. */
+/* Kept audio (C12): the editorial player (owner, after the Phase 3 real-phone check). The real
+   <audio> stays headless (no native controls, no white bar in Cacau, no download menu); every
+   control below is built from tokens only and reads the same in Claro and Cacau. */
 .player {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-card-border);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
 }
 
+/* Out of sight, still in the layout tree (iOS is happier with this than `display: none`). */
 .player__audio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.player__toggle {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  display: grid;
+  place-items: center;
+  transition: background 0.15s ease;
+}
+
+.player__toggle:hover {
+  background: var(--color-primary-hover);
+}
+
+.player__toggle svg {
   display: block;
+}
+
+/* The triangle sits a hair left of centre; nudge it so it reads centred. */
+.player__toggle[data-playing='false'] svg {
+  transform: translateX(1px);
+}
+
+.player__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Seek: a 44 px tall touch target over a 4 px track. The played part is the primary colour
+   through a gradient whose stop React sets as --player-progress (percent). */
+.player__seek {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  max-width: 100%;
-  min-height: 40px;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--color-primary);
+}
+
+.player__seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    to right,
+    var(--color-primary) 0%,
+    var(--color-primary) var(--player-progress, 0%),
+    var(--color-surface-subtle) var(--player-progress, 0%),
+    var(--color-surface-subtle) 100%
+  );
+}
+
+.player__seek::-moz-range-track {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    to right,
+    var(--color-primary) 0%,
+    var(--color-primary) var(--player-progress, 0%),
+    var(--color-surface-subtle) var(--player-progress, 0%),
+    var(--color-surface-subtle) 100%
+  );
+}
+
+.player__seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 2px solid var(--color-on-primary);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.player__seek::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 2px solid var(--color-on-primary);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.player__seek:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.player__seek:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.player__time {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.player__speed {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-subtle);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.15s ease;
+}
+
+.player__speed:hover {
+  background: var(--color-border);
 }
 
 .player__row {

@@ -326,13 +326,16 @@ describe('NoteSheet', () => {
       vi.mocked(getNote).mockResolvedValue(note({ has_audio: true }));
     });
 
-    it('renders the player under Áudio guardado with the hint, fetching the bytes once', async () => {
+    it('renders the editorial player under Áudio guardado with the hint, fetching the bytes once', async () => {
       renderSheet();
       expect(await screen.findByText(strings.notes.audioSection)).toHaveClass('ns__label');
       expect(screen.getByText(strings.notes.audioHint)).toBeInTheDocument();
-      const audio = await screen.findByLabelText(strings.notes.playLabel);
-      expect(audio).toHaveAttribute('controls');
-      expect(audio.getAttribute('src')).toMatch(/^blob:/);
+      const play = await screen.findByRole('button', { name: strings.notes.playLabel });
+      expect(play).toHaveClass('player__toggle');
+      const audio = document.querySelector('audio');
+      expect(audio).not.toBeNull();
+      expect(audio).not.toHaveAttribute('controls'); // headless: no native bar, no download menu
+      expect(audio?.getAttribute('src')).toMatch(/^blob:/);
       expect(fetchAudio).toHaveBeenCalledTimes(1);
       expect(vi.mocked(fetchAudio).mock.calls[0]?.[0]).toBe(7);
       expect(screen.getByRole('button', { name: strings.notes.eraseAudio })).toBeInTheDocument();
@@ -340,7 +343,7 @@ describe('NoteSheet', () => {
 
     it('erasing only the audio removes the player and keeps the text', async () => {
       renderSheet();
-      await screen.findByLabelText(strings.notes.playLabel);
+      await screen.findByRole('button', { name: strings.notes.playLabel });
       await userEvent.click(screen.getByRole('button', { name: strings.notes.eraseAudio }));
       const dialog = screen.getByRole('alertdialog');
       expect(dialog).toHaveAccessibleName(strings.notes.eraseAudio);
@@ -354,7 +357,9 @@ describe('NoteSheet', () => {
           name: strings.notes.eraseAudioConfirm,
         }),
       );
-      await waitFor(() => expect(screen.queryByLabelText(strings.notes.playLabel)).toBeNull());
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: strings.notes.playLabel })).toBeNull(),
+      );
       expect(eraseAudio).toHaveBeenCalledWith(7);
       expect(screen.queryByText(strings.notes.audioSection)).toBeNull();
       expect(screen.getByText(verbatim(NOTE.body))).toBeInTheDocument();

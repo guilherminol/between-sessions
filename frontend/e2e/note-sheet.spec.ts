@@ -155,12 +155,21 @@ test('kept audio really loads in the sheet (CSP allows the Blob URL), can be era
     .poll(async () => (await (await page.request.get('/api/notes')).json())[0].has_audio)
     .toBe(true);
 
-  // The card opens the sheet; the kept audio is there as a native player that really loaded the
-  // bytes (no MediaError, at least the metadata) and the raw transcript is one tap away
+  // The card opens the sheet; the kept audio is there as the editorial player (owner: no native
+  // controls, no white bar in Cacau, no download menu). The real <audio> stays headless and
+  // really loaded the bytes; the player learns the length of the webm blob (Chrome says Infinity
+  // until the end-seek), plays, pauses, seeks and changes speed with no console error.
   await openNote(page, CLEAN_FIRST_LINE);
   const sheet = page.getByRole('dialog', { name: 'Nota' });
-  const audio = sheet.getByLabel('Ouvir áudio');
+  const audio = sheet.locator('audio');
+  const play = sheet.getByRole('button', { name: 'Ouvir áudio' });
+  const pause = sheet.getByRole('button', { name: 'Pausar áudio' });
+  const seek = sheet.getByRole('slider', { name: 'Posição do áudio' });
+  const speed = sheet.getByRole('button', { name: /^Velocidade / });
+  const currentTime = () => audio.evaluate((el) => (el as HTMLAudioElement).currentTime);
   await expect(audio).toHaveCount(1);
+  await expect(audio).not.toHaveAttribute('controls');
+  await expect(audio).toHaveAttribute('preload', 'metadata');
   await expect
     .poll(() =>
       audio.evaluate((el) => {
@@ -170,7 +179,46 @@ test('kept audio really loads in the sheet (CSP allows the Blob URL), can be era
     )
     .toBe(true);
   await expect(audio).toHaveJSProperty('error', null);
-  expect(errors).toEqual([]); // no CSP refusal, no console error while the player loaded
+  await expect(play).toBeVisible();
+  // The length of a MediaRecorder blob starts as Infinity; the player resolves it by the end-seek
+  await expect(sheet.locator('.player__total')).toHaveText(/^\d:\d\d$/, { timeout: 10_000 });
+  await expect(seek).toBeEnabled();
+  await expect(seek).toHaveAttribute('aria-valuetext', /^0:00 de \d:\d\d$/);
+  // Ouvir → Pausar, the clock moves, Pausar → Ouvir
+  await play.click();
+  await expect(pause).toBeVisible();
+  await expect.poll(currentTime, { timeout: 10_000 }).toBeGreaterThan(1.05);
+  await expect(sheet.locator('.player__elapsed')).toHaveText(/^0:0[1-9]$/);
+  await pause.click();
+  await expect(play).toBeVisible();
+  expect(await audio.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(true);
+  // The slider seeks by keyboard: Home is the start, End the end
+  await seek.focus();
+  await page.keyboard.press('Home');
+  await expect.poll(currentTime).toBeLessThan(0.3);
+  await expect(sheet.locator('.player__elapsed')).toHaveText('0:00');
+  await page.keyboard.press('End');
+  await expect
+    .poll(() =>
+      audio.evaluate((el) => {
+        const media = el as HTMLAudioElement;
+        return media.currentTime >= media.duration - 0.3;
+      }),
+    )
+    .toBe(true);
+  // Speed cycles 1× → 1,25× → 1,5× → 1× on the element
+  await expect(speed).toHaveText('1×');
+  await speed.click();
+  await expect(speed).toHaveText('1,25×');
+  await expect(speed).toHaveAccessibleName('Velocidade 1,25×');
+  await expect(audio).toHaveJSProperty('playbackRate', 1.25);
+  await speed.click();
+  await expect(speed).toHaveText('1,5×');
+  await expect(audio).toHaveJSProperty('playbackRate', 1.5);
+  await speed.click();
+  await expect(speed).toHaveText('1×');
+  await expect(audio).toHaveJSProperty('playbackRate', 1);
+  expect(errors).toEqual([]); // no CSP refusal, no console error while the player worked
   await sheet.getByRole('button', { name: 'Texto bruto' }).click();
   await expect(page.getByRole('dialog', { name: 'Transcrição bruta' })).toContainText(
     'Percebi que penso tanto   antes de agir',
@@ -186,7 +234,8 @@ test('kept audio really loads in the sheet (CSP allows the Blob URL), can be era
     .getByRole('alertdialog', { name: 'Apagar só o áudio' })
     .getByRole('button', { name: 'Apagar só o áudio' })
     .click();
-  await expect(sheet.getByLabel('Ouvir áudio')).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Ouvir áudio' })).toHaveCount(0);
+  await expect(sheet.locator('audio')).toHaveCount(0);
   await expect(sheet.getByText(/Percebi que penso tanto antes de agir/).first()).toBeVisible();
   expect((await (await page.request.get('/api/notes')).json())[0].has_audio).toBe(false);
 

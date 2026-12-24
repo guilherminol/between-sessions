@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { strings } from '@/i18n';
+import { formatPlayback, interpolate } from '@/lib/format';
 
 import { eraseAudio, fetchAudio } from './api';
 import { ConfirmBlock } from './ConfirmBlock';
@@ -114,15 +115,165 @@ function KeptAudio({ noteId, mime }: { noteId: number; mime?: string }) {
       </p>
     );
   }
+  return <EditorialPlayer src={src} onError={() => setFailed(true)} />;
+}
+
+/** Playback rates of the discreet speed control, in the order the button cycles them. */
+const RATES = [1, 1.25, 1.5] as const;
+/**
+ * Chrome reports `duration === Infinity` for a MediaRecorder webm blob until the file is seeked
+ * to its end; a value far past any real length makes the browser compute it and answer back
+ * through `durationchange`.
+ */
+const SEEK_TO_END = 1e101;
+
+/** `1×`, `1,25×`, `1,5×` (PT-BR decimal comma). */
+function formatRate(rate: number): string {
+  return rate === 1 ? '1×' : `${String(rate).replace('.', ',')}×`;
+}
+
+function PlayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        d="M8 5.3v13.4a.6.6 0 0 0 .92.51l10.26-6.7a.6.6 0 0 0 0-1.02L8.92 4.79a.6.6 0 0 0-.92.51z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function PauseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <rect x="6.6" y="5" width="3.7" height="14" rx="1.1" fill="currentColor" />
+      <rect x="13.7" y="5" width="3.7" height="14" rx="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * The editorial player (owner, after the Phase 3 real-phone check): the native `controls` painted
+ * a white bar in Cacau and exposed the browser's download menu, so the real `<audio>` stays in
+ * the DOM headless and every control is ours, in tokens: a round Play/Pause, a seek slider, the
+ * time in tabular numerals and a discreet speed button. Nothing here touches the network.
+ */
+function EditorialPlayer({ src, onError }: { src: string; onError: () => void }) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(Number.NaN);
+  const [rateIndex, setRateIndex] = useState(0);
+  /** True while the element sits at the end only so Chrome learns the real length. */
+  const seekingToEnd = useRef(false);
+
+  const known = Number.isFinite(duration);
+  const rate = RATES[rateIndex] ?? 1;
+  const elapsed = formatPlayback(time);
+  const total = known ? formatPlayback(duration) : strings.notes.audioDurationUnknown;
+  const progress = known && duration > 0 ? Math.min(100, (time / duration) * 100) : 0;
+
+  /** Reads the length the element reports; an unknown one is resolved by the end-seek. */
+  const syncDuration = () => {
+    const el = audioRef.current;
+    if (el === null) return;
+    setDuration(el.duration);
+    if (el.duration === Infinity && !playing && el.paused && !seekingToEnd.current) {
+      seekingToEnd.current = true;
+      el.currentTime = SEEK_TO_END; // `durationchange` follows with the real value
+    }
+  };
+
+  const onDurationChange = () => {
+    syncDuration();
+    const el = audioRef.current;
+    if (seekingToEnd.current && el !== null && Number.isFinite(el.duration)) {
+      seekingToEnd.current = false;
+      el.currentTime = 0; // back to the start, as nothing had been listened
+      setTime(0);
+    }
+  };
+
+  const onTimeUpdate = () => {
+    const el = audioRef.current;
+    if (el !== null && !seekingToEnd.current) setTime(el.currentTime);
+  };
+
+  const toggle = () => {
+    const el = audioRef.current;
+    if (el === null) return;
+    if (playing) {
+      el.pause();
+    } else {
+      void el.play().catch(() => setPlaying(false)); // refused by the browser: stays on Ouvir
+    }
+  };
+
+  const seek = (next: number) => {
+    const el = audioRef.current;
+    if (el !== null) el.currentTime = next;
+    setTime(next);
+  };
+
+  const cycleRate = () => {
+    const next = (rateIndex + 1) % RATES.length;
+    setRateIndex(next);
+    if (audioRef.current !== null) audioRef.current.playbackRate = RATES[next] ?? 1;
+  };
+
   return (
     <div className="player">
       <audio
+        ref={audioRef}
         className="player__audio"
-        controls
         src={src}
-        aria-label={strings.notes.playLabel}
-        onError={() => setFailed(true)}
+        preload="metadata"
+        onError={onError}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+        onLoadedMetadata={syncDuration}
+        onDurationChange={onDurationChange}
+        onTimeUpdate={onTimeUpdate}
       />
+      <button
+        type="button"
+        className="player__toggle"
+        data-playing={playing ? 'true' : 'false'}
+        onClick={toggle}
+        aria-label={playing ? strings.notes.pauseLabel : strings.notes.playLabel}
+      >
+        {playing ? <PauseIcon /> : <PlayIcon />}
+      </button>
+      <div className="player__body">
+        <input
+          type="range"
+          className="player__seek"
+          style={{ '--player-progress': `${progress}%` } as CSSProperties}
+          min={0}
+          max={known ? duration : 0}
+          step={0.1}
+          value={known ? Math.min(time, duration) : 0}
+          disabled={!known}
+          onChange={(e) => seek(Number(e.target.value))}
+          aria-label={strings.notes.seekLabel}
+          aria-valuetext={
+            known ? interpolate(strings.notes.seekValue, { elapsed, total }) : elapsed
+          }
+        />
+        <p className="player__time" aria-hidden="true">
+          <span className="player__elapsed">{elapsed}</span> /{' '}
+          <span className="player__total">{total}</span>
+        </p>
+      </div>
+      <button
+        type="button"
+        className="player__speed"
+        onClick={cycleRate}
+        aria-label={interpolate(strings.notes.speedLabel, { x: formatRate(rate) })}
+      >
+        {formatRate(rate)}
+      </button>
     </div>
   );
 }

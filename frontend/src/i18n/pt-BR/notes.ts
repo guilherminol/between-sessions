@@ -23,6 +23,12 @@ const notes = {
   audioSection: 'Áudio guardado',
   audioHint: 'Carregado sob demanda; nunca fica no cache do app.',
   playLabel: 'Ouvir áudio',
+  /** Editorial player (owner, after the Phase 3 real-phone check): no native controls. */
+  pauseLabel: 'Pausar áudio',
+  seekLabel: 'Posição do áudio',
+  seekValue: '{elapsed} de {total}',
+  audioDurationUnknown: '–:––',
+  speedLabel: 'Velocidade {x}',
   eraseAudio: 'Apagar só o áudio',
   eraseAudioBody: 'Apagar o áudio guardado desta nota? O texto continua igual.',
   eraseAudioConfirm: 'Apagar só o áudio',
