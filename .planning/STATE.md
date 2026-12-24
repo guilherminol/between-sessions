@@ -5,10 +5,10 @@ milestone_name: Personal MVP
 current_phase: 3
 current_phase_name: Sessions Panel — Agenda, Timeline & Post-Session
 status: executing
-stopped_at: "Phase 3 executed locally on gsd/phase-03-sessions-panel: plans 03-01 to 03-05 complete (strict TDD, wave 1 in parallel on disjoint files); backend 202 passed; npm test green (Vitest 427, Playwright 44 e2e incl. sessions/note-sheet/post-session on the fake microphone, axe 18 in Claro and Cacau, wrong-key 503). Halted at the owner gate: real-phone check after the VPS deploy (migration 0004_sessions_panel is additive). Phase 2 iPhone check D-12 still open. No push."
-last_updated: "2026-12-24T04:10:00.000Z"
+stopped_at: "Phase 3 executed locally on gsd/phase-03-sessions-panel (plans 03-01 to 03-05) and validated on the owner's Samsung: items 1, 2, 3 and 6 approved; the two requested adjustments (D-13) are implemented in strict TDD — CSP `media-src 'self' blob:` so kept audio really plays (player shows audioError on any media failure, reset per note) and the post-session flow navigates without losing answers (‹ Voltar step by step, clickable stepper, Fechar). Backend 203 passed; npm test green (Vitest 433, Playwright 45 e2e, axe 18 in Claro and Cacau with 44 px targets, wrong-key 503). Halted at the owner gate: redeploy on the VPS and re-check kept audio + the flow on the real phone. Phase 2 iPhone check D-12 still open. No push."
+last_updated: "2026-12-24T19:30:00.000Z"
 last_activity: 2026-12-24
-last_activity_desc: Phase 3 executed locally (sessions panel: agenda, timeline, note sheet, post-session flow); awaiting the owner's real-phone check
+last_activity_desc: Phase 3 real-phone follow-up (D-13): kept audio under the CSP, post-session navigation without losing answers
 state_head: d3b33e501f74a9e6cc2eab776a8ed6d0c6198d64
 progress:
   total_phases: 5
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 
 ## Current Position
 
-Phase: 3 (Sessions Panel) — EXECUTED locally (all 5 plans), awaiting the owner's real-phone check after the VPS deploy
+Phase: 3 (Sessions Panel) — EXECUTED locally (all 5 plans) and checked on the owner's phone; both requested adjustments (D-13) implemented, awaiting the redeploy and a second real-phone check
 Plan: 5 of 5 complete (03-01 ✓ 03-02 ✓ 03-03 ✓ 03-04 ✓ 03-05 ✓ — the human gate is the real device; Phase 2's iPhone check D-12 stays open)
-Status: Halted at owner gate (real phone)
-Last activity: 2026-12-24 — Phase 3 waves 1-2 executed locally; Phases 1-2 merged into main (deployed, validated on the owner's Android)
+Status: Halted at owner gate (redeploy + real phone)
+Last activity: 2026-12-24 — Phase 3 real-phone follow-up: `media-src 'self' blob:` for kept audio and the post-session `‹ Voltar` / stepper / `Fechar` navigation (strict TDD, all suites green)
 
 Progress: [#######░░░] 70%
 Phase 1: Foundation & Text Capture — deployed on the VPS and validated on the owner's phone (2026-12-23)
@@ -54,7 +54,8 @@ Phase 2: Voice Capture & Transcription — deployed and validated on Android (20
 
 ### Decisions
 
-Full log in `.planning/PROJECT.md` Key Decisions (20 locked, 3 pending). Recent highlights:
+Full log in `.planning/PROJECT.md` Key Decisions (21 locked, 3 pending). Recent highlights:
+- [Phase 3 real-phone follow-up (2026-12-24, branch `gsd/phase-03-sessions-panel`, D-13)]: owner approved items 1, 2, 3 and 6 on the Samsung and asked for two adjustments, both in strict TDD: (1) kept audio was refused by the CSP (`GET /api/notes/{id}/audio` 200 but no `media-src`, so `<audio src="blob:…">` fell under `default-src 'self'`) — `media-src 'self' blob:' added with every other directive and `no-store` intact, `AudioPlayer` shows `audioError` on any media error and remounts per note (`key`), the e2e polls `error === null && readyState >= 1` and fails on any console/CSP error (reproduced the refusal in Chromium before the fix); (2) post-session navigation keeps every answer — `‹ Voltar` goes back one step (closes on step 1), the stepper is three 44 px buttons (`1 Pauta`, `2 O que ficou`, `3 Combinados`, `aria-current="step"`) that jump to any step, discreet `Fechar` top right leaves without saving, everything disabled while saving, scroll to top on step change; axe clean in Claro and Cacau, 44 × 44 targets asserted at 360 px. No new package.
 - [Phase 3 execution (2026-12-24, branch `gsd/phase-03-sessions-panel`)]: Sketch 007 (Claro + Cacau, harness 59/59, axe 0) approved by the owner's standing authorization; planning (research, validation, UI spec, patterns, 5 plans, 21/21 covered); wave 1 in parallel with strict TDD — 03-01 backend (migration 0004: `appointments`, `commitments`, `note_connections`, `notes.appointment_id`, `users.next_appointment_on`; `PATCH /api/notes/{id}` with the raw transcript immutable; FTS5 search `?q=&tag=&status=` with LIKE fallback; bidirectional connections `a < b` + local candidates by shared tags then FTS5 rank; kept-audio `206` streaming in memory + audio-only delete; close session with automatic roll, agenda, timeline, later edit, next date), 03-02 note sheet (Sketch 003 A+C), 03-03 Sessões (Pauta | Linha do tempo, agenda, timeline, 3-step flow with dictation), 03-04 Caderno search + tag filter; wave 2 — 03-05 wiring (cards open the sheet; the Phase 1 inline expand is gone), e2e and axe in both themes. Status code stays `para_levar` (the plans' `para_lever` was a typo, fixed in `bd65b8a`). No new package (D-11 informational).
 
 - [Init]: Name `between-sessions` ("Between Sessions" / "Entre Sessões"), AGPL-3.0, React + Vite PWA + FastAPI, pluggable `STTProvider` (Groq `whisper-large-v3-turbo` default), English docs + PT-BR UI, approved design direction from sketches 001–005.
@@ -86,6 +87,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-23T23:53:55.865Z
-Stopped at: Phase 3 context gathered; Sketch 007 and /gsd-plan-phase 3 next (owner authorized plan + execute in the same session)
+Last session: 2026-12-24T19:30:00.000Z
+Stopped at: Phase 3 real-phone follow-up (D-13) committed locally; the Secreatário redeploys on the VPS and the owner re-checks kept audio and the post-session navigation on the phone
 Resume file: .planning/phases/03-sessions-panel/03-CONTEXT.md
