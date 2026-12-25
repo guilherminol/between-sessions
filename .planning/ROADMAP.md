@@ -112,6 +112,7 @@ Context: `03-CONTEXT.md`, `03-RESEARCH.md`, `03-VALIDATION.md`, `03-UI-SPEC.md` 
 - [x] 04-03-PLAN.md — Note sheet: `✦ Organizar texto` preview (Aceitar/Descartar), `✦ Sugerir tags`, hybrid pattern radar + `✦ Sintetizar padrão`, `✦ Sugerir conexões` in `+ Conectar`, `✦ Pergunta IA` drawer with saved questions — AIS-01, AIS-02, AIS-03, AIS-04, AGD-06 (wave 2)
 - [x] 04-04-PLAN.md — Pauta: `✦ Agrupar por tema` with `Ordem cronológica | Por tema`, view-only — AIS-02, AIS-04 (wave 2)
 - [x] 04-05-PLAN.md — Integration: `LLM_PROVIDER=fake` in the local stack, e2e of every surface (consent, organize, tags, connections, radar, questions, crisis, themes, revoke), axe both themes + 44 px targets, full suites, docs — all requirements (wave 3)
+Polish (2026-12-25, owner-approved after the Phase 4 phone check): `✦ Reescrever` — the same idea rewritten in the first person through the same three guardrail layers (own validator, growth cap instead of the content ratio) — and the kept original of a typed note (`notes.original_body`, migration `0006_note_original_body`; `Texto original` drawer with `Restaurar original`); backend 410 passed, frontend Vitest 635 / Playwright 67, strict TDD, no new package; commits `0ae00e8`, `3a823fd` and the e2e/docs commit.
 Context: `04-CONTEXT.md`, `04-RESEARCH.md`, `04-VALIDATION.md`, `04-UI-SPEC.md` (from Sketch 008), `04-PATTERNS.md`
 **UI hint**: yes
 
