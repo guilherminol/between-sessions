@@ -62,6 +62,8 @@ const localPatternsSchema = z.object({ local: z.array(localPatternSchema) });
 
 /** Response schemas of the feature routes (plan 04-01). */
 export const organizeSchema = z.object({ body: z.string() });
+/** `✦ Reescrever` (Phase 4 polish) answers the same shape as organize. */
+export const rewriteSchema = organizeSchema;
 export const tagsSchema = z.object({ tags: z.array(z.string()) });
 export const connectionsSchema = z.object({
   suggestions: z.array(z.object({ note_id: z.number().int(), reason: z.string() })),
@@ -78,6 +80,7 @@ export const themesSchema = z.object({
 });
 
 export type OrganizeResult = z.infer<typeof organizeSchema>;
+export type RewriteResult = z.infer<typeof rewriteSchema>;
 export type TagsResult = z.infer<typeof tagsSchema>;
 export type ConnectionsResult = z.infer<typeof connectionsSchema>;
 export type LocalPatternsResult = z.infer<typeof localPatternsSchema>;
@@ -199,6 +202,14 @@ export async function revokeAiConsent(): Promise<void> {
 /** `✦ Organizar texto`: a cleaned preview of `text`; the note is not changed (D-04). */
 export function organizeText(noteId: number, text: string): Promise<AiOutcome<OrganizeResult>> {
   return runAi(() => postFeature(notePath(noteId, 'organize'), organizeSchema, { text }));
+}
+
+/**
+ * `✦ Reescrever` (Phase 4 polish): the same idea reformulated in the first person; a preview
+ * only, like organize. The note changes through `updateNote(…, { body, preserve_original })`.
+ */
+export function rewriteText(noteId: number, text: string): Promise<AiOutcome<RewriteResult>> {
+  return runAi(() => postFeature(notePath(noteId, 'rewrite'), rewriteSchema, { text }));
 }
 
 /** `✦ Sugerir tags`: at most five capitalized tags the note does not have yet. */

@@ -34,6 +34,48 @@ describe('OrganizePreview (C4)', () => {
     expect(screen.getByRole('button', { name: n.aiAccept })).toBeEnabled();
   });
 
+  // --- Phase 4 polish: the same card for ✦ Reescrever, and the original-kept copy ---------------
+
+  it('in rewrite mode it is the region Texto reescrito with its own label and the original-kept hint', () => {
+    renderPreview({ mode: 'rewrite', keepsOriginal: true });
+    const region = screen.getByRole('region', { name: n.aiRewriteTitle });
+    expect(region).toHaveTextContent(n.aiPreviewBadge);
+    expect(screen.queryByRole('region', { name: n.aiPreviewTitle })).toBeNull();
+    expect(screen.getByRole('textbox', { name: n.aiRewriteLabel })).toHaveValue(ORGANIZED);
+    expect(screen.queryByRole('textbox', { name: n.aiPreviewLabel })).toBeNull();
+    expect(screen.getByText(n.aiRewriteHint)).toBeInTheDocument();
+    expect(screen.queryByText(n.aiRewriteHintVoice)).toBeNull();
+    expect(screen.getByRole('button', { name: n.aiAccept })).toBeEnabled();
+    expect(screen.getByRole('button', { name: n.aiDiscard })).toBeEnabled();
+  });
+
+  it('in rewrite mode on a voice note the hint says the raw transcript never changes', () => {
+    renderPreview({ mode: 'rewrite', keepsOriginal: false });
+    expect(screen.getByRole('region', { name: n.aiRewriteTitle })).toBeInTheDocument();
+    expect(screen.getByText(n.aiRewriteHintVoice)).toBeInTheDocument();
+    expect(screen.queryByText(n.aiRewriteHint)).toBeNull();
+  });
+
+  it('in organize mode on a typed note the hint says the original is kept', () => {
+    renderPreview({ keepsOriginal: true });
+    expect(screen.getByRole('region', { name: n.aiPreviewTitle })).toBeInTheDocument();
+    expect(screen.getByText(n.aiPreviewHintOriginal)).toBeInTheDocument();
+    expect(screen.queryByText(n.aiPreviewHint)).toBeNull();
+  });
+
+  it('in organize mode on a voice note the hint stays the raw-transcript one (default)', () => {
+    renderPreview();
+    expect(screen.getByText(n.aiPreviewHint)).toBeInTheDocument();
+    expect(screen.queryByText(n.aiPreviewHintOriginal)).toBeNull();
+  });
+
+  it('the hint mentions Texto original so the patient knows where the first version went', () => {
+    renderPreview({ mode: 'rewrite', keepsOriginal: true });
+    expect(n.aiRewriteHint).toContain(n.barOriginal);
+    expect(n.aiPreviewHintOriginal).toContain(n.barOriginal);
+    expect(n.aiRewriteHint).toMatch(/primeira pessoa|mais clara/);
+  });
+
   it('Descartar closes without touching the note', async () => {
     const { onAccept, onClose } = renderPreview();
     await userEvent.click(screen.getByRole('button', { name: n.aiDiscard }));

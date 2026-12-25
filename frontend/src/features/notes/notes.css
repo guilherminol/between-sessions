@@ -520,10 +520,12 @@
   flex: none;
 }
 
-/* Bottom bar (C15): three 48 px buttons on the surface, the disabled one visibly quieter. */
+/* Bottom bar (C15): 48 px buttons on the surface, one column each — three by default, a fourth
+   (`Texto original`, Phase 4 polish) on a typed note the AI changed. The disabled one is quieter. */
 .ns__bar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: var(--space-1);
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -576,6 +578,16 @@
 
 .ns-raw {
   font-size: 13px;
+}
+
+/* Phase 4 polish: the Texto original drawer — the Texto bruto block plus one 44 px action. */
+.ns__original-actions {
+  margin-top: var(--space-3);
+}
+
+.ns__original-btn {
+  min-height: 44px;
+  min-width: 44px;
 }
 
 .cand {

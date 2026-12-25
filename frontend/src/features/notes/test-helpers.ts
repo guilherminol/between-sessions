@@ -18,6 +18,7 @@ export function note(overrides: Partial<Note> = {}): Note {
     appointment_id: null,
     ai_questions: null,
     ai_questions_at: null,
+    original_body: null,
     created_at: new Date().toISOString(),
     ...overrides,
   };
@@ -25,9 +26,15 @@ export function note(overrides: Partial<Note> = {}): Note {
 
 /** What the server answers to a PATCH: the note with the patch applied (tags come back as rows). */
 export function applyPatch(base: Note, patch: NoteUpdate): Note {
-  const { tags, ...rest } = patch;
+  const { tags, preserve_original: _flag, ...rest } = patch;
+  // The server's rule (plan 04 polish): the typed body is snapshotted once, before an AI accept.
+  const snapshot =
+    _flag && base.source === 'text' && base.original_body === null && base.body !== rest.body
+      ? { original_body: base.body }
+      : {};
   return {
     ...base,
+    ...snapshot,
     ...rest,
     tags: tags
       ? tags.map((name, index) => ({ id: 100 + index, name, kind: 'custom' as const }))

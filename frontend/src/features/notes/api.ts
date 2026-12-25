@@ -26,16 +26,23 @@ export const noteSchema = inboxNoteSchema.extend({
   /** Phase 4 (D-05): the last reflective questions saved by the ✦ Pergunta IA drawer; null until then. */
   ai_questions: z.array(z.string()).nullable(),
   ai_questions_at: z.string().nullable(),
+  /** Phase 4 polish: the typed note's body before its first AI accept; null until then (always on a voice note). */
+  original_body: z.string().nullable(),
 });
 
 export type Note = z.infer<typeof noteSchema>;
 
-/** What `PATCH /api/notes/{id}` accepts; `raw_transcript` is immutable and has no key here. */
+/**
+ * What `PATCH /api/notes/{id}` accepts; `raw_transcript` is immutable and has no key here.
+ * `preserve_original` (Phase 4 polish) goes with an AI accept: the server snapshots the previous
+ * body of a typed note once, before the new one lands.
+ */
 export interface NoteUpdate {
   title?: string;
   body?: string;
   tags?: string[];
   status?: NoteStatus;
+  preserve_original?: boolean;
 }
 
 /** `ConnectionRead`: the other note of a link, in either direction. */

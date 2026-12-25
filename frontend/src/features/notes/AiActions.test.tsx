@@ -32,6 +32,7 @@ function deferred<T>() {
 
 function renderActions(props: Partial<AiActionsProps> = {}) {
   const onPreview = vi.fn();
+  const onRewrite = vi.fn();
   const onTags = vi.fn();
   // The sheet mounts the gate next to the row; the store opens it on a missing consent.
   render(
@@ -41,13 +42,14 @@ function renderActions(props: Partial<AiActionsProps> = {}) {
         text={TEXT}
         given={null}
         onPreview={onPreview}
+        onRewrite={onRewrite}
         onTags={onTags}
         {...props}
       />
       <ConsentGate />
     </>,
   );
-  return { onPreview, onTags };
+  return { onPreview, onRewrite, onTags };
 }
 
 describe('AiActions (C3)', () => {
@@ -55,6 +57,7 @@ describe('AiActions (C3)', () => {
     resetAiConsentForTests();
     vi.spyOn(aiApi, 'getAiStatus').mockResolvedValue(GIVEN);
     vi.spyOn(aiApi, 'organizeText').mockResolvedValue({ ok: true, value: { body: 'ok' } });
+    vi.spyOn(aiApi, 'rewriteText').mockResolvedValue({ ok: true, value: { body: 'ok' } });
     vi.spyOn(aiApi, 'suggestTags').mockResolvedValue({ ok: true, value: { tags: [] } });
   });
   afterEach(() => {
@@ -149,6 +152,74 @@ describe('AiActions (C3)', () => {
     expect(screen.getByText(n.aiTooLong)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: n.aiOrganize }));
     expect(aiApi.organizeText).not.toHaveBeenCalled();
+  });
+
+  // --- ✦ Reescrever (Phase 4 polish): the second preview action, same door, same outcomes ---
+
+  it('renders ✦ Reescrever between ✦ Organizar texto and ✦ Sugerir tags', () => {
+    renderActions({ given: true });
+    const row = screen.getByRole('group', { name: n.aiActionsLabel });
+    expect(within(row).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      n.aiOrganize,
+      n.aiRewrite,
+      n.aiTags,
+    ]);
+    expect(within(row).getByRole('button', { name: n.aiRewrite })).toBeEnabled();
+    expect(n.aiRewrite.startsWith('✦ Reescrever')).toBe(true);
+  });
+
+  it('✦ Reescrever asks the consent store first, calls rewriteText(7, text) and hands the body to the sheet; busy is Reescrevendo… with aria-busy', async () => {
+    const pending = deferred<Awaited<ReturnType<typeof aiApi.rewriteText>>>();
+    vi.spyOn(aiApi, 'rewriteText').mockReturnValue(pending.promise);
+    const { onRewrite } = renderActions();
+    const rewrite = screen.getByRole('button', { name: n.aiRewrite });
+    await userEvent.click(rewrite);
+    await waitFor(() => expect(rewrite).toHaveAttribute('aria-busy', 'true'));
+    expect(rewrite).toHaveTextContent(n.aiRewriting);
+    expect(rewrite).toBeDisabled();
+    expect(aiApi.getAiStatus).toHaveBeenCalledTimes(1); // ensure() resolved the unknown state
+    await waitFor(() => expect(aiApi.rewriteText).toHaveBeenCalledWith(7, TEXT));
+    await act(async () => {
+      pending.resolve({ ok: true, value: { body: 'Hoje eu percebo que penso demais e travo.' } });
+    });
+    await waitFor(() =>
+      expect(onRewrite).toHaveBeenCalledWith('Hoje eu percebo que penso demais e travo.'),
+    );
+    expect(rewrite).not.toHaveAttribute('aria-busy');
+    expect(rewrite).toHaveTextContent(n.aiRewrite);
+    expect(aiApi.organizeText).not.toHaveBeenCalled();
+    expect(aiApi.suggestTags).not.toHaveBeenCalled();
+  });
+
+  it('without consent ✦ Reescrever is disabled with the hint and a tap makes no request', async () => {
+    renderActions({ given: false });
+    const rewrite = screen.getByRole('button', { name: n.aiRewrite });
+    expect(rewrite).toBeDisabled();
+    expect(screen.getByText(strings.ai.status.consentRequired)).toHaveAttribute('role', 'alert');
+    await userEvent.click(rewrite);
+    expect(aiApi.rewriteText).not.toHaveBeenCalled();
+  });
+
+  it('✦ Reescrever shows the CVV block on a crisis answer and the status copy on a refusal', async () => {
+    vi.spyOn(aiApi, 'rewriteText')
+      .mockResolvedValueOnce({ ok: false, reason: 'crisis' })
+      .mockResolvedValueOnce({ ok: false, reason: 'refused' });
+    const { onRewrite } = renderActions({ given: true });
+    const rewrite = screen.getByRole('button', { name: n.aiRewrite });
+    await userEvent.click(rewrite);
+    const block = await screen.findByRole('region', { name: strings.ai.crisis.title });
+    expect(block).toHaveTextContent('188');
+    expect(onRewrite).not.toHaveBeenCalled();
+    await userEvent.click(rewrite);
+    expect(await screen.findByRole('alert')).toHaveTextContent(strings.ai.status.refused);
+  });
+
+  it('a note over the cap shows aiTooLong for the rewrite too, without calling', async () => {
+    vi.spyOn(aiApi, 'rewriteText');
+    renderActions({ given: true, text: 'x'.repeat(6001) });
+    expect(screen.getByText(n.aiTooLong)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: n.aiRewrite }));
+    expect(aiApi.rewriteText).not.toHaveBeenCalled();
   });
 
   it('✦ Sugerir tags calls suggestTags(7) and hands the tags to the sheet', async () => {

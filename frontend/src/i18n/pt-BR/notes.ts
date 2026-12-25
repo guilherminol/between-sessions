@@ -79,11 +79,33 @@ const notes = {
   aiPreviewBadge: 'prévia · editável',
   aiPreviewLabel: 'Texto organizado (prévia editável)',
   aiPreviewHint: 'O texto bruto nunca muda. Aceitar atualiza só o texto limpo desta nota.',
+  /** Organize on a typed note: the first version is kept (Phase 4 polish, `preserve_original`). */
+  aiPreviewHintOriginal:
+    'Aceitar atualiza só o texto desta nota. O texto como estava antes fica guardado em Texto original.',
   aiAccept: 'Aceitar',
   aiDiscard: 'Descartar',
   aiAccepted: 'Texto atualizado. O texto bruto continua igual.',
+  /** After an AI accept on a typed note: where the first version went. */
+  aiAcceptedOriginal: 'Texto atualizado. O texto como era antes fica em Texto original.',
   aiDiscarded: 'Prévia descartada. Nada mudou na nota.',
-  aiTooLong: 'Esta nota é longa demais para organizar agora.',
+  aiTooLong: 'Esta nota é longa demais para organizar ou reescrever agora.',
+  // Phase 4 polish (owner, after the Phase 4 phone check): ✦ Reescrever rewrites the thought
+  // in the first person so the idea reads clear; the original text of a typed note is kept.
+  aiRewrite: '✦ Reescrever',
+  aiRewriting: 'Reescrevendo…',
+  aiRewriteTitle: 'Texto reescrito',
+  aiRewriteLabel: 'Texto reescrito (prévia editável)',
+  aiRewriteHint:
+    'A mesma ideia, em primeira pessoa e mais fácil de ler. Aceitar atualiza só o texto desta nota; o texto como estava antes fica guardado em Texto original.',
+  aiRewriteHintVoice:
+    'A mesma ideia, em primeira pessoa e mais fácil de ler. O texto bruto nunca muda; Aceitar atualiza só o texto limpo desta nota.',
+  barOriginal: 'Texto original',
+  originalTitle: 'Texto original',
+  originalHeading: 'Texto original · imutável',
+  originalHint:
+    'Como o texto desta nota era antes da primeira sugestão da IA que você aceitou. Ele fica guardado aqui; restaurar troca o texto atual por ele.',
+  originalRestore: 'Restaurar original',
+  originalRestored: 'Texto original restaurado.',
   radarTitle: 'Padrões',
   radarLocalLabel: 'Recorrências locais',
   radarSynthesize: '✦ Sintetizar padrão',

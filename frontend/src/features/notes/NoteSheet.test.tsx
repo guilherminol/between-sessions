@@ -662,6 +662,7 @@ describe('NoteSheet · Phase 4 (contained AI, plan 04-03)', () => {
     resetAiConsentForTests();
     vi.spyOn(aiApi, 'getAiStatus').mockResolvedValue(AI_GIVEN);
     vi.spyOn(aiApi, 'organizeText').mockResolvedValue({ ok: true, value: { body: 'ok' } });
+    vi.spyOn(aiApi, 'rewriteText').mockResolvedValue({ ok: true, value: { body: 'ok' } });
     vi.spyOn(aiApi, 'suggestTags').mockResolvedValue({ ok: true, value: { tags: [] } });
     vi.spyOn(aiApi, 'localPatterns').mockResolvedValue({ ok: true, value: { local: [] } });
     vi.spyOn(aiApi, 'synthesizePattern').mockResolvedValue({
@@ -688,7 +689,12 @@ describe('NoteSheet · Phase 4 (contained AI, plan 04-03)', () => {
     const row = screen.getByRole('group', { name: n.aiActionsLabel });
     expect(row).toHaveClass('ai-actions');
     expect(within(row).getByRole('button', { name: n.aiOrganize })).toBeEnabled();
+    expect(within(row).getByRole('button', { name: n.aiRewrite })).toBeEnabled();
     expect(within(row).getByRole('button', { name: n.aiTags })).toBeEnabled();
+    // A voice note has no Texto original button: its original is the raw transcript.
+    expect(
+      within(screen.getByRole('toolbar')).queryByRole('button', { name: n.barOriginal }),
+    ).toBeNull();
     // DOM order: the row follows the text and precedes the tags block.
     const text = screen.getByText(verbatim(NOTE.body));
     expect(text.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -696,6 +702,7 @@ describe('NoteSheet · Phase 4 (contained AI, plan 04-03)', () => {
     expect(aiApi.localPatterns).toHaveBeenCalledTimes(1);
     expect(aiApi.getAiStatus).not.toHaveBeenCalled();
     expect(aiApi.organizeText).not.toHaveBeenCalled();
+    expect(aiApi.rewriteText).not.toHaveBeenCalled();
     expect(aiApi.suggestTags).not.toHaveBeenCalled();
     expect(aiApi.synthesizePattern).not.toHaveBeenCalled();
     expect(aiApi.askQuestions).not.toHaveBeenCalled();
@@ -717,13 +724,119 @@ describe('NoteSheet · Phase 4 (contained AI, plan 04-03)', () => {
     await waitFor(() =>
       expect(updateNote).toHaveBeenCalledWith(7, {
         body: 'Percebi que penso tanto antes de agir que travo.',
+        preserve_original: true,
       }),
     );
     expect(await screen.findByRole('status')).toHaveTextContent(n.aiAccepted);
     expect(screen.queryByRole('region', { name: n.aiPreviewTitle })).toBeNull();
-    // Nothing but `body` was ever sent: the raw transcript is immutable.
+    // Nothing but `body` (plus the snapshot flag) was ever sent: the raw transcript is immutable.
     const patches = vi.mocked(updateNote).mock.calls.map((call) => call[1]);
-    expect(patches.every((patch) => Object.keys(patch).length === 1 && 'body' in patch)).toBe(true);
+    expect(patches.every((patch) => !('raw_transcript' in patch))).toBe(true);
+    expect(patches.every((patch) => patch.preserve_original === true)).toBe(true);
+    // A voice note keeps no original_body: the raw transcript is its original, so no new button.
+    expect(
+      within(screen.getByRole('toolbar')).queryByRole('button', { name: n.barOriginal }),
+    ).toBeNull();
+  });
+
+  // --- Phase 4 polish: ✦ Reescrever and the Texto original drawer ----------------------------
+
+  it('✦ Reescrever shows the Texto reescrito preview; Aceitar PATCHes body with preserve_original, the bar gains Texto original and Restaurar original brings the first text back', async () => {
+    const typed = note({
+      source: 'text',
+      raw_transcript: null,
+      title: 'tipo fiquei travada na reuniao',
+      body: 'tipo fiquei travada na reuniao, a cabeca em branco',
+    });
+    let current = typed;
+    vi.mocked(getNote).mockImplementation(async () => current);
+    vi.spyOn(aiApi, 'rewriteText').mockResolvedValue({
+      ok: true,
+      value: { body: 'Em outras palavras: fiquei travada na reunião, a cabeça em branco' },
+    });
+    vi.mocked(updateNote).mockImplementation(async (_id, patch) => {
+      current = applyPatch(current, patch);
+      return current;
+    });
+    renderSheet();
+    await screen.findByRole('heading', { name: typed.title });
+    const bar = screen.getByRole('toolbar');
+    expect(within(bar).queryByRole('button', { name: n.barOriginal })).toBeNull(); // nothing to restore yet
+    await userEvent.click(screen.getByRole('button', { name: n.aiRewrite }));
+    expect(await screen.findByRole('region', { name: n.aiRewriteTitle })).toHaveTextContent(
+      n.aiRewriteHint,
+    );
+    expect(screen.getByText(verbatim(typed.body))).toBeInTheDocument(); // still the original until Aceitar
+    expect(
+      within(screen.getByRole('region', { name: n.aiRewriteTitle })).getByRole('textbox', {
+        name: n.aiRewriteLabel,
+      }),
+    ).toHaveValue('Em outras palavras: fiquei travada na reunião, a cabeça em branco');
+    await userEvent.click(
+      within(screen.getByRole('region', { name: n.aiRewriteTitle })).getByRole('button', {
+        name: n.aiAccept,
+      }),
+    );
+    await waitFor(() =>
+      expect(updateNote).toHaveBeenCalledWith(7, {
+        body: 'Em outras palavras: fiquei travada na reunião, a cabeça em branco',
+        preserve_original: true,
+      }),
+    );
+    expect(
+      await screen.findByText('Em outras palavras: fiquei travada na reunião, a cabeça em branco'),
+    ).toBeInTheDocument();
+    expect(
+      (await screen.findAllByRole('status')).some((el) => el.textContent === n.aiAcceptedOriginal),
+    ).toBe(true);
+    expect(screen.queryByRole('region', { name: n.aiRewriteTitle })).toBeNull();
+    // The bar gained Texto original; the drawer shows the immutable text and restores it.
+    const original = await screen.findByRole('button', { name: n.barOriginal });
+    await userEvent.click(original);
+    const drawer = await screen.findByRole('dialog', { name: n.originalTitle });
+    expect(drawer).toHaveAttribute('aria-modal', 'true');
+    expect(within(drawer).getByText(verbatim(typed.body))).toBeInTheDocument();
+    expect(within(drawer).getByText(n.originalHeading)).toBeInTheDocument();
+    expect(within(drawer).getByText(n.originalHint)).toBeInTheDocument();
+    expect(within(drawer).queryByRole('textbox')).toBeNull(); // read-only, like Texto bruto
+    await userEvent.click(within(drawer).getByRole('button', { name: n.originalRestore }));
+    await waitFor(() => expect(updateNote).toHaveBeenLastCalledWith(7, { body: typed.body }));
+    await waitFor(() => expect(drawer).not.toBeInTheDocument());
+    expect(await screen.findByText(verbatim(typed.body))).toBeInTheDocument();
+    expect(
+      (await screen.findAllByRole('status')).some((el) => el.textContent === n.originalRestored),
+    ).toBe(true);
+    // The snapshot is immutable: the original stays reachable after the restore, focus came back.
+    expect(screen.getByRole('button', { name: n.barOriginal })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: n.barOriginal })).toHaveFocus());
+    expect(aiApi.rewriteText).toHaveBeenCalledTimes(1);
+    expect(aiApi.organizeText).not.toHaveBeenCalled();
+  });
+
+  it('the Texto original drawer closes on Escape with focus back on its bar button and Restaurar original keeps the drawer open on a failure', async () => {
+    const typed = note({
+      source: 'text',
+      raw_transcript: null,
+      title: 'Texto digitado',
+      body: 'Texto reescrito',
+      original_body: 'Texto digitado antes',
+    });
+    vi.mocked(getNote).mockResolvedValue(typed);
+    vi.mocked(updateNote).mockRejectedValue(new ApiError(0, 'network error'));
+    renderSheet();
+    await screen.findByRole('heading', { name: typed.title });
+    const opener = await screen.findByRole('button', { name: n.barOriginal });
+    await userEvent.click(opener);
+    const drawer = await screen.findByRole('dialog', { name: n.originalTitle });
+    expect(within(drawer).getByText(verbatim(typed.original_body))).toBeInTheDocument();
+    expect(within(drawer).queryByText(verbatim(typed.body))).toBeNull(); // the rewritten text is not here
+    await userEvent.click(within(drawer).getByRole('button', { name: n.originalRestore }));
+    expect(await within(drawer).findByRole('alert')).toHaveTextContent(n.saveError);
+    expect(drawer).toBeInTheDocument(); // nothing lost, nothing closed
+    expect(screen.getByText(verbatim(typed.body))).toBeInTheDocument(); // the note did not change
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(drawer).not.toBeInTheDocument());
+    await waitFor(() => expect(opener).toHaveFocus());
   });
 
   it('the bar ✦ Pergunta IA is enabled with consent, opens the drawer, and Escape closes it with focus back on the button', async () => {

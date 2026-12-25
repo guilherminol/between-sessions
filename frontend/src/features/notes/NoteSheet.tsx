@@ -14,7 +14,8 @@ import { AudioPlayer } from './AudioPlayer';
 import { ConfirmBlock } from './ConfirmBlock';
 import { ConnectDrawer } from './ConnectDrawer';
 import { ConnectionsBlock } from './ConnectionsBlock';
-import { OrganizePreview } from './OrganizePreview';
+import { OrganizePreview, type PreviewMode } from './OrganizePreview';
+import { OriginalDrawer } from './OriginalDrawer';
 import { PatternRadar } from './PatternRadar';
 import { QuestionsDrawer } from './QuestionsDrawer';
 import { RawDrawer } from './RawDrawer';
@@ -31,15 +32,23 @@ const TITLE_ID = 'note-sheet-title';
 const TITLE_MAX = 80;
 const BODY_MAX = 20_000;
 
-/** The drawers of the bottom bar (C15, C8): the raw transcript, the connections, the AI questions. */
-type DrawerKind = 'raw' | 'connect' | 'ask';
+/**
+ * The drawers of the bottom bar (C15, C8, Phase 4 polish): the raw transcript, the connections,
+ * the AI questions and the kept original of a typed note.
+ */
+type DrawerKind = 'raw' | 'connect' | 'ask' | 'original';
 
-/** The sheet-session AI state of one note (Phase 4): preview, suggested tags, last ✦ notice. */
+/**
+ * The sheet-session AI state of one note (Phase 4): preview (organized or rewritten), the
+ * suggested tags, the last ✦ notice and the "original restored" notice.
+ */
 interface AiDraft {
   id: number;
   preview: string | null;
+  previewMode: PreviewMode;
   tagSuggestions: string[] | null;
   notice: string | null;
+  restored: boolean;
 }
 
 export interface NoteSheetProps {
@@ -156,17 +165,28 @@ export function NoteSheet({
   const confirmingDelete = deleteTarget === noteId;
   const draft = aiDraft?.id === noteId ? aiDraft : null;
   const preview = draft?.preview ?? null;
+  const previewMode = draft?.previewMode ?? 'organize';
   const tagSuggestions = draft?.tagSuggestions ?? null;
   const aiNotice = draft?.notice ?? null;
+  const restored = draft?.restored === true;
   const patchDraft = (patch: Partial<AiDraft>) =>
     setAiDraft((prev) => ({
       id: noteId,
       preview: null,
+      previewMode: 'organize',
       tagSuggestions: null,
       notice: null,
+      restored: false,
       ...prev,
       ...patch,
     }));
+  /** The original of a typed note: kept by the server before the first AI accept (Phase 4 polish). */
+  const originalBody =
+    note !== null && note.raw_transcript === null && note.original_body !== null
+      ? note.original_body
+      : null;
+  // Whether the last Aceitar made the server keep the original: the notice names where it went.
+  const keptOriginal = useRef(false);
 
   // The close/Escape callbacks must keep their identity: the focus trap resets focus whenever
   // `onEscape` changes. Both refuse while a save or a deletion is in flight; the latest prop,
@@ -205,6 +225,7 @@ export function NoteSheet({
   /** One request, one outcome: a failure shows the save copy instead of throwing. */
   const run = useCallback(async (request: () => Promise<unknown>) => {
     setActionFailed(false);
+    setAiDraft((prev) => (prev === null ? prev : { ...prev, restored: false }));
     try {
       await request();
     } catch {
@@ -215,6 +236,7 @@ export function NoteSheet({
   const save = async (title: string, body: string) => {
     setSaving(true);
     setEditFailed(false);
+    setAiDraft((prev) => (prev === null ? prev : { ...prev, restored: false }));
     try {
       await update({ title, body });
       setEditTarget(null);
@@ -239,10 +261,23 @@ export function NoteSheet({
     }
   };
 
-  /** `Aceitar` of the organize preview: the Phase 3 PATCH with `body` only (D-04); rethrows. */
-  const acceptOrganize = async (body: string) => {
+  /**
+   * `Aceitar` of the preview (organize or rewrite): the Phase 3 PATCH with `body` and the
+   * snapshot flag (D-04, Phase 4 polish) — the server keeps the typed note's first version once
+   * and never touches `raw_transcript`. Rethrows so the preview keeps its draft.
+   */
+  const acceptPreview = async (body: string) => {
     setActionFailed(false);
-    await update({ body });
+    setAiDraft((prev) => (prev === null ? prev : { ...prev, restored: false }));
+    const next = await update({ body, preserve_original: true });
+    keptOriginal.current = next.original_body !== null;
+  };
+
+  /** `Restaurar original`: the kept text becomes `body` again; the snapshot itself stays. */
+  const restoreOriginal = async () => {
+    if (originalBody === null) return;
+    await update({ body: originalBody });
+    patchDraft({ restored: true });
   };
 
   /** A connection tapped in the drawer: the same sheet shows that note from its clean state. */
@@ -349,20 +384,29 @@ export function NoteSheet({
                 noteId={note.id}
                 text={note.body}
                 given={ai.given}
-                onPreview={(body) => patchDraft({ notice: null, preview: body })}
+                onPreview={(body) =>
+                  patchDraft({ notice: null, preview: body, previewMode: 'organize' })
+                }
+                onRewrite={(body) =>
+                  patchDraft({ notice: null, preview: body, previewMode: 'rewrite' })
+                }
                 onTags={(tags) => patchDraft({ tagSuggestions: tags })}
               />
               {preview !== null ? (
                 <OrganizePreview
-                  key={preview}
+                  key={`${previewMode}-${preview}`}
                   initial={preview}
-                  onAccept={(body) => acceptOrganize(body)}
+                  mode={previewMode}
+                  keepsOriginal={note.source === 'text'}
+                  onAccept={(body) => acceptPreview(body)}
                   onClose={(result) =>
                     patchDraft({
                       preview: null,
                       notice:
                         result === 'accepted'
-                          ? strings.notes.aiAccepted
+                          ? keptOriginal.current
+                            ? strings.notes.aiAcceptedOriginal
+                            : strings.notes.aiAccepted
                           : strings.notes.aiDiscarded,
                     })
                   }
@@ -371,6 +415,11 @@ export function NoteSheet({
               {aiNotice ? (
                 <p className="ns__hint" role="status">
                   {aiNotice}
+                </p>
+              ) : null}
+              {restored ? (
+                <p className="ns__hint" role="status">
+                  {strings.notes.originalRestored}
                 </p>
               ) : null}
             </>
@@ -470,11 +519,28 @@ export function NoteSheet({
               </i>
               {strings.notes.barAsk}
             </button>
+            {/* Phase 4 polish: only a typed note the AI changed has a kept original to show. */}
+            {originalBody !== null ? (
+              <button type="button" className="ns__bar-btn" onClick={() => setDrawer('original')}>
+                <i className="ns__bar-glyph" aria-hidden="true">
+                  ↺
+                </i>
+                {strings.notes.barOriginal}
+              </button>
+            ) : null}
           </div>
         ) : null}
 
         {drawer === 'raw' && note ? (
           <RawDrawer raw={note.raw_transcript} onClose={closeDrawer} />
+        ) : null}
+        {drawer === 'original' && originalBody !== null ? (
+          <OriginalDrawer
+            key={`original-${noteId}`}
+            original={originalBody}
+            onClose={closeDrawer}
+            onRestore={restoreOriginal}
+          />
         ) : null}
         {drawer === 'connect' && note ? (
           <ConnectDrawer

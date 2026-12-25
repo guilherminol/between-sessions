@@ -12,6 +12,8 @@ export interface DrawerShellProps {
   onClose: () => void;
   children: ReactNode;
   className?: string;
+  /** While a drawer request is in flight: Fechar and Escape stay inert (Phase 4 polish). */
+  closeDisabled?: boolean;
 }
 
 /**
@@ -21,7 +23,13 @@ export interface DrawerShellProps {
  * to the opener on close, wraps Tab at its own ends and handles Escape and the backdrop itself —
  * the key never reaches the sheet behind, and no second document-level trap fights the first.
  */
-export function DrawerShell({ title, onClose, children, className }: DrawerShellProps) {
+export function DrawerShell({
+  title,
+  onClose,
+  children,
+  className,
+  closeDisabled = false,
+}: DrawerShellProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
 
@@ -35,7 +43,7 @@ export function DrawerShell({ title, onClose, children, className }: DrawerShell
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      onClose();
+      if (!closeDisabled) onClose();
       return;
     }
     if (event.key !== 'Tab') return;
@@ -52,7 +60,11 @@ export function DrawerShell({ title, onClose, children, className }: DrawerShell
 
   return (
     <div className="vs-root ns-drawer-root">
-      <div className="vs-backdrop" aria-hidden="true" onClick={onClose} />
+      <div
+        className="vs-backdrop"
+        aria-hidden="true"
+        onClick={closeDisabled ? undefined : onClose}
+      />
       <div
         className={['vs-sheet', 'ns-drawer', className].filter(Boolean).join(' ')}
         role="dialog"
@@ -66,7 +78,12 @@ export function DrawerShell({ title, onClose, children, className }: DrawerShell
           <h3 className="vs-heading" id={headingId}>
             {title}
           </h3>
-          <button type="button" className="vs-text-btn vs-text-btn--muted" onClick={onClose}>
+          <button
+            type="button"
+            className="vs-text-btn vs-text-btn--muted"
+            onClick={onClose}
+            disabled={closeDisabled}
+          >
             {strings.notes.close}
           </button>
         </div>

@@ -5,28 +5,61 @@ import { strings } from '@/i18n';
 
 import { useAutoGrow } from './useAutoGrow';
 
+/** Which ✦ action produced the preview: organize (a reformat) or rewrite (Phase 4 polish). */
+export type PreviewMode = 'organize' | 'rewrite';
+
 export interface OrganizePreviewProps {
-  /** The organized text the backend answered: the draft starts from it. */
+  /** The text the backend answered: the draft starts from it. */
   initial: string;
-  /** `Aceitar`: the sheet PATCHes the note with `body` only (raw transcript never sent); throws on failure. */
+  /** `organize` (default) or `rewrite`: the title, the label and the hint follow. */
+  mode?: PreviewMode;
+  /**
+   * The note is typed, so Aceitar keeps its first version (`preserve_original`): the hint says
+   * so. A voice note keeps the raw-transcript copy instead.
+   */
+  keepsOriginal?: boolean;
+  /**
+   * `Aceitar`: the sheet PATCHes the note with `body` (plus `preserve_original`); throws on
+   * failure.
+   */
   onAccept: (body: string) => Promise<void>;
   /** Closes the card; the sheet shows `aiAccepted` / `aiDiscarded` afterwards. */
   onClose: (result: 'accepted' | 'discarded') => void;
 }
 
 /**
- * C4: the comparable, editable preview of `✦ Organizar texto` (D-04). The organized text sits in a
- * serif textarea the patient may edit; `Aceitar` is the only way the note changes (through the
- * Phase 3 `PATCH /api/notes/{id}` with `body` alone), `Descartar` changes nothing, and the hint
- * says the raw transcript never changes.
+ * C4: the comparable, editable preview of `✦ Organizar texto` (D-04) and, in its rewrite mode,
+ * of `✦ Reescrever` (Phase 4 polish). The suggested text sits in a serif textarea the patient
+ * may edit; `Aceitar` is the only way the note changes (through the Phase 3
+ * `PATCH /api/notes/{id}` with `body` and the snapshot flag), `Descartar` changes nothing, and
+ * the hint says what stays untouched: the raw transcript on a voice note, the kept original on
+ * a typed one.
  */
-export function OrganizePreview({ initial, onAccept, onClose }: OrganizePreviewProps) {
+export function OrganizePreview({
+  initial,
+  mode = 'organize',
+  keepsOriginal = false,
+  onAccept,
+  onClose,
+}: OrganizePreviewProps) {
   const [draft, setDraft] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useAutoGrow(inputRef, draft);
   const n = strings.notes;
+  const copy =
+    mode === 'rewrite'
+      ? {
+          title: n.aiRewriteTitle,
+          label: n.aiRewriteLabel,
+          hint: keepsOriginal ? n.aiRewriteHint : n.aiRewriteHintVoice,
+        }
+      : {
+          title: n.aiPreviewTitle,
+          label: n.aiPreviewLabel,
+          hint: keepsOriginal ? n.aiPreviewHintOriginal : n.aiPreviewHint,
+        };
   const canAccept = draft.trim().length > 0 && !saving;
 
   const discard = () => {
@@ -48,13 +81,13 @@ export function OrganizePreview({ initial, onAccept, onClose }: OrganizePreviewP
   };
 
   return (
-    <section className="ai-card" aria-label={n.aiPreviewTitle}>
+    <section className="ai-card" aria-label={copy.title}>
       <div className="ai-card__head">
-        <h4 className="ai-card__title">{n.aiPreviewTitle}</h4>
+        <h4 className="ai-card__title">{copy.title}</h4>
         <span className="ai-card__badge">{n.aiPreviewBadge}</span>
       </div>
       <label className="visually-hidden" htmlFor="ai-preview-input">
-        {n.aiPreviewLabel}
+        {copy.label}
       </label>
       <textarea
         id="ai-preview-input"
@@ -64,7 +97,7 @@ export function OrganizePreview({ initial, onAccept, onClose }: OrganizePreviewP
         rows={4}
         onChange={(event) => setDraft(event.target.value)}
       />
-      <p className="ns__hint">{n.aiPreviewHint}</p>
+      <p className="ns__hint">{copy.hint}</p>
       {failed ? (
         <p className="ns__error" role="alert">
           {n.saveError}

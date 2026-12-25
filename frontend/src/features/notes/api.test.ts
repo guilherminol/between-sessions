@@ -35,6 +35,7 @@ const NOTE: Note = {
   ai_questions: ['O que você percebeu nesse momento?'],
   ai_questions_at: '2026-12-24T10:00:05-03:00',
   created_at: '2026-12-24T10:00:05-03:00',
+  original_body: null,
 };
 
 const CONNECTION: Connection = {
@@ -110,6 +111,30 @@ describe('notes/api — note', () => {
     expect((init?.headers as Record<string, string>)['Content-Type']).toBe('application/json');
     expect(JSON.parse(String(init?.body))).toEqual({ status: 'rola' });
     expect(note.status).toBe('rola');
+  });
+
+  it('updateNote sends preserve_original with a new body (an AI accept on the sheet)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ ...NOTE, body: 'Texto reescrito', original_body: 'Texto anterior' }),
+    );
+    const note = await updateNote(7, { body: 'Texto reescrito', preserve_original: true });
+    const [, init] = call();
+    expect(JSON.parse(String(init?.body))).toEqual({
+      body: 'Texto reescrito',
+      preserve_original: true,
+    });
+    expect(note.original_body).toBe('Texto anterior');
+    expect(note.body).toBe('Texto reescrito');
+  });
+
+  it('getNote reads original_body null on a note the AI never touched', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ ...NOTE, source: 'text', raw_transcript: null }),
+    );
+    const note = await getNote(7);
+    expect(note.source).toBe('text');
+    expect(note.raw_transcript).toBeNull();
+    expect(note.original_body).toBeNull();
   });
 
   it('updateNote never sends raw_transcript, whatever the patch', async () => {

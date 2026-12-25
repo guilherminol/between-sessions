@@ -17,6 +17,7 @@ import {
   providerName,
   revokeAiConsent,
   runAi,
+  rewriteText,
   suggestConnections,
   suggestTags,
   synthesizePattern,
@@ -171,6 +172,24 @@ describe('ai/api — feature calls', () => {
     });
   });
 
+  it('rewriteText posts {text} to /rewrite and reads {body}', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ body: 'Hoje eu percebo que penso demais antes de agir e acavo travando.' }),
+    );
+    const outcome = await rewriteText(7, '  percebi que penso tanto   antes de agir\nque travo. ');
+    const [url, init] = call();
+    expect(url).toBe('/api/ai/notes/7/rewrite');
+    expect(init?.method).toBe('POST');
+    expect(init?.credentials).toBe('include');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      text: '  percebi que penso tanto   antes de agir\nque travo. ',
+    });
+    expect(outcome).toEqual({
+      ok: true,
+      value: { body: 'Hoje eu percebo que penso demais antes de agir e acavo travando.' },
+    });
+  });
+
   it('suggestTags posts to /tags with no body and reads {tags}', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ tags: ['Ansiedade', 'Cansaço'] }));
     const outcome = await suggestTags(7);
@@ -280,6 +299,7 @@ describe('ai/api — feature calls', () => {
 /** Every POST feature route shares the same outcome contract. */
 const POST_CALLS = [
   ['organizeText', () => organizeText(7, 'texto'), '/api/ai/notes/7/organize'],
+  ['rewriteText', () => rewriteText(7, 'texto'), '/api/ai/notes/7/rewrite'],
   ['suggestTags', () => suggestTags(7), '/api/ai/notes/7/tags'],
   ['suggestConnections', () => suggestConnections(7), '/api/ai/notes/7/connections'],
   ['synthesizePattern', () => synthesizePattern(7), '/api/ai/notes/7/patterns'],
