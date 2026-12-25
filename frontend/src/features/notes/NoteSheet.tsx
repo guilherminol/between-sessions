@@ -277,7 +277,7 @@ export function NoteSheet({
   const restoreOriginal = async () => {
     if (originalBody === null) return;
     await update({ body: originalBody });
-    patchDraft({ restored: true });
+    patchDraft({ notice: null, restored: true }); // one status at a time (the e2e caught two)
   };
 
   /** A connection tapped in the drawer: the same sheet shows that note from its clean state. */

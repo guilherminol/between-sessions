@@ -285,3 +285,21 @@ export async function tapTargetsOfAtLeast44(
     expect(size.width, `${label}: ${size.selector} 44 px wide`).toBeGreaterThanOrEqual(44);
   }
 }
+
+/** Every element matching the selectors lies inside the viewport width (nothing sideways). */
+export async function insideViewportWidth(
+  page: Page,
+  label: string,
+  selectors: string[],
+): Promise<void> {
+  const outside = await page.evaluate((list) => {
+    const width = window.innerWidth;
+    return list.flatMap((selector) =>
+      Array.from(document.querySelectorAll(selector))
+        .map((el) => ({ selector, ...el.getBoundingClientRect().toJSON() }))
+        .filter((r) => r.right > width + 0.5 || r.left < -0.5)
+        .map((r) => `${selector} [${r.left.toFixed(0)}..${r.right.toFixed(0)}]`),
+    );
+  }, selectors);
+  expect(outside, label).toEqual([]);
+}

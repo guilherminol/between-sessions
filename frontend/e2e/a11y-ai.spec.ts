@@ -1,6 +1,7 @@
 import {
   collectPageErrors,
   expect,
+  insideViewportWidth,
   loggedInPage,
   noViolations,
   openNote,
@@ -16,7 +17,8 @@ import {
  * organize preview, the tag suggestions, the radar (local + synthesized), the connect drawer with
  * suggestions, the questions drawer (empty, questions, crisis) and the Pauta grouped by theme —
  * 0 violations, no horizontal scroll, a clean console, and the owner's 44 × 44 rule on every ✦
- * button, ghost chip and consent action.
+ * button, ghost chip and consent action. Phase 4 polish: ✦ Reescrever, the four-button bar and
+ * the Texto original drawer are checked at **360 px** as well.
  */
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -206,6 +208,68 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(block).toBeVisible();
     await noViolations(page, `questions drawer, crisis (${colorScheme})`);
     await tapTargetsOfAtLeast44(page, `crisis block link (${colorScheme})`, ['.ai-crisis__body a']);
+    expect(errors).toEqual([]);
+    await page.context().close();
+  });
+
+  test(`(${colorScheme}) ✦ Reescrever, the four-button bar and the Texto original drawer are axe clean at 360 px`, async ({
+    browser,
+  }) => {
+    const page = await loggedInPage(browser);
+    const errors = collectPageErrors(page);
+    await page.setViewportSize({ width: 360, height: 640 });
+    await seedNotes(page.request, [
+      { body: 'tipo fiquei travada na reuniao, a cabeca em branco', tags: ['Ansiedade'] },
+    ]);
+    expect((await page.request.post('/api/ai/consent')).status()).toBe(204);
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/');
+    await page
+      .getByRole('button', { name: /tipo fiquei travada na reuniao/ })
+      .first()
+      .click();
+    const sheet = page.getByRole('dialog', { name: 'Nota' });
+    await sheet.waitFor();
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', colorScheme);
+
+    // The ✦ row with three buttons at 360 px: it wraps, nothing runs past the viewport
+    await expect(sheet.locator('.ai-actions__btn')).toHaveCount(3);
+    await noViolations(page, `sheet ✦ row at 360 px (${colorScheme})`);
+    await tapTargetsOfAtLeast44(page, `sheet ✦ row at 360 px (${colorScheme})`, [
+      '.ai-actions__btn',
+    ]);
+    await insideViewportWidth(page, `sheet ✦ row at 360 px (${colorScheme})`, ['.ai-actions__btn']);
+
+    // The rewrite preview and its two actions
+    await sheet.getByRole('button', { name: '✦ Reescrever' }).click();
+    const preview = page.getByRole('region', { name: 'Texto reescrito' });
+    await expect(preview).toBeVisible();
+    await noViolations(page, `rewrite preview at 360 px (${colorScheme})`);
+    await tapTargetsOfAtLeast44(page, `rewrite preview (${colorScheme})`, [
+      '.ai-card__foot button',
+    ]);
+    await insideViewportWidth(page, `rewrite preview at 360 px (${colorScheme})`, ['.ai-card']);
+    await preview.getByRole('button', { name: 'Aceitar' }).click();
+    await expect(preview).toBeHidden();
+
+    // The bar now has four buttons, each a 44 px target inside 360 px
+    const bar = sheet.getByRole('toolbar');
+    await expect(bar.getByRole('button')).toHaveCount(4);
+    await noViolations(page, `sheet with the four-button bar (${colorScheme})`);
+    await tapTargetsOfAtLeast44(page, `four-button bar (${colorScheme})`, ['.ns__bar-btn']);
+    await insideViewportWidth(page, `four-button bar (${colorScheme})`, ['.ns__bar-btn']);
+
+    // The Texto original drawer
+    await bar.getByRole('button', { name: 'Texto original' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Texto original' });
+    await drawer.waitFor();
+    await noViolations(page, `Texto original drawer (${colorScheme})`);
+    await tapTargetsOfAtLeast44(page, `Texto original drawer (${colorScheme})`, [
+      '.ns__original-btn',
+    ]);
+    await insideViewportWidth(page, `Texto original drawer (${colorScheme})`, [
+      '.ns-drawer--original',
+    ]);
     expect(errors).toEqual([]);
     await page.context().close();
   });

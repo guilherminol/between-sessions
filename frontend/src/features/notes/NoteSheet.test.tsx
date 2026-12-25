@@ -803,9 +803,12 @@ describe('NoteSheet · Phase 4 (contained AI, plan 04-03)', () => {
     await waitFor(() => expect(updateNote).toHaveBeenLastCalledWith(7, { body: typed.body }));
     await waitFor(() => expect(drawer).not.toBeInTheDocument());
     expect(await screen.findByText(verbatim(typed.body))).toBeInTheDocument();
-    expect(
-      (await screen.findAllByRole('status')).some((el) => el.textContent === n.originalRestored),
-    ).toBe(true);
+    // One status at a time: the "Texto atualizado" notice gives way to the restored one.
+    await waitFor(() =>
+      expect(screen.getAllByRole('status').map((el) => el.textContent)).toEqual([
+        n.originalRestored,
+      ]),
+    );
     // The snapshot is immutable: the original stays reachable after the restore, focus came back.
     expect(screen.getByRole('button', { name: n.barOriginal })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: n.barOriginal })).toHaveFocus());

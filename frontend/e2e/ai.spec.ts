@@ -78,6 +78,7 @@ test('(a) the first ✦ tap shows the highlighted consent; Agora não keeps ever
   await gate.getByRole('button', { name: 'Agora não' }).click();
   await expect(gate).toBeHidden();
   await expect(sheet.getByRole('button', { name: '✦ Organizar texto' })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: '✦ Reescrever' })).toBeDisabled();
   await expect(sheet.getByRole('button', { name: '✦ Sugerir tags' })).toBeDisabled();
   await expect(sheet.getByRole('button', { name: 'Pergunta IA' })).toBeDisabled();
   await expect(
@@ -125,16 +126,20 @@ test('(b) ✦ Organizar texto: the preview is editable, Aceitar updates only the
   await sheet.getByRole('button', { name: '✦ Organizar texto' }).click();
   const preview = page.getByRole('region', { name: 'Texto organizado' });
   await expect(preview).toBeVisible();
-  await expect(preview).toContainText('O texto bruto nunca muda.');
+  // A seeded note is typed: Aceitar keeps its first version (Phase 4 polish).
+  await expect(preview).toContainText('fica guardado em Texto original.');
   await preview.getByRole('button', { name: 'Descartar' }).click();
   await expect(preview).toBeHidden();
   await expect(page.getByRole('status')).toContainText('Prévia descartada. Nada mudou na nota.');
   let note = (await (await page.request.get(`/api/notes/${at(seeded, 0).id}`)).json()) as {
     body: string;
+    original_body: string | null;
   };
   expect(note.body).toBe(NOTES[0]!.body);
+  expect(note.original_body).toBeNull(); // Descartar kept nothing
 
-  // Aceitar with an edit: only `body` changes; the note keeps its title line, reload shows it.
+  // Aceitar with an edit: only `body` changes and the server keeps the first version once;
+  // the note keeps its title line, reload shows both.
   await sheet.getByRole('button', { name: '✦ Organizar texto' }).click();
   const textbox = preview.getByRole('textbox', { name: 'Texto organizado (prévia editável)' });
   await expect(textbox).toHaveValue(/Percebi que penso tanto antes de agir que travo\./);
@@ -142,13 +147,18 @@ test('(b) ✦ Organizar texto: the preview is editable, Aceitar updates only the
   await preview.getByRole('button', { name: 'Aceitar' }).click();
   await expect(preview).toBeHidden();
   await expect(page.getByRole('status')).toContainText(
-    'Texto atualizado. O texto bruto continua igual.',
+    'Texto atualizado. O texto como era antes fica em Texto original.',
   );
   await expect(sheet.getByText('Editado na prévia.')).toBeVisible();
+  await expect(
+    sheet.getByRole('toolbar').getByRole('button', { name: 'Texto original' }),
+  ).toBeVisible();
   note = (await (await page.request.get(`/api/notes/${at(seeded, 0).id}`)).json()) as {
     body: string;
+    original_body: string | null;
   };
   expect(note.body).toBe('Percebi que penso tanto antes de agir que travo. Editado na prévia.');
+  expect(note.original_body).toBe(NOTES[0]!.body);
   await page.reload();
   await openNote(page, 'Cena de série disparou busca por certeza');
   await expect(page.getByRole('dialog', { name: 'Nota' })).toContainText('Editado na prévia.');
@@ -449,6 +459,7 @@ test('(i) Ajustes › IA names both providers and the consent state; Revogar tur
   await openNote(page, at(seeded, 0).title);
   const sheet = page.getByRole('dialog', { name: 'Nota' });
   await expect(sheet.getByRole('button', { name: '✦ Organizar texto' })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: '✦ Reescrever' })).toBeDisabled();
   await expect(sheet.getByRole('button', { name: '✦ Sugerir tags' })).toBeDisabled();
   await expect(sheet.getByRole('button', { name: 'Pergunta IA' })).toBeDisabled();
   await expect(sheet.getByRole('button', { name: '✦ Sintetizar padrão' })).toBeDisabled();
@@ -468,6 +479,108 @@ test('(i) Ajustes › IA names both providers and the consent state; Revogar tur
   await gate.getByRole('button', { name: 'Entendi e autorizo' }).click();
   await expect(card).toContainText('Autorizado em ');
   expect(await aiCalls(page)).toBe(0); // transparency and revocation never call the provider
+  expect(errors).toEqual([]);
+  await page.context().close();
+});
+
+/** A typed thought that is hard to read; the fake rewrite drops `tipo` and opens with a new line. */
+const TYPED_BODY =
+  'tipo fiquei travada na reuniao, a cabeca em branco\ne depois fiquei me cobrando o dia todo';
+const REWRITTEN =
+  'Em outras palavras: fiquei travada na reuniao, a cabeca em branco e depois fiquei me cobrando o dia todo';
+
+test('(j) ✦ Reescrever: the rewritten preview → Aceitar keeps the first version in Texto original → Restaurar original brings it back (reload proves both); a crisis note gets the CVV block with no call', async ({
+  browser,
+}) => {
+  const page = await loggedInPage(browser);
+  const errors = collectPageErrors(page);
+  const seeded = await seedNotes(page.request, [{ body: TYPED_BODY, tags: ['Ansiedade'] }]);
+  const noteId = at(seeded, 0).id;
+  const readNote = async () =>
+    (await (await page.request.get(`/api/notes/${noteId}`)).json()) as {
+      body: string;
+      original_body: string | null;
+      raw_transcript: string | null;
+    };
+  await consentThroughApi(page);
+  const sheet = await openSheet(page, at(seeded, 0).title);
+  const bar = sheet.getByRole('toolbar');
+  await expect(bar.getByRole('button', { name: 'Texto bruto' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Texto original' })).toHaveCount(0); // nothing kept yet
+
+  // Descartar: nothing changes, nothing is kept, one call was made.
+  await sheet.getByRole('button', { name: '✦ Reescrever' }).click();
+  const preview = page.getByRole('region', { name: 'Texto reescrito' });
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText('fica guardado em Texto original.');
+  const textbox = preview.getByRole('textbox', { name: 'Texto reescrito (prévia editável)' });
+  await expect(textbox).toHaveValue(REWRITTEN); // clearly not the input, the same idea
+  await expect(preview).toHaveAttribute('aria-label', 'Texto reescrito');
+  await preview.getByRole('button', { name: 'Descartar' }).click();
+  await expect(preview).toBeHidden();
+  let note = await readNote();
+  expect(note.body).toBe(TYPED_BODY);
+  expect(note.original_body).toBeNull();
+  expect(await aiCalls(page)).toBe(1);
+
+  // Aceitar: `body` is the rewrite and the server keeps the first version exactly once.
+  await sheet.getByRole('button', { name: '✦ Reescrever' }).click();
+  await expect(preview).toBeVisible();
+  await preview.getByRole('button', { name: 'Aceitar' }).click();
+  await expect(preview).toBeHidden();
+  await expect(page.getByRole('status')).toContainText(
+    'Texto atualizado. O texto como era antes fica em Texto original.',
+  );
+  await expect(sheet.getByText(REWRITTEN)).toBeVisible();
+  note = await readNote();
+  expect(note.body).toBe(REWRITTEN);
+  expect(note.original_body).toBe(TYPED_BODY);
+  expect(note.raw_transcript).toBeNull();
+  expect(await aiCalls(page)).toBe(2);
+
+  // The bar gained Texto original; the drawer shows the kept text read-only and restores it.
+  const opener = bar.getByRole('button', { name: 'Texto original' });
+  await opener.click();
+  const drawer = page.getByRole('dialog', { name: 'Texto original' });
+  await drawer.waitFor();
+  await expect(drawer).toHaveAttribute('aria-modal', 'true');
+  await expect(drawer.locator('.vs-raw p')).toHaveText(TYPED_BODY);
+  await expect(drawer).toContainText('Texto original · imutável');
+  await expect(drawer.getByRole('textbox')).toHaveCount(0); // never edited here
+  await drawer.getByRole('button', { name: 'Restaurar original' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole('status')).toContainText('Texto original restaurado.');
+  await expect(sheet.getByText(TYPED_BODY)).toBeVisible();
+  await expect(sheet.getByText(REWRITTEN)).toHaveCount(0);
+  note = await readNote();
+  expect(note.body).toBe(TYPED_BODY);
+  expect(note.original_body).toBe(TYPED_BODY); // the snapshot itself is immutable
+  expect(await aiCalls(page)).toBe(2); // a restore is a plain edit, never a call
+
+  // Reload: both persist and the drawer is still there; nothing new was called.
+  await page.reload();
+  await openNote(page, at(seeded, 0).title);
+  const sheet2 = page.getByRole('dialog', { name: 'Nota' });
+  await sheet2.getByRole('toolbar').getByRole('button', { name: 'Texto original' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Texto original' }).locator('.vs-raw p'),
+  ).toHaveText(TYPED_BODY);
+  expect(await aiCalls(page)).toBe(2);
+
+  // A crisis note: ✦ Reescrever answers the factual CVV block and nothing else, no call.
+  const crisis = await seedNoteWithCrisis(page.request);
+  await page.reload();
+  await openNote(page, crisis.title);
+  const crisisSheet = page.getByRole('dialog', { name: 'Nota' });
+  await crisisSheet.getByRole('button', { name: '✦ Reescrever' }).click();
+  const block = crisisSheet.getByRole('region', { name: CRISIS_TITLE });
+  await expect(block).toBeVisible();
+  await expect(block.getByRole('link', { name: 'CVV · ligue 188' })).toHaveAttribute(
+    'href',
+    'tel:188',
+  );
+  await expect(crisisSheet.getByRole('region', { name: 'Texto reescrito' })).toHaveCount(0);
+  expect(await aiCalls(page)).toBe(2);
   expect(errors).toEqual([]);
   await page.context().close();
 });

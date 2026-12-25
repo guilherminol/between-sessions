@@ -159,11 +159,11 @@ describe('AiActions (C3)', () => {
   it('renders ✦ Reescrever between ✦ Organizar texto and ✦ Sugerir tags', () => {
     renderActions({ given: true });
     const row = screen.getByRole('group', { name: n.aiActionsLabel });
-    expect(within(row).getAllByRole('button').map((button) => button.textContent)).toEqual([
-      n.aiOrganize,
-      n.aiRewrite,
-      n.aiTags,
-    ]);
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual([n.aiOrganize, n.aiRewrite, n.aiTags]);
     expect(within(row).getByRole('button', { name: n.aiRewrite })).toBeEnabled();
     expect(n.aiRewrite.startsWith('✦ Reescrever')).toBe(true);
   });
