@@ -38,6 +38,14 @@ TASK_INSTRUCTIONS: Mapping[str, str] = {
         "(tipo, entende, hmm). Não acrescente, não resuma, não interprete: mantenha as palavras "
         'da pessoa. Devolva somente o JSON {"crisis": false, "body": "<texto organizado>"}.'
     ),
+    "rewrite": (
+        "Reescreva o texto recebido em primeira pessoa, de modo que a ideia fique clara, coesa "
+        "e fácil de ler, mantendo fielmente o sentido, os sentimentos e os fatos da pessoa. "
+        "Você pode trocar palavras e reorganizar as frases, mas não invente fatos, não "
+        "interprete, não resuma, não aconselhe, não diagnostique e não faça coaching: escreva "
+        "apenas o que a pessoa quis dizer. Devolva somente o JSON "
+        '{"crisis": false, "body": "<texto reescrito>"}.'
+    ),
     "tags": (
         "Sugira até 5 tags curtas (1 a 3 palavras, em português) que descrevam os temas, "
         "emoções ou situações do texto, sem repetir as tags já existentes. Devolva somente o "

@@ -139,6 +139,8 @@ def test_output_schema_is_strict_inlined_and_carries_the_id_enum() -> None:
     patterns = output_schema("patterns", note_ids=[11, 12])
     assert patterns["properties"]["note_ids"]["items"]["enum"] == [11, 12]
     assert patterns["properties"]["synth"] == {"type": "string"}
+    rewrite = output_schema("rewrite")
+    assert set(rewrite["required"]) == set(rewrite["properties"]) == {"crisis", "body"}
 
 
 @pytest.mark.parametrize("task", sorted(OUTPUT_MODELS))
@@ -341,6 +343,68 @@ def test_validate_organize_refuses_advice_sentences() -> None:
             {"crisis": False, "body": LONG_TEXT + " Tente respirar fundo amanhã."},
             input_text=LONG_TEXT + " Tente respirar fundo amanhã.",
         )
+
+
+# --- rewrite (✦ Reescrever polish: a first-person reformulation, no content-ratio rule) ----
+
+
+REFORMULATED = (
+    "Eu percebo que, quando preciso agir sem garantias, fico paralisada pelo excesso de "
+    "pensamentos. Isso aconteceu no trabalho, com a família e de novo na fila do mercado, e eu "
+    "registrei tudo antes de dormir."
+)
+
+
+def test_validate_rewrite_accepts_a_reformulation_organize_would_refuse() -> None:
+    # Different words, restructured sentences: organize answers content_lost, rewrite accepts.
+    with pytest.raises(OutputInvalid, match="content_lost"):
+        validate_output("organize", {"crisis": False, "body": REFORMULATED}, input_text=LONG_TEXT)
+    assert validate_output(
+        "rewrite", {"crisis": False, "body": REFORMULATED}, input_text=LONG_TEXT
+    ) == {"body": REFORMULATED}
+    # The exact words of the person still pass (a rewrite may keep them).
+    same = " ".join(LONG_TEXT.split())
+    assert validate_output("rewrite", {"crisis": False, "body": same}, input_text=LONG_TEXT) == {
+        "body": same
+    }
+
+
+def test_validate_rewrite_refuses_growth_blank_advice_and_crisis() -> None:
+    # Longer than 1.5 × input + 400: content was added.
+    grown = REFORMULATED + " frase solta acrescentada" * 40
+    with pytest.raises(OutputInvalid, match="too_long"):
+        validate_output("rewrite", {"crisis": False, "body": grown}, input_text=LONG_TEXT)
+    # Never past MAX_REWRITE_CHARS, whatever the input length.
+    long_input = "palavra " * 1200
+    assert len(long_input) > guardrails.MAX_REWRITE_CHARS
+    with pytest.raises(OutputInvalid, match="too_long"):
+        validate_output(
+            "rewrite",
+            {"crisis": False, "body": "x" * (guardrails.MAX_REWRITE_CHARS + 1)},
+            input_text=long_input,
+        )
+    assert validate_output(
+        "rewrite",
+        {"crisis": False, "body": "x" * guardrails.MAX_REWRITE_CHARS},
+        input_text=long_input,
+    ) == {"body": "x" * guardrails.MAX_REWRITE_CHARS}
+    for bad, reason in (
+        ("   ", "blank"),
+        (REFORMULATED + " Você deve procurar ajuda.", "prescriptive"),
+        (REFORMULATED + " Você tem ansiedade generalizada.", "diagnostic"),
+        (REFORMULATED + " Qual é a sua meta da semana?", "coaching"),
+    ):
+        with pytest.raises(OutputInvalid, match=reason):
+            validate_output("rewrite", {"crisis": False, "body": bad}, input_text=LONG_TEXT)
+    with pytest.raises(CrisisSignal):
+        validate_output(
+            "rewrite", {"crisis": False, "body": REFORMULATED + " quero me matar"}, input_text=""
+        )
+    with pytest.raises(CrisisSignal):
+        validate_output("rewrite", {"crisis": True, "body": ""}, input_text=LONG_TEXT)
+    with pytest.raises(OutputInvalid, match="schema"):
+        validate_output("rewrite", {"crisis": False, "questions": ["O quê?"]}, input_text="")
+    assert guardrails.REWRITE_GROWTH > guardrails.ORGANIZE_GROWTH  # room to restructure
 
 
 # --- patterns (AGD-06) and themes (D-04) ----------------------------------------------------

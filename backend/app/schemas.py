@@ -81,7 +81,9 @@ class NoteUpdate(BaseModel):
     """``PATCH /api/notes/{id}``: any combination of title, clean text, tags and status (D-04).
 
     ``raw_transcript`` is write-once: the key is refused with a clear 422 instead of being
-    silently ignored, and unknown keys are refused altogether.
+    silently ignored, and unknown keys are refused altogether. ``preserve_original`` is the
+    Phase 4 polish flag of an AI accept (✦ Reescrever / ✦ Organizar texto): with a new ``body``,
+    the server snapshots the previous body of a typed note once in ``original_body``.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -90,6 +92,7 @@ class NoteUpdate(BaseModel):
     body: str | None = Field(default=None, min_length=1, max_length=MAX_BODY_CHARS)
     tags: list[str] | None = Field(default=None, max_length=MAX_TAGS_PER_NOTE)
     status: NoteStatus | None = None
+    preserve_original: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -97,6 +100,13 @@ class NoteUpdate(BaseModel):
         if isinstance(value, dict) and "raw_transcript" in value:
             raise ValueError("raw_transcript is immutable")
         return value
+
+    @model_validator(mode="after")
+    def _preserve_original_needs_a_body(self) -> NoteUpdate:
+        """The flag only makes sense with a new body: anything else is a 422, not a silent no-op."""
+        if self.preserve_original and self.body is None:
+            raise ValueError("preserve_original requires body")
+        return self
 
     @field_validator("title", "body")
     @classmethod
@@ -128,6 +138,8 @@ class NoteRead(BaseModel):
     # Phase 4: the last reflective questions saved by the on-demand AI (D-05), else None.
     ai_questions: list[str] | None = None
     ai_questions_at: datetime | None = None
+    # Phase 4 polish: the typed note's body before its first AI accept (never on a voice note).
+    original_body: str | None = None
 
 
 class AudioAttachResponse(BaseModel):

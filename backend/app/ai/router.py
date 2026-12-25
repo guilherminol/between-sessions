@@ -1,6 +1,6 @@
 """Contained AI API under ``/api/ai`` (D-01…D-07): ``GET /api/ai/status``, ``POST``/``DELETE
-``/api/ai/consent``, ``POST /api/ai/notes/{id}/{organize,tags,connections,patterns,questions}``,
-``GET /api/ai/notes/{id}/patterns`` and ``POST /api/ai/agenda/themes``.
+``/api/ai/consent``, ``POST /api/ai/notes/{id}/{organize,rewrite,tags,connections,patterns,
+questions}``, ``GET /api/ai/notes/{id}/patterns`` and ``POST /api/ai/agenda/themes``.
 
 Every route depends on ``current_user``; ``GET /status`` and ``GET …/patterns`` are the only
 ones without consent. Mutations go through the Origin check middleware like every other
@@ -28,6 +28,8 @@ from app.ai.schemas import (
     OrganizeResponse,
     PatternsResponse,
     QuestionsResponse,
+    RewriteRequest,
+    RewriteResponse,
     TagsResponse,
     ThemesResponse,
 )
@@ -100,6 +102,19 @@ def organize(
 ) -> dict[str, Any]:
     """``{body}``: a comparable preview of the text; nothing is written (Aceitar PATCHes)."""
     return service.organize(settings, db, user, note_id, payload.text)
+
+
+@router.post("/notes/{note_id}/rewrite", response_model=CrisisResponse | RewriteResponse)
+def rewrite(
+    note_id: int,
+    payload: RewriteRequest,
+    user: User = Depends(require_ai_consent),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """``{body}``: the same idea reformulated in the first person (✦ Reescrever); preview only —
+    Aceitar PATCHes ``body`` with ``preserve_original`` so the typed note keeps its original."""
+    return service.rewrite(settings, db, user, note_id, payload.text)
 
 
 @router.post("/notes/{note_id}/tags", response_model=CrisisResponse | TagsResponse)

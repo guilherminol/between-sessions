@@ -17,8 +17,9 @@ from app.models import Note, User
 from app.notes import repository, service
 from app.schemas import NoteUpdate
 
-#: The Phase 2 NoteRead fields plus the Phase 3 ``appointment_id`` (null until a session moves it)
-#: and the Phase 4 ``ai_questions``/``ai_questions_at`` (null until the Pergunta IA drawer runs).
+#: The Phase 2 NoteRead fields plus the Phase 3 ``appointment_id`` (null until a session moves it),
+#: the Phase 4 ``ai_questions``/``ai_questions_at`` (null until the Pergunta IA drawer runs) and
+#: the Phase 4 polish ``original_body`` (the typed note's text before its first AI accept).
 NOTE_KEYS = {
     "id",
     "client_id",
@@ -34,8 +35,14 @@ NOTE_KEYS = {
     "appointment_id",
     "ai_questions",
     "ai_questions_at",
+    "original_body",
 }
-PHASE_2_NOTE_KEYS = NOTE_KEYS - {"appointment_id", "ai_questions", "ai_questions_at"}
+PHASE_2_NOTE_KEYS = NOTE_KEYS - {
+    "appointment_id",
+    "ai_questions",
+    "ai_questions_at",
+    "original_body",
+}
 
 
 def _post(
@@ -286,6 +293,7 @@ def test_list_without_params_is_unchanged(client: TestClient) -> None:
         assert item["appointment_id"] is None
         assert item["status"] == "para_levar" and item["source"] == "text"
         assert item["raw_transcript"] is None and item["has_audio"] is False
+        assert item["original_body"] is None  # no AI accept yet on any of them
     assert listed[0]["tags"] == [] and listed[2]["tags"] == []
     tag = listed[1]["tags"]
     assert tag == [{"id": tag[0]["id"], "name": "Ansiedade", "kind": "emotion"}]

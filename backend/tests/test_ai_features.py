@@ -65,6 +65,7 @@ def _iso_week(value: str) -> tuple[int, int]:
 
 FEATURE_PATHS = [
     "/api/ai/notes/{id}/organize",
+    "/api/ai/notes/{id}/rewrite",
     "/api/ai/notes/{id}/tags",
     "/api/ai/notes/{id}/connections",
     "/api/ai/notes/{id}/patterns",
@@ -536,7 +537,7 @@ def test_every_feature_route_answers_404_for_a_foreign_note(
     _consent(ai_client)
     before = fake_provider.call_count()
     for path in FEATURE_PATHS:
-        body = {"text": "um texto"} if path.endswith("organize") else {}
+        body = {"text": "um texto"} if path.endswith(("organize", "rewrite")) else {}
         res = ai_client.post(path.format(id=fid), json=body)
         assert res.status_code == 404 and res.json() == {"detail": "note not found"}, path
         res = ai_client.get(path.format(id=fid))

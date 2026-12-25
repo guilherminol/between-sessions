@@ -107,6 +107,6 @@ def test_alembic_migrates_an_empty_encrypted_file(raw_engine: object, client: ob
     } <= tables
     assert {"notes_ai", "notes_ad", "notes_au"} <= tables
     head = sql_scalar(raw_engine, "SELECT version_num FROM alembic_version")  # type: ignore[arg-type]
-    assert head == "0005_contained_ai"
+    assert head == "0006_note_original_body"
     # First read/write succeed on the freshly migrated file.
     assert client.get("/api/notes").status_code == 200  # type: ignore[attr-defined]

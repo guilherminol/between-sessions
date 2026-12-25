@@ -26,6 +26,7 @@ from tests.conftest import _setup_owner, sql_scalar
 
 PHASE_3_HEAD = "0004_sessions_panel"
 PHASE_4_HEAD = "0005_contained_ai"
+PHASE_4B_HEAD = "0006_note_original_body"
 
 STATUS_KEYS = {"provider", "model", "local", "zdr", "consent", "stt", "calls"}
 
@@ -65,6 +66,7 @@ def _post(client: TestClient, body: str = "Nota de teste", tags: list[str] | Non
 
 FEATURE_ROUTES: list[tuple[str, str, dict[str, Any]]] = [
     ("POST", "/api/ai/notes/{id}/organize", {"text": "um texto"}),
+    ("POST", "/api/ai/notes/{id}/rewrite", {"text": "um texto"}),
     ("POST", "/api/ai/notes/{id}/tags", {}),
     ("POST", "/api/ai/notes/{id}/connections", {}),
     ("POST", "/api/ai/notes/{id}/patterns", {}),
@@ -127,9 +129,10 @@ def test_migration_0005_round_trip(
     assert "ai_questions" in notes and "ai_questions_at" in notes
     with raw_engine.connect() as conn:
         assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == (
-            PHASE_4_HEAD
+            PHASE_4B_HEAD  # head moved on with the 0006 polish; 0005's columns are all back
         )
     assert {"notes_ai", "notes_ad", "notes_au"} <= _trigger_names(raw_engine)
+    # The 0005 columns are back; the later 0006 column (original_body) came back with them.
     # The ORM reads the row again (the new columns are null on the re-upgraded file).
     read = ai_client.get(f"/api/notes/{note_id}")
     assert read.status_code == 200 and read.json()["body"] == "Nota que fica"

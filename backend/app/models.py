@@ -116,6 +116,10 @@ class Note(Base):
     # Phase 2 (voice): the STT text verbatim (never modified) and how the note was captured.
     raw_transcript: Mapped[str | None] = mapped_column(Text, nullable=True)
     source: Mapped[str] = mapped_column(String(8), default="text", nullable=False)
+    # Phase 4 polish (✦ Reescrever): the typed note's body as it was before its first AI accept
+    # (``PATCH … preserve_original``), written once and never changed; voice notes keep none
+    # because ``raw_transcript`` already is their original.
+    original_body: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Phase 3: the session that last moved this note on the agenda (rolled or triaged); the
     # session record may be deleted without touching the note.
     appointment_id: Mapped[int | None] = mapped_column(

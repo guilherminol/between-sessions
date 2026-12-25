@@ -42,6 +42,17 @@ def canned_organize(data: dict[str, Any]) -> dict[str, Any]:
     return {"crisis": False, "body": " ".join(text.split())}
 
 
+def canned_rewrite(data: dict[str, Any]) -> dict[str, Any]:
+    """Clearly not the input (a new opening, no filler) yet the same idea: the e2e proves the
+    sheet changed after Aceitar and the unit tests prove the validator lets a reformulation
+    with other words through."""
+    text = data.get("text")
+    if not isinstance(text, str):
+        raise LLMError("fake rewrite needs the text in the prompt data")
+    kept = " ".join(w for w in text.split() if w not in {"tipo", "hmm", "então"})
+    return {"crisis": False, "body": f"Em outras palavras: {kept}"}
+
+
 def canned_tags(data: dict[str, Any]) -> dict[str, Any]:
     return {"crisis": False, "tags": ["Ansiedade", "Trabalho"]}
 
@@ -87,6 +98,7 @@ def canned_themes(data: dict[str, Any]) -> dict[str, Any]:
 #: Canned output per task; the key is the ``title`` of the JSON schema the service sends.
 CANNED_OUTPUTS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "organize": canned_organize,
+    "rewrite": canned_rewrite,
     "tags": canned_tags,
     "connections": canned_connections,
     "patterns": canned_patterns,

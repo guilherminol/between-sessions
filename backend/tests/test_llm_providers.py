@@ -341,7 +341,7 @@ def test_fake_provider_returns_canned_outputs_per_task_and_records_calls() -> No
     assert record["developer"] is None
     assert record["max_output_tokens"] == 5 and record["reasoning_effort"] == "low"
     assert "canned" in record["source"]
-    for task in ("organize", "connections", "patterns", "questions", "themes"):
+    for task in ("organize", "rewrite", "connections", "patterns", "questions", "themes"):
         payload = provider.complete_json(
             "SYS",
             _user_prompt({"text": "um", "items": [], "candidates": [], "notes": []}),
@@ -349,9 +349,10 @@ def test_fake_provider_returns_canned_outputs_per_task_and_records_calls() -> No
             max_output_tokens=5,
         )
         assert payload["crisis"] is False, task
-    assert fake_provider.call_count() == 6
+    assert fake_provider.call_count() == 7
     assert set(fake_provider.CANNED_OUTPUTS) == {
         "organize",
+        "rewrite",
         "tags",
         "connections",
         "patterns",
@@ -368,6 +369,23 @@ def test_fake_provider_organize_echoes_the_input_words() -> None:
     assert body == "Percebi que penso tanto antes de agir que travo sempre que não tenho garantia."
     with pytest.raises(LLMError, match="text"):
         provider.complete_json("S", _user_prompt({}), SCHEMA, max_output_tokens=5)
+
+
+def test_fake_provider_rewrite_reformulates_with_different_words() -> None:
+    """The canned rewrite is clearly not the input (the e2e proves the sheet changed) yet keeps
+    the person's words, and it needs the text in the prompt data like organize."""
+    provider = FakeProvider()
+    text = "  tipo fiquei   travada na reunião  "
+    out = provider.complete_json(
+        "S", _user_prompt({"text": text}), {**SCHEMA, "title": "rewrite"}, max_output_tokens=5
+    )
+    body: str = out["body"]
+    assert body != text and body != text.strip() and body.startswith("Em outras palavras:")
+    assert "fiquei travada na reunião" in body
+    with pytest.raises(LLMError, match="text"):
+        provider.complete_json(
+            "S", _user_prompt({}), {**SCHEMA, "title": "rewrite"}, max_output_tokens=5
+        )
 
 
 def test_fake_provider_script_queue_returns_then_raises_then_falls_back_to_canned() -> None:

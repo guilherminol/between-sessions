@@ -31,6 +31,7 @@ from app.ai.schemas import (
     OutputModel,
     PatternsOutput,
     QuestionsOutput,
+    RewriteOutput,
     TagsOutput,
     ThemesOutput,
 )
@@ -45,6 +46,11 @@ MIN_CONTENT_RATIO: Final[float] = 0.6
 ORGANIZE_GROWTH: Final[float] = 1.2
 ORGANIZE_SLACK_CHARS: Final[int] = 200
 MIN_CONTENT_WORD_LEN: Final[int] = 4
+#: Rewrite (✦ Reescrever) may swap words and restructure sentences, so it has no content-ratio
+#: rule; it grows at most ``1.5 × input + 400`` characters and never past ``MAX_REWRITE_CHARS``.
+REWRITE_GROWTH: Final[float] = 1.5
+REWRITE_SLACK_CHARS: Final[int] = 400
+MAX_REWRITE_CHARS: Final[int] = 8000
 
 _WORD = re.compile(r"\w+")
 
@@ -135,6 +141,21 @@ def _validate_organize(model: OutputModel, *, input_text: str, **_: Any) -> dict
         kept = len(input_words & content_words(body)) / len(input_words)
         if kept < MIN_CONTENT_RATIO:
             raise OutputInvalid("content_lost")
+    return {"body": body}
+
+
+def _validate_rewrite(model: OutputModel, *, input_text: str, **_: Any) -> dict[str, Any]:
+    """Blank → growth cap → crisis → behavioural lexicons; no content-ratio rule (the wording
+    is the model's, the idea must stay the person's — which only the prompt can ask for)."""
+    body = _check_text(
+        cast("RewriteOutput", model).body,
+        label="body",
+        max_chars=min(
+            int(REWRITE_GROWTH * len(input_text)) + REWRITE_SLACK_CHARS, MAX_REWRITE_CHARS
+        ),
+        families=lexicons.BEHAVIOURAL_FAMILIES,
+        length_reason="too_long",
+    )
     return {"body": body}
 
 
@@ -253,6 +274,7 @@ def _validate_themes(
 
 _VALIDATORS: dict[str, Any] = {
     "organize": _validate_organize,
+    "rewrite": _validate_rewrite,
     "tags": _validate_tags,
     "connections": _validate_connections,
     "patterns": _validate_patterns,

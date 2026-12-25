@@ -79,6 +79,10 @@ class OrganizeRequest(BaseModel):
         return value
 
 
+class RewriteRequest(OrganizeRequest):
+    """``POST /api/ai/notes/{id}/rewrite`` (✦ Reescrever): the same single text, same rules."""
+
+
 # --- provider output models (what the model must fill) --------------------------------------
 
 
@@ -96,6 +100,12 @@ class OutputModel(_Strict):
 
 
 class OrganizeOutput(OutputModel):
+    body: str
+
+
+class RewriteOutput(OutputModel):
+    """Same shape as organize: the reformulated text (validated by its own rules)."""
+
     body: str
 
 
@@ -132,6 +142,7 @@ class ThemesOutput(OutputModel):
 
 OUTPUT_MODELS: dict[str, type[OutputModel]] = {
     "organize": OrganizeOutput,
+    "rewrite": RewriteOutput,
     "tags": TagsOutput,
     "connections": ConnectionsOutput,
     "patterns": PatternsOutput,
@@ -211,6 +222,12 @@ def output_schema(
 
 class OrganizeResponse(BaseModel):
     """Preview only: nothing is written until the client PATCHes the note with ``body``."""
+
+    body: str
+
+
+class RewriteResponse(BaseModel):
+    """Preview only, like organize; Aceitar PATCHes ``body`` with ``preserve_original``."""
 
     body: str
 

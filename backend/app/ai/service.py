@@ -6,7 +6,8 @@ crisis pre-check (local, before any provider call) → local pre-filter → prov
 validator (one stricter retry). The pre-filters are pure functions over the DB session and the
 planner's limits live in one constants block below. The log line carries ``task``, ``provider``,
 ``model``, ``elapsed_ms`` and ``outcome`` (plus ``refused_reason``) only — never a prompt, a
-completion or a note text (D-15, R-12). The only write of this module is ``notes.ai_questions``.
+completion or a note text (D-15, R-12). The only write of this module is ``notes.ai_questions``
+(the original-text snapshot of ✦ Reescrever is written by ``notes.service.update_note``).
 """
 
 from __future__ import annotations
@@ -72,6 +73,7 @@ MAX_NEIGHBOUR_TAGS = 4  # radar: tags sharing a note with the note's tags in the
 MAX_CONTEXT_CHARS = 6000  # note body sent for tags/questions
 OUTPUT_TOKENS: dict[str, int] = {  # includes gpt-oss reasoning tokens (RESEARCH R-6)
     "organize": 1200,
+    "rewrite": 1200,
     "tags": 120,
     "connections": 300,
     "patterns": 400,
@@ -488,23 +490,37 @@ def _local_dump(local: Sequence[LocalRecurrence]) -> list[dict[str, Any]]:
     return [item.model_dump() for item in local]
 
 
-# --- the six features ---------------------------------------------------------------------
+# --- the note features ---------------------------------------------------------------------
+
+
+def _preview(
+    settings: Settings, db: Session, user: User, note_id: int, text: str, *, task: str
+) -> dict[str, Any]:
+    """The shared body of the two preview features (organize, rewrite): the owned note, the
+    size cap, then ``run_task`` (crisis pre-check on the very text that would be sent)."""
+    owned_note(db, user, note_id)
+    if len(text) > MAX_ORGANIZE_CHARS:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, TOO_LARGE)
+    return run_task(
+        settings,
+        task=task,
+        input_text=text,
+        data={"text": text},
+        context={"input_text": text},
+    )
 
 
 def organize(
     settings: Settings, db: Session, user: User, note_id: int, text: str
 ) -> dict[str, Any]:
     """Preview only (D-04): the note is untouched until the client PATCHes ``body``."""
-    owned_note(db, user, note_id)
-    if len(text) > MAX_ORGANIZE_CHARS:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, TOO_LARGE)
-    return run_task(
-        settings,
-        task="organize",
-        input_text=text,
-        data={"text": text},
-        context={"input_text": text},
-    )
+    return _preview(settings, db, user, note_id, text, task="organize")
+
+
+def rewrite(settings: Settings, db: Session, user: User, note_id: int, text: str) -> dict[str, Any]:
+    """✦ Reescrever (polish): a first-person reformulation of the same idea, preview only. The
+    client PATCHes ``body`` with ``preserve_original`` so the typed note keeps its original."""
+    return _preview(settings, db, user, note_id, text, task="rewrite")
 
 
 def suggest_tags(settings: Settings, db: Session, user: User, note_id: int) -> dict[str, Any]:

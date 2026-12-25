@@ -48,6 +48,7 @@ def to_read(note: Note) -> NoteRead:
         appointment_id=note.appointment_id,
         ai_questions=parse_ai_questions(note.ai_questions),
         ai_questions_at=as_utc(note.ai_questions_at),
+        original_body=note.original_body,
     )
 
 
@@ -119,6 +120,9 @@ def update_note(db: Session, user: User, note_id: int, payload: NoteUpdate) -> N
 
     ``raw_transcript`` never changes: the schema refuses the key (422) and nothing here writes it.
     An omitted key keeps its value; ``tags`` is replaced as a whole (``[]`` clears it).
+    ``preserve_original`` (an AI accept on the sheet) snapshots the previous body of a typed
+    note in ``original_body`` before the new one lands — once: the snapshot is immutable, and a
+    voice note keeps none because ``raw_transcript`` already is its original.
     """
     note = repository.get_by_id(db, user, note_id)
     if note is None:
@@ -127,6 +131,13 @@ def update_note(db: Session, user: User, note_id: int, payload: NoteUpdate) -> N
     if "title" in fields and payload.title is not None:
         note.title = payload.title
     if "body" in fields and payload.body is not None:
+        if (
+            payload.preserve_original
+            and note.source == "text"
+            and note.original_body is None
+            and note.body != payload.body
+        ):
+            note.original_body = note.body
         note.body = payload.body
     if "status" in fields and payload.status is not None:
         note.status = payload.status

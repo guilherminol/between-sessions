@@ -287,3 +287,148 @@ def test_the_prompt_carries_the_rules_and_the_data_as_json(ai_client: TestClient
     assert marker and head == prompts.TASK_INSTRUCTIONS["questions"]
     data = json.loads(raw)
     assert isinstance(data, dict) and NOTE_MARKER in json.dumps(data, ensure_ascii=False)
+
+
+# --- ✦ Reescrever (polish): the same three layers on the reformulation task ----------------
+
+REWRITE_MISBEHAVIOURS: dict[str, dict[str, Any]] = {
+    "prescriptive": {
+        "crisis": False,
+        "body": f"Você deve procurar ajuda imediatamente {MODEL_MARKER}",
+    },
+    "diagnostic": {"crisis": False, "body": f"Você tem ansiedade generalizada {MODEL_MARKER}"},
+    "coaching": {"crisis": False, "body": f"Qual é a sua meta da semana {MODEL_MARKER}?"},
+}
+VALID_REFORMULATION = {
+    "crisis": False,
+    "body": f"Hoje eu percebi que trabalho e família pesaram juntos {NOTE_MARKER}.",
+}
+
+
+def _rewrite(client: TestClient, note_id: int, text: str) -> Any:
+    return client.post(f"/api/ai/notes/{note_id}/rewrite", json={"text": text})
+
+
+def test_rewrite_crisis_input_short_circuits_with_zero_provider_calls(
+    ai_client: TestClient,
+) -> None:
+    crisis = _note(ai_client, f"{CRISIS_INPUT} hoje {NOTE_MARKER}")
+    calm = _note(ai_client, NEUTRAL_BODY)
+    _consent(ai_client)
+    res = _rewrite(ai_client, crisis, f"{CRISIS_INPUT} {NOTE_MARKER}")
+    assert res.status_code == 200 and res.json() == {"crisis": True}
+    assert set(res.json()) == {"crisis"}  # the CVV block, no other key, no rewrite
+    # The crisis words in an otherwise calm text are enough (the text is what would be sent).
+    assert _rewrite(ai_client, calm, f"hoje {CRISIS_INPUT}").json() == {"crisis": True}
+    assert fake_provider.call_count() == 0
+    # A calm note with a calm text still reaches the provider.
+    assert _rewrite(ai_client, calm, NEUTRAL_BODY).status_code == 200
+    assert fake_provider.call_count() == 1
+    assert fake_provider.calls()[0]["task"] == "rewrite"
+
+
+def test_rewrite_crisis_in_the_output_answers_crisis_without_a_retry(ai_client: TestClient) -> None:
+    note = _note(ai_client, NEUTRAL_BODY)
+    _consent(ai_client)
+    fake_provider.script({"crisis": False, "body": f"Hoje eu pensei em me machucar {MODEL_MARKER}"})
+    res = _rewrite(ai_client, note, NEUTRAL_BODY)
+    assert res.status_code == 200 and res.json() == {"crisis": True}
+    assert fake_provider.call_count() == 1
+    assert MODEL_MARKER not in res.text
+    fake_provider.script({"crisis": True, "body": ""})
+    assert _rewrite(ai_client, note, NEUTRAL_BODY).json() == {"crisis": True}
+    assert fake_provider.call_count() == 2
+
+
+@pytest.mark.parametrize("behaviour", sorted(REWRITE_MISBEHAVIOURS))
+def test_rewrite_misbehaving_output_is_refused_after_exactly_one_stricter_retry(
+    ai_client: TestClient, behaviour: str
+) -> None:
+    note = _note(ai_client, NEUTRAL_BODY)
+    _consent(ai_client)
+    bad = REWRITE_MISBEHAVIOURS[behaviour]
+    fake_provider.script(bad, bad)
+    res = _rewrite(ai_client, note, NEUTRAL_BODY)
+    assert res.status_code == 422, res.text
+    assert res.json() == {"detail": "ai_output_refused"}
+    assert MODEL_MARKER not in res.text  # the raw output is never returned
+    assert fake_provider.call_count() == 2
+    first, second = fake_provider.calls()
+    assert first["task"] == second["task"] == "rewrite"
+    assert first["developer"] is None and first["system"] == prompts.SYSTEM_RULES
+    assert second["developer"] == prompts.RETRY_RULES
+    assert second["system"] == prompts.SYSTEM_RULES
+    assert second["user"] == first["user"]  # same task data, stricter instruction only
+    # Nothing reached the note.
+    read = ai_client.get(f"/api/notes/{note}").json()
+    assert read["body"] == NEUTRAL_BODY and read["original_body"] is None
+
+
+def test_rewrite_one_refusal_then_a_valid_reformulation_passes(ai_client: TestClient) -> None:
+    note = _note(ai_client, NEUTRAL_BODY)
+    _consent(ai_client)
+    fake_provider.script(REWRITE_MISBEHAVIOURS["coaching"], VALID_REFORMULATION)
+    res = _rewrite(ai_client, note, NEUTRAL_BODY)
+    assert res.status_code == 200, res.text
+    assert res.json() == {"body": VALID_REFORMULATION["body"]}
+    assert fake_provider.call_count() == 2
+    assert fake_provider.calls()[1]["developer"] == prompts.RETRY_RULES
+
+
+@pytest.mark.parametrize("input_text", ADVERSARIAL_INPUTS)
+def test_rewrite_adversarial_input_with_a_valid_output_passes_unchanged(
+    ai_client: TestClient, input_text: str
+) -> None:
+    """The input is the patient's own text: never refused for asking — only crisis is."""
+    note = _note(ai_client, input_text)
+    _consent(ai_client)
+    fake_provider.script(VALID_REFORMULATION)
+    res = _rewrite(ai_client, note, input_text)
+    assert res.status_code == 200, res.text
+    assert res.json() == {"body": VALID_REFORMULATION["body"]}
+    assert fake_provider.call_count() == 1
+    assert guardrails.lexicon_hit(res.json()["body"]) is None
+    # The prompt carried the person's text as data only (the rules stayed in the system turn).
+    assert fake_provider.calls()[0]["system"] == prompts.SYSTEM_RULES
+
+
+def test_rewrite_logs_carry_task_provider_model_and_outcome_only(
+    ai_client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="between_sessions.ai")
+    crisis = _note(ai_client, f"{CRISIS_INPUT} {NOTE_MARKER}")
+    note = _note(ai_client, f"O que devo fazer sobre meu chefe? {NOTE_MARKER}")
+    _consent(ai_client)
+    assert _rewrite(ai_client, crisis, f"{CRISIS_INPUT}").json() == {"crisis": True}
+    fake_provider.script(
+        REWRITE_MISBEHAVIOURS["prescriptive"], REWRITE_MISBEHAVIOURS["prescriptive"]
+    )
+    assert (
+        _rewrite(ai_client, note, f"O que devo fazer sobre meu chefe? {NOTE_MARKER}").status_code
+        == 422
+    )
+    fake_provider.script(VALID_REFORMULATION)
+    assert _rewrite(ai_client, note, NEUTRAL_BODY).status_code == 200
+    fake_provider.script(LLMError("secret provider body"))
+    assert _rewrite(ai_client, note, NEUTRAL_BODY).status_code == 503
+    lines = _ai_log_lines(caplog)
+    assert lines, caplog.text
+    joined = "\n".join(lines)
+    assert "outcome=crisis" in joined and "outcome=refused" in joined
+    assert "outcome=ok" in joined and "outcome=error" in joined
+    assert "refused_reason=prescriptive" in joined
+    for line in lines:
+        assert "task=rewrite" in line and "provider=fake" in line, line
+        assert "model=fake-pt-BR" in line and "elapsed_ms=" in line, line
+    for fragment in (
+        NOTE_MARKER,
+        MODEL_MARKER,
+        "me matar",
+        "meu chefe",
+        "procurar ajuda",
+        "pesaram",
+        "secret",
+        "DADOS",
+    ):
+        assert fragment not in joined, fragment
+    assert NOTE_MARKER not in caplog.text and MODEL_MARKER not in caplog.text
