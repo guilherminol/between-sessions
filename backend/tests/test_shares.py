@@ -790,15 +790,16 @@ def test_unknown_foreign_and_too_many_notes_answer_422(
     assert _count(raw_engine) == 0
 
 
-def test_privacy_scaffold_answers_404_not_500(client: TestClient) -> None:
+def test_privacy_router_is_wired_and_answers_json(client: TestClient) -> None:
     from app.privacy import router as privacy_router
 
-    # The scaffold exists with its prefix and no route yet (plan 05-05 fills it)…
+    # Plan 05-01 created the scaffold under its prefix; plan 05-05 filled it with the
+    # privacy routes. The prefix and the main.py include are what 05-01 owns here…
     assert privacy_router.router.prefix == "/api/data"
-    assert privacy_router.router.routes == []
+    assert privacy_router.router.routes, "plan 05-05 fills the privacy router"
     main_py = Path(__file__).resolve().parent.parent / "app" / "main.py"
     assert "privacy_router.router" in main_py.read_text(encoding="utf-8")
-    # …so the path is a plain 404, never a 500 and never the SPA.
+    # …so the path answers JSON from the API (never a 500, never the SPA).
     res = client.get("/api/data")
-    assert res.status_code == 404
+    assert res.status_code == 200
     assert res.headers["content-type"].startswith("application/json")
