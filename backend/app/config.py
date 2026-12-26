@@ -57,10 +57,19 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 20.0
     # Transparency flag shown in Ajustes; on OpenRouter it also routes to ZDR endpoints only.
     ai_provider_zdr: bool = True
+    # Selective sharing (Phase 5): the origin of the link the patient copies (empty = the app
+    # origin) and the per-IP limit of the public page (plan 05-04).
+    public_base_url: str = ""
+    share_rate_limit_per_minute: int = 30
 
     @property
     def cookie_secure(self) -> bool:
         return self.env == "production"
+
+    @property
+    def share_base_url(self) -> str:
+        """Origin of ``/s/{token}``: ``PUBLIC_BASE_URL`` when set, else the app's own."""
+        return self.public_base_url.rstrip("/") or self.app_origin
 
     @property
     def allowed_origins(self) -> tuple[str, ...]:

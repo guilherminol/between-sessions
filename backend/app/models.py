@@ -1,4 +1,5 @@
-"""ORM models: User, Credential, Session, Note, Tag, NoteTag, AudioFile, Appointment, Commitment.
+"""ORM models: User, Credential, Session, Note, Tag, NoteTag, AudioFile, Appointment, Commitment
+and Share.
 
 ``notes_fts`` (FTS5 virtual table kept in sync by triggers) lives only in the
 Alembic migration; Phase 3 queries it directly with SQL. Phase 2 adds the tags
@@ -6,6 +7,7 @@ tables (reusable by Phase 3) and ``audio_files`` (opt-in encrypted audio).
 Phase 3 adds the therapy-session record (``appointments``; ``sessions`` is the
 auth table), ``commitments`` and the canonical ``note_connections`` pairs.
 Phase 4 adds the AI consent on ``users`` and the saved reflective questions on ``notes``.
+Phase 5 adds ``shares``: a frozen document snapshot behind a hashed token.
 """
 
 from __future__ import annotations
@@ -55,6 +57,7 @@ class User(Base):
 
     credentials: Mapped[list[Credential]] = relationship(back_populates="user")
     notes: Mapped[list[Note]] = relationship(back_populates="user")
+    shares: Mapped[list[Share]] = relationship(back_populates="user")
 
 
 class Credential(Base):
@@ -271,3 +274,34 @@ class Appointment(Base):
     )
     # Notes moved by this session (rolled pending items and triaged notes).
     notes: Mapped[list[Note]] = relationship(back_populates="appointment", order_by="Note.id")
+
+
+class Share(Base):
+    """A frozen share snapshot behind a hashed 256-bit token (Phase 5, D-03, D-04).
+
+    ``snapshot`` is the share document JSON taken at creation: editing or deleting a note
+    afterwards never changes it, and it carries no internal id. Only the SHA-256 of the token
+    is stored (``token_hash``), like the auth ``sessions`` table. ``mode`` is ``hours24`` (valid
+    until ``expires_at``) or ``single_use`` (valid until the first open sets ``used_at``);
+    ``revoked_at`` invalidates either immediately. Timestamps are naive UTC like every model.
+    """
+
+    __tablename__ = "shares"
+    __table_args__ = (CheckConstraint("mode IN ('hours24', 'single_use')", name="ck_shares_mode"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    mode: Mapped[str] = mapped_column(String(16), nullable=False)
+    # The optional alias of the byline ("De Maria"); null = anonymous.
+    label: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    snapshot: Mapped[str] = mapped_column(Text, nullable=False)
+    note_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=_utcnow, server_default=func.current_timestamp(), nullable=False
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="shares")

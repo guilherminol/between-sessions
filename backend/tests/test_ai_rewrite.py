@@ -27,6 +27,7 @@ from tests.test_ai_consent import _alembic, _columns, _trigger_names
 
 PHASE_4A_HEAD = "0005_contained_ai"
 PHASE_4B_HEAD = "0006_note_original_body"
+PHASE_5A_HEAD = "0007_shares"  # Phase 5 share links: the head the deploy goes through
 
 #: A typed thought that is hard to read: filler, no punctuation, rambling.
 MESSY_TEXT = (
@@ -243,7 +244,7 @@ def test_migration_0006_round_trip(
     assert "original_body" in _columns(raw_engine, "notes")
     with raw_engine.connect() as conn:
         assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == (
-            PHASE_4B_HEAD
+            PHASE_5A_HEAD  # head moved on with Phase 5; the 0006 column is still here
         )
     read = ai_client.get(f"/api/notes/{note_id}")
     assert read.status_code == 200 and read.json()["body"] == "Nota que fica"
@@ -251,11 +252,11 @@ def test_migration_0006_round_trip(
     assert [t["name"] for t in read.json()["tags"]] == ["Ansiedade"]
 
 
-def test_single_alembic_head_is_0006(ai_settings: Settings) -> None:
+def test_single_alembic_head_is_0007(ai_settings: Settings) -> None:
     from alembic.script import ScriptDirectory
 
     script = ScriptDirectory.from_config(_alembic(ai_settings))
-    assert list(script.get_heads()) == [PHASE_4B_HEAD]
+    assert list(script.get_heads()) == [PHASE_5A_HEAD]
 
 
 def test_model_maps_the_column() -> None:
