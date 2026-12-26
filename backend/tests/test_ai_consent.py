@@ -177,7 +177,7 @@ def test_status_without_consent(ai_client: TestClient) -> None:
     assert body["provider"] == "fake" and body["model"] == "fake-pt-BR"
     assert body["local"] is True and body["zdr"] is True
     assert body["consent"] == {"given": False, "at": None}
-    assert body["stt"] == {"provider": "groq", "local": False}
+    assert body["stt"] == {"provider": "groq", "model": "whisper-large-v3-turbo", "local": False}
     assert body["calls"] == 0  # the fake exposes its counter in development (e2e of 04-05)
 
 
@@ -194,7 +194,7 @@ def test_status_reports_the_stt_provider_too(
         with TestClient(create_app(get_settings())) as anonymous:
             _setup_owner(anonymous)
             stt = anonymous.get("/api/ai/status").json()["stt"]
-            assert stt == {"provider": "fake", "local": True}
+            assert stt == {"provider": "fake", "model": "fake-pt-BR", "local": True}
     finally:
         get_settings.cache_clear()
 

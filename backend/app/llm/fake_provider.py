@@ -95,6 +95,23 @@ def canned_themes(data: dict[str, Any]) -> dict[str, Any]:
     return {"crisis": False, "groups": [{"title": t, "note_ids": ids} for t, ids in groups.items()]}
 
 
+def canned_opening(data: dict[str, Any]) -> dict[str, Any]:
+    """Two first-person lines from the sent tags, so the e2e can prove "the textarea changed
+    and the notes did not": ``"Essa semana pensei em {tags}."`` where ``{tags}`` joins the
+    distinct tags of the first three notes with " e " (``"o que aconteceu"`` when none), then
+    ``"Quero levar isso para a sessão."`` on the second line."""
+    tags: list[str] = []
+    for note in (data.get("notes") or [])[:3]:
+        for tag in note.get("tags") or []:
+            if str(tag) not in tags:
+                tags.append(str(tag))
+    subject = " e ".join(tags) if tags else "o que aconteceu"
+    return {
+        "crisis": False,
+        "opening": f"Essa semana pensei em {subject}.\nQuero levar isso para a sessão.",
+    }
+
+
 #: Canned output per task; the key is the ``title`` of the JSON schema the service sends.
 CANNED_OUTPUTS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "organize": canned_organize,
@@ -104,6 +121,7 @@ CANNED_OUTPUTS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "patterns": canned_patterns,
     "questions": canned_questions,
     "themes": canned_themes,
+    "opening": canned_opening,
 }
 
 

@@ -75,6 +75,13 @@ TASK_INSTRUCTIONS: Mapping[str, str] = {
         "apenas agrupe. Devolva somente o JSON "
         '{"crisis": false, "groups": [{"title": "...", "note_ids": [<id>]}]}.'
     ),
+    "opening": (
+        "Escreva 2 a 3 linhas de abertura em primeira pessoa, como a nota que a pessoa põe no "
+        "topo de um resumo da semana para levar à sessão. Use só o conteúdo recebido (títulos, "
+        "tags, trechos das notas e combinados), sem interpretar, sem aconselhar, sem "
+        "diagnosticar, sem fazer coaching e sem se dirigir a ninguém. Cada linha termina com "
+        'ponto. Devolva somente o JSON {"crisis": false, "opening": "..."}.'
+    ),
 }
 
 #: The marker between the instruction and the task data (the fake provider reads the JSON back).

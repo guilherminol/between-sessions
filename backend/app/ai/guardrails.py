@@ -27,6 +27,7 @@ from app.ai.schemas import (
     MAX_THEME_TITLE_CHARS,
     OUTPUT_MODELS,
     ConnectionsOutput,
+    OpeningOutput,
     OrganizeOutput,
     OutputModel,
     PatternsOutput,
@@ -51,6 +52,8 @@ MIN_CONTENT_WORD_LEN: Final[int] = 4
 REWRITE_GROWTH: Final[float] = 1.5
 REWRITE_SLACK_CHARS: Final[int] = 400
 MAX_REWRITE_CHARS: Final[int] = 8000
+#: ✦ Sintetizar abertura (Phase 5 D-02): the opening is 2–3 lines, never past this many chars.
+MAX_OPENING_CHARS: Final[int] = 400
 
 _WORD = re.compile(r"\w+")
 
@@ -157,6 +160,19 @@ def _validate_rewrite(model: OutputModel, *, input_text: str, **_: Any) -> dict[
         length_reason="too_long",
     )
     return {"body": body}
+
+
+def _validate_opening(model: OutputModel, **_: Any) -> dict[str, Any]:
+    """✦ Sintetizar abertura: blank → ≤ ``MAX_OPENING_CHARS`` → crisis → authored lexicons
+    (behavioural + chatty). No content-ratio rule: like ``rewrite``, the wording is the model's."""
+    opening = _check_text(
+        cast("OpeningOutput", model).opening,
+        label="opening",
+        max_chars=MAX_OPENING_CHARS,
+        families=lexicons.AUTHORED_FAMILIES,
+        length_reason="too_long",
+    )
+    return {"opening": opening}
 
 
 def _validate_tags(
@@ -280,6 +296,7 @@ _VALIDATORS: dict[str, Any] = {
     "patterns": _validate_patterns,
     "questions": _validate_questions,
     "themes": _validate_themes,
+    "opening": _validate_opening,
 }
 
 

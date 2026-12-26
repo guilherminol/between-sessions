@@ -1,6 +1,7 @@
 """Contained AI API under ``/api/ai`` (D-01…D-07): ``GET /api/ai/status``, ``POST``/``DELETE
 ``/api/ai/consent``, ``POST /api/ai/notes/{id}/{organize,rewrite,tags,connections,patterns,
-questions}``, ``GET /api/ai/notes/{id}/patterns`` and ``POST /api/ai/agenda/themes``.
+questions}``, ``GET /api/ai/notes/{id}/patterns``, ``POST /api/ai/agenda/themes`` and — Phase 5
+(D-02, D-14) — ``POST /api/ai/share/opening``.
 
 Every route depends on ``current_user``; ``GET /status`` and ``GET …/patterns`` are the only
 ones without consent. Mutations go through the Origin check middleware like every other
@@ -24,6 +25,8 @@ from app.ai.schemas import (
     ConnectionsResponse,
     CrisisResponse,
     LocalPatternsResponse,
+    OpeningRequest,
+    OpeningResponse,
     OrganizeRequest,
     OrganizeResponse,
     PatternsResponse,
@@ -177,3 +180,15 @@ def themes(
 ) -> dict[str, Any]:
     """``{groups: [{title, note_ids}]}``: the current agenda read server-side, partitioned."""
     return service.group_themes(settings, db, user)
+
+
+@router.post("/share/opening", response_model=CrisisResponse | OpeningResponse)
+def share_opening(
+    payload: OpeningRequest,
+    user: User = Depends(require_ai_consent),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """``{opening}``: 2–3 first-person lines over the selected notes (✦ Sintetizar abertura,
+    Phase 5 D-02). Preview text only — nothing is stored by this route."""
+    return service.synthesize_opening(settings, db, user, payload)

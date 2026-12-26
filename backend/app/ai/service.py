@@ -8,6 +8,9 @@ planner's limits live in one constants block below. The log line carries ``task`
 ``model``, ``elapsed_ms`` and ``outcome`` (plus ``refused_reason``) only — never a prompt, a
 completion or a note text (D-15, R-12). The only write of this module is ``notes.ai_questions``
 (the original-text snapshot of ✦ Reescrever is written by ``notes.service.update_note``).
+Phase 5 adds the ``opening`` task (✦ Sintetizar abertura, D-02 / D-14): the selected notes are
+read server-side, crisis-checked before anything else, and nothing is stored — the answer is
+preview text the share keeps only if the user keeps it in ``intro``.
 """
 
 from __future__ import annotations
@@ -38,10 +41,11 @@ from app.ai.schemas import (
     ConsentState,
     LocalRecurrence,
     NoteRef,
+    OpeningRequest,
     SttState,
     output_schema,
 )
-from app.appointments.service import PENDING, ROLLED
+from app.appointments.service import PENDING, ROLLED, _latest
 from app.config import Settings
 from app.connections.service import candidates
 from app.llm import get_llm_provider
@@ -59,6 +63,7 @@ LOCAL_STT_PROVIDERS: frozenset[str] = frozenset({"faster-whisper-local", "fake"}
 #: The one error detail for every provider failure (error, timeout, rejected).
 UNAVAILABLE = "ai_unavailable"
 TOO_LARGE = "ai_input_too_large"
+TOO_MANY_NOTES = "too_many_notes"
 
 # --- limits: the planner's numbers in one block (04-RESEARCH R-13, 04-CONTEXT discretion) ---
 MAX_CANDIDATES = 8  # connections: candidates sent (ranked by the Phase 3 pre-filter)
@@ -71,6 +76,9 @@ RECURRENCE_WEEKS = 12  # radar: window of the local recurrences
 MAX_RECURRENCE_NOTES = 12  # radar: note ids listed per recurrence
 MAX_NEIGHBOUR_TAGS = 4  # radar: tags sharing a note with the note's tags in the window
 MAX_CONTEXT_CHARS = 6000  # note body sent for tags/questions
+MAX_OPENING_NOTES = 40  # opening: selected notes sent (the cap of a share, 05-RESEARCH R-13)
+OPENING_EXCERPT_CHARS = 600  # opening: body excerpt per selected note
+MAX_OPENING_INPUT_CHARS = 12000  # opening: excerpts + commitments over → 422 ai_input_too_large
 OUTPUT_TOKENS: dict[str, int] = {  # includes gpt-oss reasoning tokens (RESEARCH R-6)
     "organize": 1200,
     "rewrite": 1200,
@@ -79,6 +87,7 @@ OUTPUT_TOKENS: dict[str, int] = {  # includes gpt-oss reasoning tokens (RESEARCH
     "patterns": 400,
     "questions": 200,
     "themes": 500,
+    "opening": 300,
 }
 
 
@@ -99,6 +108,7 @@ def build_status(settings: Settings, user: User | None) -> AiStatus:
 
         calls = fake_provider.call_count()
     llm = get_llm_provider(settings)
+    stt = get_provider(settings)
     return AiStatus(
         provider=llm.name,
         model=llm.model,
@@ -109,7 +119,8 @@ def build_status(settings: Settings, user: User | None) -> AiStatus:
             at=as_utc(user.ai_consent_at) if user is not None else None,
         ),
         stt=SttState(
-            provider=get_provider(settings).name,
+            provider=stt.name,
+            model=stt.model,  # the configured model, never a client-side guess (D-07)
             local=settings.stt_provider in LOCAL_STT_PROVIDERS,
         ),
         calls=calls,
@@ -639,3 +650,46 @@ def group_themes(settings: Settings, db: Session, user: User) -> dict[str, Any]:
         data={"items": [_note_ref(n) for n in items]},
         context={"agenda_ids": [n.id for n in items]},
     )
+
+
+# --- ✦ Sintetizar abertura (Phase 5 D-02, D-14): preview text only, nothing is stored ------
+
+
+def _commitment_texts(db: Session, user: User) -> list[str]:
+    """The last session's commitments in order — the list the Pauta shows (``next_agenda``)."""
+    latest = _latest(db, user)
+    return [c.text for c in latest.commitments] if latest is not None else []
+
+
+def synthesize_opening(
+    settings: Settings, db: Session, user: User, payload: OpeningRequest
+) -> dict[str, Any]:
+    """2–3 first-person lines over the selected notes, and the last commitments when asked.
+
+    The notes are read server-side from the ids alone. One crisis note among them answers the
+    block for the whole opening before anything else (``only_calm`` is not applied: the user
+    chose that note). Only ``title``, tags and a ≤ ``OPENING_EXCERPT_CHARS`` excerpt of ``body``
+    are sent — never ``raw_transcript`` or ``original_body`` (D-01).
+    """
+    if len(payload.note_ids) > MAX_OPENING_NOTES:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, TOO_MANY_NOTES)
+    notes = [owned_note(db, user, note_id) for note_id in payload.note_ids]
+    for note in notes:
+        crisis = crisis_answer(settings, "opening", note)
+        if crisis is not None:
+            return crisis
+    commitments = _commitment_texts(db, user) if payload.include_commitments else []
+    excerpts = [note.body[:OPENING_EXCERPT_CHARS] for note in notes]
+    data: dict[str, Any] = {
+        "notes": [
+            {"title": note.title, "tags": tag_names(note), "excerpt": excerpt}
+            for note, excerpt in zip(notes, excerpts, strict=True)
+        ],
+        "commitments": commitments,
+    }
+    # Everything the provider would read: the crisis pre-check of ``run_task`` covers the
+    # commitments too, and the size cap is measured on this same text.
+    input_text = "\n".join([*excerpts, *commitments])
+    if len(input_text) > MAX_OPENING_INPUT_CHARS:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, TOO_LARGE)
+    return run_task(settings, task="opening", input_text=input_text, data=data)

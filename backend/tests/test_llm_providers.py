@@ -353,6 +353,7 @@ def test_fake_provider_returns_canned_outputs_per_task_and_records_calls() -> No
     assert set(fake_provider.CANNED_OUTPUTS) == {
         "organize",
         "rewrite",
+        "opening",
         "tags",
         "connections",
         "patterns",

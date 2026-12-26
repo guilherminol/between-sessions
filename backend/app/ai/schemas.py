@@ -24,6 +24,9 @@ class ConsentState(BaseModel):
 
 class SttState(BaseModel):
     provider: str
+    #: The configured STT model, reported by the server so the transparency drawer never shows a
+    #: client-side guess (Phase 5 D-07, PRV-04).
+    model: str
     local: bool
 
 
@@ -83,6 +86,18 @@ class RewriteRequest(OrganizeRequest):
     """``POST /api/ai/notes/{id}/rewrite`` (✦ Reescrever): the same single text, same rules."""
 
 
+class OpeningRequest(BaseModel):
+    """``POST /api/ai/share/opening`` (✦ Sintetizar abertura, Phase 5 D-02): the selected notes,
+    read server-side — never their text. The 40-note and 12 000-char caps are checked by the
+    service so they answer 422 ``too_many_notes`` / ``ai_input_too_large``, not a validation list.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    note_ids: list[int] = Field(min_length=1)
+    include_commitments: bool = False
+
+
 # --- provider output models (what the model must fill) --------------------------------------
 
 
@@ -107,6 +122,12 @@ class RewriteOutput(OutputModel):
     """Same shape as organize: the reformulated text (validated by its own rules)."""
 
     body: str
+
+
+class OpeningOutput(OutputModel):
+    """✦ Sintetizar abertura: 2–3 first-person lines over the selected notes (≤ 400 chars)."""
+
+    opening: str
 
 
 class TagsOutput(OutputModel):
@@ -148,6 +169,7 @@ OUTPUT_MODELS: dict[str, type[OutputModel]] = {
     "patterns": PatternsOutput,
     "questions": QuestionsOutput,
     "themes": ThemesOutput,
+    "opening": OpeningOutput,
 }
 
 #: JSON Schema keywords the providers' constrained decoding does not support (the validator
@@ -230,6 +252,13 @@ class RewriteResponse(BaseModel):
     """Preview only, like organize; Aceitar PATCHes ``body`` with ``preserve_original``."""
 
     body: str
+
+
+class OpeningResponse(BaseModel):
+    """Preview text only (D-02): nothing is stored by the route — the share keeps whatever
+    opening the user keeps in the ``intro`` field when it creates a link."""
+
+    opening: str
 
 
 class TagsResponse(BaseModel):
