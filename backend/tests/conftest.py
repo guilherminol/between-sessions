@@ -47,6 +47,16 @@ def _fresh_login_limiter() -> Iterator[None]:
     login_limiter.clear()
 
 
+@pytest.fixture(autouse=True)
+def _fresh_public_limiter() -> Iterator[None]:
+    """The public share page's throttle is process-wide too (plan 05-04): a clean slate per test."""
+    from app.share.rate_limit import public_limiter
+
+    public_limiter.clear()
+    yield
+    public_limiter.clear()
+
+
 @pytest.fixture
 def test_key() -> str:
     return TEST_KEY

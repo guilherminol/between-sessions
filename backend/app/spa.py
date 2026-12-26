@@ -1,9 +1,11 @@
 """Serve the built SPA from one uvicorn process.
 
 Static files come from ``dist_dir``; any GET for a path without a file extension
-that is not under ``/api`` falls back to ``index.html`` so client-side routes
+that is not under ``/api`` or ``/s`` falls back to ``index.html`` so client-side routes
 (``/login``, ``/sessions``, ``/settings``) work on a hard reload. ``/api/*`` paths
-never receive the SPA: unknown API routes answer a JSON 404.
+never receive the SPA: unknown API routes answer a JSON 404. ``/s/*`` is the public
+share page's namespace (plan 05-04): its router answers every GET there, and the mount
+itself never falls back to the app shell for it either.
 """
 
 from __future__ import annotations
@@ -27,7 +29,7 @@ class SPAStaticFiles(StaticFiles):
             return await super().get_response(path, scope)
         except (StarletteHTTPException, FileNotFoundError):
             pass
-        if path == "api" or path.startswith("api/"):
+        if path == "api" or path.startswith("api/") or path == "s" or path.startswith("s/"):
             return JSONResponse({"detail": "Not Found"}, status_code=404)
         method = scope.get("method", "GET")
         if method in ("GET", "HEAD") and "." not in Path(path).name:

@@ -26,12 +26,18 @@ from app.db import engine_factory, make_session_factory, run_migrations
 from app.notes import router as notes_router
 from app.privacy import router as privacy_router
 from app.security_headers import SecurityHeadersMiddleware
+from app.share import public_router
 from app.share import router as share_router
+from app.share.logging_filter import install_access_log_filter
 from app.spa import mount_spa
 from app.stt import router as stt_router
 from app.tags import router as tags_router
 
 logger = logging.getLogger("between_sessions")
+
+# The uvicorn access log stays on (the owner reads it); the share token in ``/s/<token>`` never
+# reaches it (D-13). Installed at import, so no request is logged before the filter is in place.
+install_access_log_filter()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -90,10 +96,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ai_router.router)
     # A twice-refused AI output answers 422 ai_output_refused; the output itself is never shown.
     app.add_exception_handler(AIOutputRefused, ai_router.ai_output_refused_handler)
-    # Phase 5: the private share API, then the privacy scaffold plan 05-05 fills. The public
-    # share page (/s/{token}) is mounted here by plan 05-04, before the SPA, never inside it.
+    # Phase 5: the private share API, then the privacy scaffold plan 05-05 fills, then the public
+    # share page (/s/{token}) — the only routes without a session, mounted before the SPA so a
+    # link never receives the app shell.
     app.include_router(share_router.router)
     app.include_router(privacy_router.router)
+    app.include_router(public_router.router)
 
     mount_spa(app, settings.static_dir)
     return app

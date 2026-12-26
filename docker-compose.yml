@@ -25,6 +25,11 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://127.0.0.1:11434/v1}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-20}
       AI_PROVIDER_ZDR: ${AI_PROVIDER_ZDR:-true}
+      # Selective sharing (plan 05-04): the origin of the /s/{token} links the patient copies
+      # (empty = APP_ORIGIN; the public share page lives at /s/) and the per-IP request budget
+      # of that public page (requests per minute; 429 beyond).
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      SHARE_RATE_LIMIT_PER_MINUTE: ${SHARE_RATE_LIMIT_PER_MINUTE:-30}
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8000"
     volumes:
