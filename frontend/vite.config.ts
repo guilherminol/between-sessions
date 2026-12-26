@@ -7,6 +7,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Installable PWA (D-08): Workbox precaches static assets only. API responses are
 // never cached: /api/ is excluded from the navigation fallback and there is no
 // runtime caching route (Pitfall 5).
+// Phase 5 (D-04): /s/ share links are denied too — the public therapist page is
+// server-rendered HTML, so even the owner's own worker must let the network answer
+// a share link instead of serving the app shell.
 export default defineConfig({
   plugins: [
     react(),
@@ -36,7 +39,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/s\//],
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,webmanifest}'],
       },
     }),

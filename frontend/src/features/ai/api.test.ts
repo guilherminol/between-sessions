@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import { strings } from '@/i18n';
 import { UNAUTHORIZED_EVENT } from '@/lib/api';
@@ -13,6 +14,7 @@ import {
   groupAgendaThemes,
   localPatterns,
   organizeText,
+  postFeature,
   providerBadge,
   providerName,
   revokeAiConsent,
@@ -26,14 +28,15 @@ import {
 /** The consent store is a mock here: these tests pin what `runAi` asks of it and when. */
 vi.mock('./useAiConsent', () => ({ ensureAiConsent: vi.fn(async () => false) }));
 
-/** `GET /api/ai/status` of plan 04-01: Groq with ZDR, consent not given yet. */
+/** `GET /api/ai/status` of plan 04-01: Groq with ZDR, consent not given yet; `stt.model` is the
+ * one-field contract plan 05-02 adds (the server-reported STT model, never a client literal). */
 const STATUS: AiStatus = {
   provider: 'groq',
   model: 'openai/gpt-oss-120b',
   local: false,
   zdr: true,
   consent: { given: false, at: null },
-  stt: { provider: 'groq', local: false },
+  stt: { provider: 'groq', model: 'whisper-large-v3-turbo', local: false },
 };
 
 const LOCAL = [
@@ -98,7 +101,14 @@ describe('ai/api — status and consent', () => {
     expect(status).toEqual({ ...STATUS, calls: 3 });
     expect(status.consent.given).toBe(false);
     expect(status.consent.at).toBeNull();
-    expect(status.stt).toEqual({ provider: 'groq', local: false });
+    expect(status.stt).toEqual({ provider: 'groq', model: 'whisper-large-v3-turbo', local: false });
+  });
+
+  it('getAiStatus requires the server-reported STT model (PRV-04: the drawer never shows a client literal)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ ...STATUS, stt: { provider: 'groq', local: false } }),
+    );
+    await expect(getAiStatus()).rejects.toThrow();
   });
 
   it('getAiStatus keeps a given consent with its timestamp and an optional revoked_at', async () => {
@@ -293,6 +303,33 @@ describe('ai/api — feature calls', () => {
   it('a hallucinated suggestion without a reason is refused by the schema (error, never shown)', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ suggestions: [{ note_id: 9 }] }));
     expect(await suggestConnections(7)).toEqual({ ok: false, reason: 'error' });
+  });
+
+  it('postFeature is exported for the other features: it posts a route, parses with the given schema and throws the crisis marker (plan 05-03)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ opening: 'Essa semana pensei em Ansiedade e Trabalho.' }),
+    );
+    const value = await postFeature('/api/ai/share/opening', z.object({ opening: z.string() }), {
+      note_ids: [1, 2],
+      include_commitments: true,
+    });
+    expect(call()[0]).toBe('/api/ai/share/opening');
+    expect(call()[1]?.method).toBe('POST');
+    expect(JSON.parse(String(call()[1]?.body))).toEqual({
+      note_ids: [1, 2],
+      include_commitments: true,
+    });
+    expect(value).toEqual({ opening: 'Essa semana pensei em Ansiedade e Trabalho.' });
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ crisis: true }));
+    await expect(
+      postFeature('/api/ai/share/opening', z.object({ opening: z.string() }), { note_ids: [1] }),
+    ).rejects.toMatchObject({ name: 'AiCrisis' });
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ text: 'not an opening' }));
+    await expect(
+      postFeature('/api/ai/share/opening', z.object({ opening: z.string() }), { note_ids: [1] }),
+    ).rejects.toThrow();
   });
 });
 

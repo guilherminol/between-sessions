@@ -8,6 +8,8 @@ import settings from './pt-BR/settings';
 import shell from './pt-BR/shell';
 import voice from './pt-BR/voice';
 import ai from './pt-BR/ai';
+import share from './pt-BR/share';
+import privacy from './pt-BR/privacy';
 
 export const ptBR = {
   common,
@@ -19,6 +21,8 @@ export const ptBR = {
   settings,
   voice,
   ai,
+  share,
+  privacy,
 } as const;
 
 export type PtBR = typeof ptBR;

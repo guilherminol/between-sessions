@@ -36,7 +36,9 @@ export const aiStatusSchema = z.object({
     /** When the consent was revoked last (optional in the contract). */
     revoked_at: z.string().nullable().optional(),
   }),
-  stt: z.object({ provider: z.string(), local: z.boolean() }),
+  /** The active transcription: `STT_PROVIDER` code, whether it runs locally, and the server-reported
+   * model (plan 05-02) — the transparency drawer never shows a client literal (PRV-04). */
+  stt: z.object({ provider: z.string(), model: z.string(), local: z.boolean() }),
   /** AI calls the server counted for this user (optional in the contract). */
   calls: z.number().int().optional(),
 });
@@ -178,8 +180,16 @@ function notePath(noteId: number, feature: string): string {
   return `/api/ai/notes/${noteId}/${feature}`;
 }
 
-/** POST to a feature route: the crisis marker short-circuits, then the schema decides. */
-async function postFeature<T>(path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+/**
+ * POST to a feature route: the crisis marker short-circuits, then the schema decides. Exported
+ * for the Phase 5 features that live in their own modules (`features/share/api.ts`), so every AI
+ * call keeps the same crisis marker, schema parse and outcome mapping through `runAi`.
+ */
+export async function postFeature<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  body?: unknown,
+): Promise<T> {
   const raw = await api.post<unknown>(path, body);
   if (isCrisis(raw)) throw new AiCrisis();
   return parseWith(schema, raw);

@@ -29,7 +29,7 @@ const GIVEN: AiStatus = {
   local: false,
   zdr: true,
   consent: { given: true, at: '2026-12-24T10:00:00-03:00' },
-  stt: { provider: 'openai', local: false },
+  stt: { provider: 'openai', model: 'whisper-1', local: false },
 };
 
 const NONE: AiStatus = { ...GIVEN, consent: { given: false, at: null } };
@@ -111,7 +111,7 @@ describe('AiCard', () => {
       provider: 'ollama-local',
       local: true,
       zdr: false,
-      stt: { provider: 'faster-whisper-local', local: true },
+      stt: { provider: 'faster-whisper-local', model: 'large-v3', local: true },
     });
     renderCard();
     const [provider, stt] = rows(await card());

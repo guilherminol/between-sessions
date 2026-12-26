@@ -19,7 +19,7 @@ const GIVEN: AiStatus = {
   local: false,
   zdr: true,
   consent: { given: true, at: '2026-12-24T10:00:00-03:00' },
-  stt: { provider: 'groq', local: false },
+  stt: { provider: 'groq', model: 'whisper-large-v3-turbo', local: false },
 };
 
 function deferred<T>() {

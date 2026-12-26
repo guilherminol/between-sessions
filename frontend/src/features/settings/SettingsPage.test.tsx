@@ -23,7 +23,7 @@ const AI_STATUS = {
   local: false,
   zdr: true,
   consent: { given: false, at: null },
-  stt: { provider: 'groq', local: false },
+  stt: { provider: 'groq', model: 'whisper-large-v3-turbo', local: false },
 };
 
 function renderPage() {
@@ -47,28 +47,28 @@ describe('SettingsPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows the title, the lede and the cards in order: Acesso, Aparência, Privacidade, IA', async () => {
+  it('shows the title, the lede and the cards in order: Acesso, Aparência, Privacidade e dados, IA', async () => {
     renderPage();
     expect(
       screen.getByRole('heading', { level: 2, name: strings.settings.title }),
     ).toBeInTheDocument();
     expect(screen.getByText(strings.settings.lede)).toBeInTheDocument();
-    expect(
-      (await screen.findAllByRole('heading', { level: 3 })).map((heading) => heading.textContent),
-    ).toEqual([
+    const headings = await screen.findAllByRole('heading', { level: 3 });
+    expect(headings.map((heading) => heading.textContent)).toEqual([
       strings.auth.panel.title,
       strings.settings.appearance.title,
-      strings.settings.privacyTitle,
+      strings.privacy.title,
       strings.ai.settings.title,
     ]);
+    // Until the card of plan 05-07 the page carries only the heading, as a plain h3 of the Ajustes rhythm
+    expect(headings[2]).toHaveClass('sess-header__heading');
     expect(
       screen.getByRole('radiogroup', { name: strings.settings.appearance.label }),
     ).toBeInTheDocument();
-    expect(screen.getByText(strings.settings.privacyNote)).toBeInTheDocument();
     await screen.findByText(strings.auth.panel.emptyPasskeysTitle);
   });
 
-  it('mounts the IA card (C2) after Privacidade as a card of the Ajustes rhythm, and the consent gate', async () => {
+  it('mounts the IA card (C2) after Privacidade e dados as a card of the Ajustes rhythm, and the consent gate', async () => {
     renderPage();
     const heading = await screen.findByRole('heading', {
       level: 3,
@@ -79,7 +79,9 @@ describe('SettingsPage', () => {
     // A direct child of .settings (a flex column with the 24 px gap): the card breathes like the others
     expect(card?.parentElement).toHaveClass('settings');
     const siblings = Array.from(card?.parentElement?.children ?? []);
-    const privacy = screen.getByText(strings.settings.privacyTitle).closest('.sess-header');
+    const privacy = screen
+      .getByRole('heading', { level: 3, name: strings.privacy.title })
+      .closest('.sess-header');
     expect(siblings.indexOf(privacy as Element)).toBeLessThan(siblings.indexOf(card as Element));
     expect(siblings.indexOf(card as Element)).toBe(siblings.length - 1);
     expect(card).toHaveTextContent(strings.ai.settings.consentNone);

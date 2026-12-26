@@ -131,3 +131,120 @@ describe('ai strings', () => {
     });
   });
 });
+
+describe('share strings', () => {
+  it('exist as the `share` resource with non-empty steps and status blocks', () => {
+    expect(ptBR.share).toBeDefined();
+    for (const block of ['steps', 'status'] as const) {
+      const entries = leaves(ptBR.share[block], `share.${block}`);
+      expect(entries.length, `share.${block} has no string`).toBeGreaterThan(0);
+      for (const [path, value] of entries) {
+        expect(value.trim().length, `empty string at ${path}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('carry the Sketch 009 copy of the entry, the steps, the three modes and the revoke confirm', () => {
+    expect(ptBR.share.entry).toBe('Compartilhar seleção');
+    expect(ptBR.share.entryHint).toBe('Só o que você escolher, por um link temporário.');
+    expect(ptBR.share.sheetTitle).toBe('Compartilhar com o terapeuta');
+    expect(ptBR.share.steps.select).toBe('1 Selecionar');
+    expect(ptBR.share.steps.preview).toBe('2 Prévia e link');
+    expect(ptBR.share.modeLegend).toBe('Validade do link');
+    expect(ptBR.share.modeHours24).toBe('Expira 24h');
+    expect(ptBR.share.modeSingle).toBe('1 leitura');
+    expect(ptBR.share.modeText).toBe('Só texto');
+    expect(ptBR.share.copy).toBe('Copiar');
+    expect(ptBR.share.copied).toBe('✓ Copiado');
+    expect(ptBR.share.linkCopied).toContain('✓ Link copiado!');
+    expect(ptBR.share.revoke).toBe('Revogar link');
+    expect(ptBR.share.revokeTitle).toBe('Revogar este link?');
+    expect(ptBR.share.status.nothingSelected).toBe('Escolha ao menos uma nota para ver a prévia.');
+  });
+
+  it('name everything that never enters a share (D-01)', () => {
+    const never = ptBR.share.neverEnters;
+    for (const word of [
+      'texto bruto',
+      'texto original',
+      'áudios',
+      'rascunhos',
+      'perguntas da IA',
+    ]) {
+      expect(never).toContain(word);
+    }
+  });
+
+  it('carry the one/other plural pairs of the counter, the commitments row and the byline', () => {
+    expect(ptBR.share.countOne).toContain('{n} selecionada');
+    expect(ptBR.share.countOther).toContain('{n} selecionadas');
+    expect(ptBR.share.includeCommitmentsOne).toContain('(1)');
+    expect(ptBR.share.includeCommitmentsOther).toContain('({n})');
+    expect(ptBR.share.bylineOne).toContain('{n} nota');
+    expect(ptBR.share.bylineOther).toContain('{n} notas');
+    expect(ptBR.share.anonymous).toBe('Anônimo');
+    expect(ptBR.share.docTitle).toBe('Resumo para a sessão');
+  });
+
+  it('say that `Só texto` copies locally and creates no link (D-03)', () => {
+    expect(ptBR.share.modeHintText).toContain('Nenhum link é criado no servidor');
+    expect(ptBR.share.textCopied).toContain('Nenhum link foi criado no servidor');
+    expect(ptBR.share.copyText).toBe('Copiar texto do resumo');
+  });
+});
+
+describe('privacy strings', () => {
+  it('exist as the `privacy` resource with non-empty processors, terms and status blocks', () => {
+    expect(ptBR.privacy).toBeDefined();
+    for (const block of ['processors', 'terms', 'status'] as const) {
+      const entries = leaves(ptBR.privacy[block], `privacy.${block}`);
+      expect(entries.length, `privacy.${block} has no string`).toBeGreaterThan(0);
+      for (const [path, value] of entries) {
+        expect(value.trim().length, `empty string at ${path}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('carry the card title, the two exports and the typed erase word of D-05 / D-06', () => {
+    expect(ptBR.privacy.title).toBe('Privacidade e dados');
+    expect(ptBR.privacy.linksTitle).toBe('Links compartilhados ativos');
+    expect(ptBR.privacy.exportTitle).toBe('Exportar dados');
+    expect(ptBR.privacy.exportJson).toBe('Exportar JSON');
+    expect(ptBR.privacy.exportMarkdown).toBe('Exportar Markdown');
+    expect(ptBR.privacy.eraseOpen).toBe('Apagar todos os meus dados');
+    expect(ptBR.privacy.eraseDialogTitle).toBe('Apagar todos os meus dados?');
+    expect(ptBR.privacy.eraseFieldLabel).toBe('Digite APAGAR para confirmar');
+    expect(ptBR.privacy.eraseWord).toBe('APAGAR');
+    expect(ptBR.privacy.eraseKeeps).toBe('Fica: seu login e suas passkeys.');
+  });
+
+  it('name the three processors in order and link the three real ones to their privacy policies (PRV-04)', () => {
+    expect(ptBR.privacy.processors.storage).toBe('1. Armazenamento');
+    expect(ptBR.privacy.processors.stt).toBe('2. Transcrição de voz');
+    expect(ptBR.privacy.processors.ai).toBe('3. Inteligência artificial');
+    expect(ptBR.privacy.terms.groq).toBe('https://groq.com/privacy-policy/');
+    expect(ptBR.privacy.terms.openrouter).toBe('https://openrouter.ai/privacy');
+    expect(ptBR.privacy.terms.openai).toBe('https://openai.com/policies/privacy-policy/');
+    expect(ptBR.privacy.processors.privacyLink).toContain('{provider}');
+    expect(ptBR.privacy.processors.sttBody).toContain('{provider} · {model}');
+    expect(ptBR.privacy.processors.localNoLink).toContain('Nada sai do servidor');
+  });
+
+  it('carry the audio notice plural pair and the link validity lines', () => {
+    expect(ptBR.privacy.audioNoticeOne).toContain('1 áudio guardado');
+    expect(ptBR.privacy.audioNotice).toContain('{n} áudios guardados');
+    expect(ptBR.privacy.audioNotice).toContain('não entram no pacote de texto');
+    expect(ptBR.privacy.linkModeHours24).toContain('{date}');
+    expect(ptBR.privacy.linkModeSingle).toContain('ainda não aberto');
+    expect(ptBR.privacy.linkModeSingleOpen).toContain('{date}');
+    expect(ptBR.privacy.revoke).toBe('Revogar');
+  });
+});
+
+describe('settings strings', () => {
+  it('no longer carry the Phase 1 privacy placeholder: the card heading is privacy.title', () => {
+    // Every privacy string now lives in the `privacy` resource; `settings` keeps none of it
+    expect(Object.keys(ptBR.settings).filter((key) => /^privacy/.test(key))).toEqual([]);
+    expect(strings.privacy.title).toBe('Privacidade e dados');
+  });
+});

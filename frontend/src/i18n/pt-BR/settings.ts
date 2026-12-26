@@ -2,8 +2,6 @@
 const settings = {
   title: 'Ajustes',
   lede: 'Acesso, aparência e privacidade deste caderno.',
-  privacyTitle: 'Privacidade',
-  privacyNote: 'Exportar, apagar e ver para onde vai cada dado chegam em uma próxima fase.',
   passkeyAddedOn: 'Adicionada em {date}',
   appearance: {
     title: 'Aparência',

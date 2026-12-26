@@ -21,7 +21,7 @@ const STATUS: AiStatus = {
   local: false,
   zdr: true,
   consent: { given: false, at: null },
-  stt: { provider: 'groq', local: false },
+  stt: { provider: 'groq', model: 'whisper-large-v3-turbo', local: false },
 };
 
 /** The same status once the patient authorized the AI. */
