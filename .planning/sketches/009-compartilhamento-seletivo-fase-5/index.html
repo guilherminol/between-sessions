@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Sketch 009 — Compartilhamento Seletivo e Privacidade (Fase 5) · Claro e Cacau</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  /* ============ 1. Page chrome (neutral; the phones carry the themes) ============ */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #ECEAE6; color: #2A2622; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.45; }
+  body { min-height: 100vh; }
+  .shell { max-width: 2100px; margin: 0 auto; padding: 18px 16px 0; }
+  .shell h1 { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif; font-size: 22px; font-weight: 600; line-height: 1.25; }
+  .lede { font-size: 13px; color: #5E564D; margin: 4px 0 14px; max-width: 900px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; background: #E6E2DB; border: 1px solid #D8D2C8; font-size: 12.5px; color: #3E3831; }
+  .bar strong { color: #26221E; }
+  .theme-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: #E3E0DA; border: 1px solid #C9C2B7; }
+  .theme-switch button { border: 1px solid transparent; background: transparent; color: #5E564D; padding: 6px 12px; min-height: 32px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+  .theme-switch button:hover { color: #26221E; }
+  .theme-switch button.active { background: #FAF8F4; color: #26221E; border-color: #C9C2B7; }
+  .theme-switch button[data-theme-value="dark"].active { background: #31221C; color: #F5EDE3; border-color: #4E382E; }
+  .pick { border: none; background: #8E5238; color: #FFFDF9; font-size: 12px; font-weight: 600; padding: 8px 14px; min-height: 36px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background 0.15s ease; }
+  .pick:hover { background: #75422C; }
+  .toast { display: none; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background: #F5EAE4; border: 1px solid #DFC5B8; color: #5C3220; font-size: 12.5px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tabs button { border: 1px solid transparent; background: #E3E0DA; color: #5E564D; padding: 8px 14px; min-height: 36px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+  .tabs button:hover { color: #26221E; }
+  .tabs button.active { background: #FAF8F4; color: #26221E; border-color: #C9C2B7; }
+  .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px; }
+
+  /* ============ 2. Phone frame (390 px PWA viewport; `.narrow` = 360 px) ============ */
+  .figure { display: flex; flex-direction: column; }
+  .phone-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 390px; margin: 0 auto 8px; font-size: 12px; font-weight: 600; color: #3E3831; }
+  .mini-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: #E3E0DA; border: 1px solid #D4CFC6; }
+  .mini-seg button { border: 1px solid transparent; background: transparent; color: #5E564D; padding: 4px 8px; min-height: 28px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+  .mini-seg button.active { background: #FAF8F4; color: #26221E; border-color: #C9C2B7; }
+  .phone { position: relative; width: 390px; border-radius: 46px; padding: 11px; background: #15120F; box-shadow: 0 24px 48px rgba(30,22,16,0.28), inset 0 0 0 2px #2E2823; color-scheme: dark;
+    --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif; --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --radius-sm: 6px; --radius-md: 12px; --radius-lg: 18px; --radius-full: 9999px;
+    font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-wrap: anywhere; }
+  .phone[data-theme="light"] { color-scheme: light; }
+  .phone *, .phone *::before, .phone *::after { box-sizing: border-box; }
+  :where(.phone button, .phone input, .phone textarea) { font: inherit; color: inherit; }
+  .phone button { cursor: pointer; }
+  .phone button:disabled { cursor: default; }
+  .phone :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .screen { position: relative; height: 800px; border-radius: 36px; overflow: hidden; background: var(--color-bg); color: var(--color-text); display: flex; flex-direction: column; }
+  .statusbar { flex: none; display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 26px; font-size: 13.5px; font-weight: 600; color: var(--color-text); background: var(--color-bg); position: relative; z-index: 2; }
+  .statusbar .island { position: absolute; left: 50%; top: 10px; width: 112px; height: 32px; margin-left: -56px; border-radius: 20px; background: #000; }
+  .statusbar .icons i { display: inline-block; width: 16px; height: 11px; border: 1.5px solid currentColor; border-radius: 3px; opacity: .9; }
+  .scroll { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
+  #stage.narrow .phone, #stage.narrow .phone-cap { width: 360px; }
+
+  /* ============ 3. Tokens — literal copies of themes/default.css (light) and themes/dark-cacau.css (dark) ============ */
+  [data-theme='light'] {
+    --color-bg: #F7F4EE; --color-surface: #FFFDF9; --color-surface-subtle: #EFE9DF; --color-border: #E5DDD0; --color-card-border: #E5DDD0; --color-border-strong: #8E8274;
+    --color-text: #26221E; --color-text-muted: #6E655B; --color-primary: #8E5238; --color-primary-hover: #75422C; --color-on-primary: #FFFDF9; --color-primary-soft: #F5EAE4; --color-primary-text: #7A432C;
+    --color-secondary-soft: #EAF1EC; --color-secondary-text: #3F6352; --color-success: #3F6A58; --color-warning: #A67532; --color-danger: #A94B3E; --color-danger-soft: #F6E6E2; --scrim: rgb(38 34 30 / 0.38);
+  }
+  [data-theme='dark'] {
+    --color-bg: #231714; --color-surface: #31221C; --color-surface-subtle: #3E2B24; --color-border: #4E382E; --color-card-border: #4E382E; --color-border-strong: #8A6D5A;
+    --color-text: #F5EDE3; --color-text-muted: #C0AE9E; --color-primary: #E3A75B; --color-primary-hover: #EFB66E; --color-on-primary: #231714; --color-primary-soft: #46301F; --color-primary-text: #F0C58C;
+    --color-secondary-soft: #31392C; --color-secondary-text: #C2D2B2; --color-success: #A6C9A0; --color-warning: #E8B96C; --color-danger: #F09C8E; --color-danger-soft: #46261F; --scrim: rgb(0 0 0 / 0.55);
+  }
+
+  /* ============ 4. App components (same class names as frontend/src; tokens only) ============ */
+  .app-shell { display: flex; flex-direction: column; min-height: 100%; }
+  .app-header { padding: var(--space-2) 20px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .app-header__brand { font-family: var(--font-serif); font-size: 20px; font-weight: 400; color: var(--color-text); line-height: 1.3; }
+  .app-header__date { font-size: 12px; color: var(--color-text-muted); }
+  .app-content { flex: 1; padding: var(--space-2) 18px calc(var(--space-6) + 72px + 12px); }
+  .bottom-tabs { position: absolute; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); padding: var(--space-1) var(--space-2) 18px; background: var(--color-surface); border-top: 1px solid var(--color-border); }
+  .btab { background: transparent; border: 1px solid transparent; padding: 7px var(--space-1); min-height: 44px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--color-text-muted); text-align: center; transition: background 0.15s ease, color 0.15s ease; }
+  .btab:hover { color: var(--color-text); }
+  .btab.active { color: var(--color-primary-text); background: var(--color-primary-soft); border-color: var(--color-primary-soft); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); padding: 10px var(--space-3); border-radius: var(--radius-full); font-size: 12px; font-weight: 600; line-height: 1.4; min-height: 44px; white-space: nowrap; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+  .btn:disabled { opacity: 0.45; }
+  .btn[aria-busy="true"] { opacity: 0.7; }
+  .btn--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+  .btn--primary:not(:disabled):hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+  .btn--secondary { background: var(--color-bg); border-color: var(--color-border); color: var(--color-text-muted); }
+  .btn--secondary:not(:disabled):hover { color: var(--color-text); border-color: var(--color-text-muted); }
+  [data-theme='dark'] .btn--secondary { border-color: var(--color-border-strong); }
+  .btn--danger { background: var(--color-danger); border-color: var(--color-danger); color: var(--color-bg); }
+  .btn--danger:not(:disabled):hover { filter: brightness(0.95); }
+  .text-btn { border: none; background: transparent; font-size: 12px; font-weight: 600; color: var(--color-primary-text); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); min-height: 44px; transition: opacity 0.15s ease; }
+  .text-btn:hover { opacity: 0.8; }
+  .text-btn--muted { color: var(--color-text-muted); }
+  .text-btn--danger { color: var(--color-danger); }
+  .ed-note { background: var(--color-surface); border: 1px solid var(--color-card-border); border-radius: var(--radius-lg); padding: 15px 16px; margin-bottom: 10px; }
+  .ed-date { font-size: 12px; color: var(--color-text-muted); display: flex; justify-content: space-between; gap: var(--space-2); margin-bottom: 5px; }
+  .ed-date__chips { display: inline-flex; gap: var(--space-1); align-items: center; }
+  .ed-title { font-family: var(--font-serif); font-size: 17px; font-weight: 600; line-height: 1.3; margin-bottom: 5px; }
+  .ed-text { font-size: 15px; color: var(--color-text); line-height: 1.5; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tag-warm { background: var(--color-secondary-soft); color: var(--color-secondary-text); padding: 2px 8px; border-radius: var(--radius-full); font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .ed-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-2); }
+  .ed-tags .tag-warm { font-size: 11px; }
+  .hint { font-size: 12.5px; color: var(--color-text-muted); line-height: 1.5; text-align: center; }
+  .section-label { font-size: 12px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; padding: 3px; border-radius: 14px; background: var(--color-surface-subtle); border: 1px solid var(--color-border-strong); }
+  .seg--3 { grid-template-columns: repeat(3, 1fr); }
+  .seg button { border: 1px solid transparent; background: transparent; color: var(--color-text-muted); min-height: 44px; padding: 0 6px; border-radius: 11px; font-size: 13px; font-weight: 600; transition: all 0.15s ease; }
+  .seg button:hover { color: var(--color-text); }
+  .seg button[aria-checked="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+  .ai-note { font-size: 12px; color: var(--color-text-muted); line-height: 1.5; }
+  .hidden { display: none !important; }
+
+  /* Note sheet shell (Sketch 003 A+C) — the share sheet reuses it */
+  .ns { position: absolute; inset: 0; background: var(--color-bg); display: flex; flex-direction: column; z-index: 30; }
+  .ns__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 14px; border-bottom: 1px solid var(--color-border); background: var(--color-bg); }
+  .ns__back { border: none; background: transparent; color: var(--color-primary-text); font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 var(--space-2); border-radius: var(--radius-sm); }
+  .ns__body { flex: 1; overflow-y: auto; padding: var(--space-4) 18px var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--color-border-strong); background: var(--color-bg); color: var(--color-text); font-size: 12px; font-weight: 600; padding: 0 12px; min-height: 36px; border-radius: var(--radius-full); }
+  .agenda-item { display: block; width: 100%; text-align: left; font-family: var(--font-sans); color: var(--color-text); }
+  .agenda-item .ed-title { display: block; }
+  .agenda-item:hover { border-color: var(--color-border-strong); }
+  .commit { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; font-size: 14px; line-height: 1.5; }
+  .commit input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--color-primary); flex: none; }
+  .commit--done span { text-decoration: line-through; color: var(--color-text-muted); }
+  .confirm { display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-danger-soft); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
+  .confirm p { font-size: 14px; line-height: 1.5; color: var(--color-text); }
+  .confirm__title { font-weight: 600; }
+  .confirm__row { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
+  /* Crisis block (Sketch 008 C9): factual, discreet, no advice */
+  .crisis { display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-surface-subtle); border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); padding: var(--space-4); }
+  .crisis__title { font-family: var(--font-serif); font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .crisis__body { font-size: 14.5px; line-height: 1.6; }
+  .crisis__body a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary-text); font-weight: 600; }
+  .crisis__body p + p { margin-top: var(--space-2); }
+
+  /* ============ 5. Phase 5 · Compartilhamento seletivo e privacidade ============ */
+  /* Pauta entry (D-01) */
+  .share-entry { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0 var(--space-1); }
+  .share-entry .hint { text-align: left; flex: 1 1 160px; }
+  /* The two-step sheet */
+  .sh__stepper { display: flex; gap: 6px; padding: var(--space-2) 18px 0; list-style: none; }
+  .sh__step { flex: 1; text-align: center; font-size: 11px; font-weight: 600; color: var(--color-text-muted); padding: 6px 8px; border-radius: var(--radius-full); border: 1px solid var(--color-border); background: var(--color-bg); }
+  .sh__step[aria-current="step"] { color: var(--color-primary-text); background: var(--color-primary-soft); border-color: var(--color-primary-soft); }
+  .sh__title { font-family: var(--font-serif); font-size: 22px; font-weight: 600; line-height: 1.25; }
+  .sh__count { font-size: 13px; color: var(--color-text-muted); }
+  .sh__group { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+  .sh__row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); cursor: pointer; }
+  .sh__row:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-soft); }
+  .sh__row input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--color-primary); flex: none; }
+  .sh__row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .sh__row-text b { font-family: var(--font-serif); font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .sh__row-text small { font-size: 12px; color: var(--color-text-muted); }
+  .sh__row--wide { width: 100%; text-align: left; }
+  .sh__search { width: 100%; border: 1px solid var(--color-border-strong); background: var(--color-bg); color: var(--color-text); padding: 0 var(--space-3); border-radius: var(--radius-md); font-size: 15px; min-height: 44px; }
+  .sh__search::placeholder { color: var(--color-text-muted); }
+  .sh__commit-list { list-style: none; display: flex; flex-direction: column; gap: 2px; padding: 0 12px 10px 42px; font-size: 14px; line-height: 1.5; color: var(--color-text-muted); }
+  .sh__foot { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) 18px 26px; border-top: 1px solid var(--color-border); background: var(--color-surface); }
+  .sh__foot .hint { text-align: left; }
+  .sh__foot .btn { width: 100%; }
+  /* The preview document (D-02): the therapist's card itself */
+  .sh__preview-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .doc { display: flex; flex-direction: column; gap: var(--space-3); background: var(--color-surface); border: 1px solid var(--color-card-border); border-radius: var(--radius-lg); padding: var(--space-4); }
+  .doc__eyebrow { font-size: 11px; font-weight: 600; color: var(--color-primary-text); text-transform: uppercase; letter-spacing: 0.08em; }
+  .doc__title { font-family: var(--font-serif); font-size: 22px; font-weight: 600; line-height: 1.25; }
+  .doc__by { font-size: 12.5px; color: var(--color-text-muted); }
+  .doc__intro textarea { width: 100%; border: 1px solid var(--color-border-strong); background: var(--color-bg); color: var(--color-text); padding: var(--space-3); border-radius: var(--radius-md); font-family: var(--font-serif); font-size: 15.5px; line-height: 1.55; min-height: 92px; resize: vertical; }
+  .doc__intro textarea::placeholder { color: var(--color-text-muted); }
+  .sh__opening { display: flex; flex-direction: column; gap: var(--space-1); }
+  .sh__opening .btn { align-self: flex-start; min-height: 44px; padding: 8px var(--space-3); }
+  .sh__opening .btn:disabled { opacity: 0.45; }
+  .doc__note { display: flex; flex-direction: column; gap: 3px; padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+  .doc__note h3 { font-family: var(--font-serif); font-size: 16px; font-weight: 600; line-height: 1.3; }
+  .doc__date { font-size: 12px; color: var(--color-text-muted); }
+  .doc__body { font-family: var(--font-serif); font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+  .doc__commit { padding-top: var(--space-3); border-top: 1px solid var(--color-border); display: flex; flex-direction: column; gap: var(--space-2); }
+  .doc__commit ol { padding-left: 20px; font-size: 15px; line-height: 1.6; }
+  .sh__modes { border: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: 0; margin: 0; min-width: 0; }
+  .sh__modes legend { font-size: 12px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: var(--space-2); }
+  .sh__modes .hint { text-align: left; }
+  .sh__field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--color-text-muted); }
+  .sh__field input { border: 1px solid var(--color-border-strong); background: var(--color-bg); color: var(--color-text); padding: 0 var(--space-3); border-radius: var(--radius-md); font-size: 15px; min-height: 44px; }
+  .sh__field small { font-size: 12px; color: var(--color-text-muted); }
+  .sh__cta { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: var(--space-2); }
+  .sh__cta .btn--primary { width: 100%; }
+  .sh__cta-note { font-size: 13px; color: var(--color-text-muted); }
+  /* Link box (Sketch 005 A): copy in one tap, revoke on its own row */
+  .linkbox { display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-secondary-soft); border: 1px solid var(--color-secondary-text); border-radius: 14px; padding: var(--space-3); color: var(--color-secondary-text); }
+  .linkbox__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); font-size: 13px; flex-wrap: wrap; }
+  .linkbox__head span { font-size: 12px; font-weight: 600; }
+  .linkbox__row { display: flex; align-items: center; gap: var(--space-2); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; padding: 6px 6px 6px 10px; color: var(--color-text); }
+  .linkbox__url { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .linkbox__row .btn { flex: none; min-height: 44px; padding: 0 12px; }
+  .linkbox__row .btn.is-copied { background: var(--color-success); border-color: var(--color-success); color: var(--color-bg); }
+  .linkbox__meta { font-size: 12px; color: var(--color-secondary-text); }
+  .sh__revoke-row { display: flex; justify-content: flex-start; padding-top: var(--space-2); border-top: 1px dashed var(--color-border-strong); }
+  .sh__revoked { background: var(--color-danger-soft); border-radius: var(--radius-md); padding: 10px 12px; font-size: 13px; line-height: 1.5; color: var(--color-text); }
+  /* Public therapist page (D-04): a standalone document, no app chrome */
+  .pub { flex: 1; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5) 20px var(--space-6); background: var(--color-bg); color: var(--color-text); }
+  .pub__eyebrow { font-size: 11px; font-weight: 600; color: var(--color-primary-text); text-transform: uppercase; letter-spacing: 0.08em; }
+  .pub__title { font-family: var(--font-serif); font-size: 26px; font-weight: 600; line-height: 1.2; }
+  .pub__by { font-size: 13px; color: var(--color-text-muted); margin-top: -8px; }
+  .pub__explain { font-size: 15px; line-height: 1.6; }
+  .pub__intro { font-family: var(--font-serif); font-size: 16px; line-height: 1.6; white-space: pre-wrap; }
+  .pub__note { display: flex; flex-direction: column; gap: 3px; padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+  .pub__note h2 { font-family: var(--font-serif); font-size: 18px; font-weight: 600; line-height: 1.3; }
+  .pub__date { font-size: 12px; color: var(--color-text-muted); }
+  .pub__body { font-family: var(--font-serif); font-size: 15.5px; line-height: 1.65; white-space: pre-wrap; }
+  .pub__commit { padding-top: var(--space-3); border-top: 1px solid var(--color-border); display: flex; flex-direction: column; gap: var(--space-2); }
+  .pub__commit h2 { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .pub__commit ol { padding-left: 20px; font-size: 15.5px; line-height: 1.6; }
+  .pub__foot { font-size: 12px; color: var(--color-text-muted); line-height: 1.5; padding-top: var(--space-3); border-top: 1px solid var(--color-border); margin-top: auto; }
+  .pub__form { display: flex; flex-direction: column; gap: var(--space-2); }
+  .pub__form .btn { width: 100%; }
+  .pub__state { display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-surface); border: 1px solid var(--color-card-border); border-radius: var(--radius-lg); padding: var(--space-4); }
+  .pub__state p { font-size: 14.5px; line-height: 1.6; }
+  /* Ajustes cards (Sketch 006 breathing) */
+  .set { display: flex; flex-direction: column; gap: var(--space-5); }
+  .card { background: var(--color-surface); border: 1px solid var(--color-card-border); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+  .card__title { font-family: var(--font-serif); font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .card__row { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); font-size: 14px; line-height: 1.5; padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
+  .card__row:first-of-type { border-top: 0; }
+  .card__row span { color: var(--color-text-muted); }
+  .card__row strong { font-weight: 600; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; color: var(--color-secondary-text); background: var(--color-secondary-soft); padding: 2px 8px; border-radius: var(--radius-full); white-space: normal; text-align: right; }
+  .badge--local { color: var(--color-primary-text); background: var(--color-primary-soft); }
+  .badge--muted { color: var(--color-text-muted); background: var(--color-surface-subtle); }
+  .card .hint { text-align: left; }
+  .card__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+  /* Privacidade e dados card (D-05…D-07) */
+  .priv { display: flex; flex-direction: column; gap: var(--space-3); }
+  .priv__block { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+  .priv__block:first-child { padding-top: 0; border-top: 0; }
+  .priv__link { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; font-size: 14px; line-height: 1.5; }
+  .priv__link > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .priv__link b { font-family: var(--font-serif); font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .priv__link small { font-size: 12px; color: var(--color-text-muted); }
+  .priv__link .text-btn { flex: none; }
+  .priv__notice { border-left: 3px solid var(--color-warning); background: var(--color-surface-subtle); border-radius: 0 10px 10px 0; padding: 8px 10px; font-size: 12.5px; line-height: 1.5; color: var(--color-text); }
+  .priv__link-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); color: var(--color-text); font-size: 14px; font-weight: 600; text-align: left; }
+  .priv__link-row i { font-style: normal; color: var(--color-text-muted); }
+  .priv__link-row:hover { border-color: var(--color-border-strong); }
+  .priv__done { font-size: 13px; color: var(--color-text); background: var(--color-surface-subtle); border-radius: var(--radius-md); padding: 10px 12px; line-height: 1.5; }
+  /* Transparency drawer */
+  .vs-root { position: absolute; inset: 0; z-index: 40; }
+  .vs-backdrop { position: absolute; inset: 0; background: var(--scrim); }
+  .vs-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--color-surface); border-top: 1px solid var(--color-border); border-radius: 22px 22px 0 0; padding: var(--space-3) var(--space-4) 26px; max-height: 86%; overflow-y: auto; box-shadow: 0 -12px 32px rgb(0 0 0 / 0.35); animation: up 0.22s ease-out; }
+  @keyframes up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .vs-handle { width: 38px; height: 4px; border-radius: var(--radius-full); background: var(--color-border-strong); margin: 0 auto var(--space-3); }
+  .vs-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+  .vs-heading { font-family: var(--font-serif); font-size: 16px; font-weight: 400; line-height: 1.35; color: var(--color-text); }
+  .proc { list-style: none; display: flex; flex-direction: column; }
+  .proc__item { display: flex; flex-direction: column; gap: 6px; padding: var(--space-3) 0; border-top: 1px solid var(--color-border); }
+  .proc__item:first-child { border-top: 0; }
+  .proc__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); flex-wrap: wrap; }
+  .proc__head b { font-family: var(--font-serif); font-size: 15px; font-weight: 600; }
+  .proc__item p { font-size: 13.5px; line-height: 1.55; }
+  .proc__meta { color: var(--color-text-muted); font-size: 12px !important; }
+  .proc__link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary-text); font-weight: 600; font-size: 13px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; align-self: flex-start; }
+  /* Erase dialog (D-06): type APAGAR to enable the destructive button */
+  .confirm--erase { background: var(--color-danger-soft); }
+  .confirm__field { font-size: 13px; color: var(--color-text); }
+  .confirm--erase input[type="text"] { display: block; width: 100%; margin-top: 6px; border: 1px solid var(--color-border-strong); background: var(--color-bg); color: var(--color-text); padding: 0 var(--space-3); border-radius: var(--radius-md); font-size: 15px; min-height: 44px; letter-spacing: 0.08em; }
+  .confirm--erase .btn--danger:disabled { opacity: 0.45; }
+
+  #tools { position: fixed; bottom: 12px; right: 12px; z-index: 9999; font-size: 12px; background: rgba(28,24,20,0.94); color: #F3ECE4; padding: 6px 10px; border-radius: 999px; }
+  #tools .inner { display: none; flex-wrap: wrap; gap: 6px 10px; padding: 6px 0 2px; align-items: center; }
+  #tools.open { border-radius: 10px; }
+  #tools.open .inner { display: flex; }
+  #tools button, #tools select { font-size: 12px; color: #F3ECE4; background: #3A302A; border: 1px solid #5C4C41; border-radius: 6px; padding: 4px 8px; min-height: 28px; cursor: pointer; }
+  #tools label { display: inline-flex; align-items: center; gap: 6px; }
+  #tools input { accent-color: #E3A75B; width: 16px; height: 16px; }
+  #stage.tall .screen { height: auto; }
+  #stage.tall .scroll, #stage.tall .ns__body, #stage.tall .vs-sheet, #stage.tall .pub { overflow: visible; }
+  #stage.tall .app-content { padding-bottom: var(--space-4); }
+  #stage.tall .bottom-tabs, #stage.tall .sh__foot { position: static; }
+  #stage.tall .ns, #stage.tall .vs-root { position: static; }
+  @media (max-width: 440px) { .phone, .phone-cap { width: 100%; } .screen { height: 720px; } }
+  @media (prefers-reduced-motion: reduce) { .phone *, .vs-sheet { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <h1>Sketch 009 · Compartilhamento Seletivo e Privacidade (Fase 5)</h1>
+  <p class="lede">As superfícies da Fase 5 (decisões D-01…D-07 de <code>05-CONTEXT.md</code>) em largura de PWA (390 px; <strong>360 px</strong> com a ferramenta "Largura 360"), nos dois temas aprovados: o ponto de entrada <strong>Sessões › Pauta › Compartilhar seleção</strong>, o <strong>Passo 1</strong> (seleção: pauta atual no topo sem nada marcado, busca no caderno, combinados opcionais), o <strong>Passo 2</strong> (prévia exata de ~1 min, nota de abertura editável, <code>✦ Sintetizar abertura</code>, <code>Expira 24h | 1 leitura | Só texto</code>, apelido opcional, link com <code>✓ Link copiado!</code> e revogação separada), a <strong>página pública do terapeuta</strong> (clique humano <code>Abrir resumo</code>, aberta, expirada, consumida, revogada) e <strong>Ajustes › Privacidade e dados</strong> (links ativos, exportar JSON / Markdown, transparência dos 3 processadores, apagar tudo digitando <code>APAGAR</code>), com o cartão <strong>IA</strong> separado logo abaixo. Tokens idênticos aos do app. Nada é enviado: cada botão simula a resposta do servidor.</p>
+
+  <div class="bar">
+    <strong>Tema:</strong>
+    <div class="theme-switch" role="radiogroup" aria-label="Tema do sketch">
+      <button type="button" role="radio" aria-checked="true" data-theme-value="light" data-act="theme">Claro</button>
+      <button type="button" role="radio" aria-checked="false" data-theme-value="dark" data-act="theme">Cacau</button>
+    </div>
+    <span>Superfícies:</span>
+    <div class="tabs" role="group" aria-label="Superfícies">
+      <button type="button" class="active" data-surface="pauta" data-act="surface">1 · Pauta › Compartilhar</button>
+      <button type="button" data-surface="passo1" data-act="surface">2 · Passo 1 · Seleção</button>
+      <button type="button" data-surface="passo2" data-act="surface">3 · Passo 2 · Prévia e link</button>
+      <button type="button" data-surface="publico" data-act="surface">4 · Página do terapeuta</button>
+      <button type="button" data-surface="ajustes" data-act="surface">5 · Ajustes › Privacidade</button>
+      <button type="button" data-surface="all" data-act="surface">Todas</button>
+    </div>
+    <button type="button" class="pick" id="pick-btn" data-act="pick">Aprovar Sketch 009 ★</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <main id="stage" aria-live="polite"></main>
+</div>
+<div id="tools"><button type="button" id="tools-cap" aria-expanded="false">⚙ Ferramentas do sketch</button><div class="inner"><button type="button" id="tool-tall">Tela inteira (sem rolagem interna)</button><button type="button" id="tool-narrow" aria-pressed="false">Largura 360 px</button><select id="tool-theme" aria-label="Tema"><option value="light">Claro</option><option value="dark">Cacau</option></select><label><input type="checkbox" id="tool-crisis"> Simular sinal de crise no ✦ Sintetizar abertura</label><label><input type="checkbox" id="tool-noconsent"> Simular consentimento de IA revogado</label><label><input type="checkbox" id="tool-local"> Provedores locais (Whisper local + Ollama)</label><label><input type="checkbox" id="tool-audio" checked> Há áudios guardados (aviso no export)</label></div></div>
+
+<script>
+/* ---------- state (simulated backend; the "LLM" is canned data below) ---------- */
+const state = {
+  theme: 'light', surface: 'pauta',
+  consent: true, localProvider: false, crisis: false, keptAudio: true,
+  step: 1, selected: [], search: '', includeCommitments: false,
+  intro: '', opening: null, openingBusy: false, openingNotice: null,
+  mode: 'hours24', label: '', link: null, linkRevoked: false, revokeConfirm: false, copied: false, textCopied: false, generating: false,
+  publicState: 'gate',
+  links: [
+    { id: 1, label: 'Pauta de 26 de dez.', mode: 'hours24', meta: 'Expira em 25 dez. 22:41 · 0 leituras', revoked: false, confirm: false },
+    { id: 2, label: 'Pauta de 19 de dez.', mode: 'single_use', meta: '1 leitura · ainda não aberto', revoked: false, confirm: false },
+  ],
+  drawer: false, erase: false, eraseText: '', erased: false, busy: null,
+  notes: [
+    { id: 1, day: 'Hoje', date: '2026-12-26', short: '26 de dez.', source: 'voice', status: 'para_levar', title: 'Cena de série disparou busca por certeza', text: 'então tava vendo uma série ontem né e a personagem igual decidiu uma coisa rapidinho sem garantir tudo e eu fiquei pensando poxa eu nunca consigo agir assim porque eu preciso ter certeza absoluta de tudo antes e isso me trava demais… vale lembrar na sessão', tags: ['Ansiedade', 'Trabalho'] },
+    { id: 2, day: 'Hoje', date: '2026-12-26', short: '26 de dez.', source: 'text', status: 'para_levar', title: 'Culpa no domingo por tirar tempo próprio', text: 'Passei a semana na rotina e no domingo bateu culpa por descansar sozinho. Reparei que dificilmente deixo o dia passar sem produzir algo.', tags: ['Culpa'] },
+    { id: 3, day: 'Ontem', date: '2026-12-25', short: '25 de dez.', source: 'text', status: 'para_levar', title: 'Ansiedade antes da reunião de terça', text: 'Acordei com o peito apertado antecipando a fala do relatório. Passou depois do café, mas quero entender o que disparou.', tags: ['Ansiedade', 'Trabalho'] },
+    { id: 4, day: '15 dez', date: '2026-12-15', short: '15 de dez.', source: 'voice', status: 'rola', title: 'Duvidar de mim antes de agir', text: 'Antes de qualquer decisão eu listo os cenários ruins primeiro. A terapeuta perguntou de onde vem essa necessidade de garantia.', tags: ['Cansaço', 'Trabalho'] },
+    { id: 5, day: '9 dez', date: '2026-12-09', short: '9 de dez.', source: 'text', status: 'citado', title: 'Sono ruim depois de ver notícias', text: 'Três noites seguidas dormi mal depois do jornal da noite.', tags: ['Sono', 'Saúde'] },
+    { id: 6, day: '2 dez', date: '2026-12-02', short: '2 de dez.', source: 'text', status: 'nao_rolar', title: 'Perfeccionismo no projeto da firma', text: 'Refiz o slide quatro vezes. Ninguém percebeu a diferença.', tags: ['Trabalho'] },
+  ],
+  commitments: ['Pausar antes de responder no trabalho', 'Uma caminhada por lazer, sem meta', 'Dizer não a uma tarefa extra'],
+};
+/* Canned "LLM" output for ✦ Sintetizar abertura: 2–3 lines, first person, no advice */
+const AI = { opening: 'Essa semana reparei que a necessidade de certeza apareceu de novo antes de agir, e que o descanso ainda vem com culpa.\nQuero levar isso para a sessão.' };
+const PROVIDER = () => state.localProvider ? { name: 'Ollama (local)', badge: 'Local · nada sai do servidor', cls: 'badge--local', link: null } : { name: 'Groq API', badge: 'API externa · sem retenção (ZDR)', cls: '', link: ['Política de privacidade da Groq', 'https://groq.com/privacy-policy/'] };
+const STT = () => state.localProvider ? { name: 'Whisper local', badge: 'Local · nada sai do servidor', cls: 'badge--local', link: null } : { name: 'Groq API', badge: 'API externa · sem retenção (ZDR)', cls: '', link: ['Política de privacidade da Groq', 'https://groq.com/privacy-policy/'] };
+const byId = (id) => state.notes.find((n) => n.id === id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const agendaIds = () => state.notes.filter((n) => n.status === 'para_levar' || n.status === 'rola').map((n) => n.id);
+const otherNotes = () => state.notes.filter((n) => !(n.status === 'para_levar' || n.status === 'rola'));
+const searchHits = () => { const q = state.search.trim().toLowerCase(); return otherNotes().filter((n) => !q || (n.title + ' ' + n.text).toLowerCase().includes(q)); };
+const selectedNotes = () => state.selected.map(byId).filter(Boolean);
+let toastTimer = null;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3600); }
+const stage = document.getElementById('stage');
+
+/* ---------- templates ---------- */
+const statusbar = () => `<div class="statusbar" aria-hidden="true"><span>22:41</span><span class="island"></span><span class="icons"><i></i></span></div>`;
+const header = () => `<header class="app-header"><h1 class="app-header__brand">Entre Sessões</h1><p class="app-header__date">sábado, 26 de dezembro</p></header>`;
+const tabbar = (active) => `<nav class="bottom-tabs" aria-label="Navegação principal">${[['inbox', 'Caderno'], ['sessions', 'Sessões'], ['settings', 'Ajustes']].map(([t, l]) => `<button type="button" class="btab${t === active ? ' active' : ''}" data-act="tab" data-tab="${t}">${l}</button>`).join('')}</nav>`;
+const chipsOf = (n) => `<span class="ed-date__chips">${n.source === 'voice' ? `<span class="tag-warm">voz</span>` : ''}${n.status === 'para_levar' ? `<span class="tag-warm">Para levar</span>` : n.status === 'rola' ? `<span class="tag-warm">Rolou da #6</span>` : ''}</span>`;
+const noteButton = (n) => `<button type="button" class="ed-note agenda-item" data-act="open-note" data-id="${n.id}"><span class="ed-date" style="display:flex"><span>${n.day}</span>${chipsOf(n)}</span><span class="ed-title">${esc(n.title)}</span><span class="ed-text" style="display:-webkit-box">${esc(n.text)}</span>${n.tags.length ? `<span class="ed-tags" style="display:flex" aria-label="Tags">${n.tags.map((t) => `<span class="tag-warm">${esc(t)}</span>`).join('')}</span>` : ''}</button>`;
+
+/* ---------- 1 · Sessões › Pauta with the entry point (D-01) ---------- */
+function pautaScreen() {
+  const items = agendaIds().map(byId);
+  return `<div class="app-shell">${header()}<div class="scroll"><main class="app-content"><section class="sess" aria-label="Pauta" style="display:flex;flex-direction:column;gap:var(--space-3)">
+    <h2 style="font-family:var(--font-serif);font-size:22px;font-weight:600">Sessões</h2>
+    <div class="seg" role="radiogroup" aria-label="Painel">${[['pauta', 'Pauta'], ['tempo', 'Linha do tempo']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${v === 'pauta'}" data-act="seg" data-view="${v}">${l}</button>`).join('')}</div>
+    <div class="card" style="gap:var(--space-1)"><span class="agenda-head__num" style="font-family:var(--font-serif);font-size:24px;font-weight:600">Sessão #7</span><span class="ai-note">Próxima consulta: 7 de janeiro</span></div>
+    <div class="share-entry"><button type="button" class="btn btn--secondary" data-act="open-share">Compartilhar seleção</button><span class="hint">Só o que você escolher, por um link temporário.</span></div>
+    <section class="card" style="gap:var(--space-1)" aria-labelledby="commit-title"><h3 class="section-label" id="commit-title">Combinados da semana</h3>${state.commitments.map((c, i) => `<label class="commit${i === 1 ? ' commit--done' : ''}"><input type="checkbox" ${i === 1 ? 'checked' : ''} data-act="commit-toggle" data-id="${i}"><span>${esc(c)}</span></label>`).join('')}</section>
+    <div class="ai-row" style="display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center"><button type="button" class="btn btn--secondary" data-act="noop">✦ Agrupar por tema</button><span class="ai-note">Só visual: nenhuma nota é alterada.</span></div>
+    <section aria-labelledby="items-title"><h4 class="section-label" id="items-title">Para levar · ${items.filter((n) => n.status === 'para_levar').length}</h4><div style="display:flex;flex-direction:column;gap:var(--space-3);margin-top:var(--space-2)">${items.map(noteButton).join('')}</div></section>
+    <button type="button" class="btn btn--primary" style="align-self:stretch" data-act="noop">Fechar sessão</button>
+  </section></main></div>${tabbar('sessions')}</div>`;
+}
+
+/* ---------- 2 + 3 · The two-step sheet (D-01, D-02, D-03) ---------- */
+const stepper = () => `<ol class="sh__stepper" aria-label="Etapas"><li class="sh__step" ${state.step === 1 ? 'aria-current="step"' : ''}>1 Selecionar</li><li class="sh__step" ${state.step === 2 ? 'aria-current="step"' : ''}>2 Prévia e link</li></ol>`;
+const checkRow = (n, attrs = '') => `<label class="sh__row"><input type="checkbox" value="${n.id}" data-act="select" data-id="${n.id}" ${state.selected.includes(n.id) ? 'checked' : ''} ${attrs}><span class="sh__row-text"><b>${esc(n.title)}</b><small>${n.short} · ${n.tags.join(', ') || 'sem tags'}</small></span></label>`;
+function shareScreen() {
+  let body;
+  if (state.step === 1) {
+    const agenda = agendaIds().map(byId);
+    const hits = searchHits();
+    body = `<div><h2 class="sh__title">Compartilhar com o terapeuta</h2><p class="sh__count" role="status">${state.selected.length} selecionada${state.selected.length === 1 ? '' : 's'} · o restante fica só com você</p></div>
+      <section class="sh__group" aria-labelledby="p1-agenda"><h3 class="section-label" id="p1-agenda">Pauta atual</h3>${agenda.map((n) => checkRow(n)).join('')}</section>
+      <section class="sh__group" aria-labelledby="p1-other"><h3 class="section-label" id="p1-other">Outras notas do caderno</h3>
+        <input class="sh__search" type="search" aria-label="Buscar no caderno" placeholder="Buscar por título ou trecho…" value="${esc(state.search)}" data-act="search">
+        <div style="display:flex;flex-direction:column;gap:var(--space-2)">${hits.length ? hits.map((n) => checkRow(n)).join('') : '<p class="ai-note" role="status">Nenhuma nota encontrada.</p>'}</div></section>
+      <section class="sh__group" aria-labelledby="p1-commit"><h3 class="section-label" id="p1-commit">Combinados</h3>
+        <label class="sh__row"><input type="checkbox" data-act="include-commitments" ${state.includeCommitments ? 'checked' : ''}><span class="sh__row-text"><b>Incluir os combinados da última sessão (${state.commitments.length})</b><small>Opcional · desmarcado por padrão</small></span></label>
+        ${state.includeCommitments ? `<ol class="sh__commit-list" aria-label="Combinados que entram no resumo">${state.commitments.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}</section>`;
+  } else {
+    const n = state.selected.length;
+    body = `<div class="sh__preview-head"><span class="section-label">O que o terapeuta vai ler (~1 min)</span><button type="button" class="text-btn" data-act="edit-selection">Editar seleção</button></div>
+      <article class="doc" aria-label="Prévia do resumo">
+        <p class="doc__eyebrow">Resumo pré-sessão · 26 de dez.</p>
+        <h2 class="doc__title">Resumo para a sessão</h2>
+        <p class="doc__by">De ${state.label ? esc(state.label) : 'Anônimo'} · ${n} nota${n === 1 ? '' : 's'}</p>
+        <div class="doc__intro"><textarea aria-label="Nota de abertura (opcional, editável)" placeholder="Nota de abertura (opcional)…" data-act="intro">${esc(state.intro)}</textarea></div>
+        <div class="sh__opening">${state.crisis ? crisisBlock() : (state.consent
+          ? `<button type="button" class="btn btn--secondary" data-act="opening" ${state.openingBusy ? 'aria-busy="true"' : ''}>${state.openingBusy ? 'Sintetizando…' : '✦ Sintetizar abertura'}</button><span class="ai-note">2–3 linhas em primeira pessoa, só com o que você selecionou. Você pode editar ou apagar.</span>${state.openingNotice ? `<p class="ai-note" role="alert">${state.openingNotice === 'refused' ? 'A resposta veio fora do combinado e não foi mostrada. Tente de novo.' : 'Não foi possível concluir agora. Tente de novo.'}</p>` : ''}`
+          : `<button type="button" class="btn btn--secondary" data-act="opening" disabled>✦ Sintetizar abertura</button><p class="ai-note" role="alert">Autorize o uso de IA em Ajustes › IA para usar este recurso.</p>`)}</div>
+        ${selectedNotes().map((x) => `<section class="doc__note"><h3>${esc(x.title)}</h3><p class="doc__date">${x.short}${x.tags.length ? ' · ' + x.tags.join(', ') : ''}</p><div class="doc__body">${esc(x.text)}</div></section>`).join('')}
+        ${state.includeCommitments ? `<section class="doc__commit"><h3 class="section-label">Combinados da semana</h3><ol>${state.commitments.map((c) => `<li>${esc(c)}</li>`).join('')}</ol></section>` : ''}
+      </article>
+      <fieldset class="sh__modes"><legend>Validade do link</legend><div class="seg seg--3" role="radiogroup" aria-label="Validade do link">${[['hours24', 'Expira 24h'], ['single_use', '1 leitura'], ['text', 'Só texto']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${state.mode === v}" data-act="mode" data-mode="${v}">${l}</button>`).join('')}</div><p class="hint" id="pv-mode-hint">${state.mode === 'hours24' ? 'O link funciona por 24 horas, sem login, e pode ser revogado a qualquer momento.' : state.mode === 'single_use' ? 'O link abre uma única vez e para de funcionar depois.' : 'Copia o texto do resumo. Nenhum link é criado no servidor.'}</p></fieldset>
+      <label class="sh__field"><span>Apelido ou título (opcional)</span><input type="text" maxlength="40" autocomplete="off" aria-describedby="pv-label-hint" placeholder="Ex.: Guilherme" value="${esc(state.label)}" data-act="label"><small id="pv-label-hint">Fica anônimo se deixar vazio.</small></label>
+      ${ctaBlock()}`;
+  }
+  return `<div class="app-shell">${header()}<main class="app-content">${state.notes[2] ? noteButton(byId(3)) : ''}</main>${tabbar('sessions')}
+    <section class="ns" role="dialog" aria-modal="true" aria-label="${state.step === 1 ? 'Compartilhar com o terapeuta' : 'Prévia e link'}"><div class="ns__top"><button type="button" class="ns__back" data-act="${state.step === 2 ? 'back-step' : 'close-share'}">‹ Voltar</button><span class="pill">Privado por padrão</span></div>${stepper()}
+    <div class="ns__body">${body}</div>
+    ${state.step === 1 ? `<div class="sh__foot"><p class="hint">Nunca entram: texto bruto, texto original, áudios, rascunhos offline e perguntas da IA.</p><button type="button" class="btn btn--primary" data-act="to-preview" ${state.selected.length ? '' : 'disabled'}>Ver prévia</button></div>` : ''}
+    </section></div>`;
+}
+function ctaBlock() {
+  if (state.mode === 'text') {
+    return `<div class="sh__cta"><button type="button" class="btn btn--primary" data-act="copy-text">Copiar texto do resumo</button><p class="sh__cta-note" role="${state.textCopied ? 'status' : undefined}">${state.textCopied ? '✓ Texto copiado! Nenhum link foi criado no servidor.' : 'O texto formatado vai para a área de transferência. Nada é guardado.'}</p></div>`;
+  }
+  if (state.linkRevoked) {
+    return `<div class="sh__cta"><p class="sh__revoked" role="status">Link revogado. Quem tentar abrir verá apenas "Link revogado".</p><button type="button" class="btn btn--primary" data-act="generate" ${state.generating ? 'aria-busy="true"' : ''}>${state.generating ? 'Criando link…' : 'Criar novo link'}</button></div>`;
+  }
+  if (!state.link) {
+    return `<div class="sh__cta"><button type="button" class="btn btn--primary" data-act="generate" ${state.generating ? 'aria-busy="true"' : ''}>${state.generating ? 'Criando link…' : 'Criar link temporário'}</button><p class="sh__cta-note">Snapshot congelado agora: editar ou apagar uma nota depois não muda este link.</p></div>`;
+  }
+  const expiry = state.link.mode === 'hours24' ? 'expira em 27 dez. 22:41' : 'expira após 1 leitura';
+  return `<div class="linkbox" role="region" aria-label="Link temporário">
+      <div class="linkbox__head"><strong>Link temporário ativo</strong><span>${expiry}</span></div>
+      <div class="linkbox__row"><code class="linkbox__url">${esc(state.link.url)}</code><button type="button" class="btn btn--primary ${state.copied ? 'is-copied' : ''}" data-act="copy">${state.copied ? '✓ Copiado' : 'Copiar'}</button></div>
+      <p class="linkbox__meta" role="status">${state.copied ? '✓ Link copiado! Cole no WhatsApp ou no e-mail.' : 'Toque para copiar e colar no WhatsApp · 0 leituras'}</p>
+    </div>
+    <div class="sh__revoke-row">${state.revokeConfirm
+      ? `<div class="confirm" role="alertdialog" aria-labelledby="pv-revoke-title"><p class="confirm__title" id="pv-revoke-title">Revogar este link?</p><p>Quem tentar abrir verá apenas "Link revogado". Não dá para desfazer.</p><div class="confirm__row"><button type="button" class="btn btn--secondary" data-act="revoke-cancel">Cancelar</button><button type="button" class="btn btn--danger" data-act="revoke-confirm">Revogar link</button></div></div>`
+      : `<button type="button" class="text-btn text-btn--danger" data-act="revoke-link">Revogar link</button>`}</div>`;
+}
+function crisisBlock() {
+  return `<div class="crisis" role="region" aria-label="Um apoio agora"><h3 class="crisis__title">Um apoio agora</h3><div class="crisis__body"><p>Se você está pensando em se machucar, há gente disponível para conversar agora, de graça e em sigilo: <a href="tel:188">CVV · ligue 188</a> (24 horas, todos os dias).</p><p>Fale também com seu terapeuta ou com alguém de confiança. Este recurso não oferece aconselhamento.</p></div></div>`;
+}
+
+/* ---------- 4 · Public therapist page (D-04): no app chrome, no login ---------- */
+function publicDoc() {
+  const ids = state.selected.length ? state.selected : [1, 2];
+  const withCommitments = state.selected.length ? state.includeCommitments : true;
+  return { notes: ids.map(byId), commitments: withCommitments ? state.commitments : [], intro: state.intro || state.opening || '', label: state.label };
+}
+function publicScreen() {
+  const doc = publicDoc();
+  const by = `De ${doc.label ? esc(doc.label) : 'Anônimo'}`;
+  let main;
+  if (state.publicState === 'gate') {
+    const single = state.mode !== 'hours24' || !state.link ? state.mode === 'single_use' || !state.link : false;
+    main = `<header><p class="pub__eyebrow">Resumo pré-sessão · 26 de dez.</p><h1 class="pub__title">Resumo para a sessão</h1><p class="pub__by">${by}</p></header>
+      <p class="pub__explain">${single ? 'Este resumo foi compartilhado com você por um link de leitura única. Ele abre uma única vez: toque em Abrir resumo quando puder ler com calma.' : 'Este resumo foi compartilhado com você por um link temporário. Toque em Abrir resumo para ler.'}</p>
+      <form class="pub__form" data-act="public-form"><button type="button" class="btn btn--primary" data-act="open-public">Abrir resumo</button></form>
+      <p class="pub__foot">Enviado pelo app Entre Sessões. Nenhum login é necessário${single ? '; o link deixa de funcionar depois de aberto ou revogado' : '; o link expira ou é revogado por quem o criou'}.</p>`;
+  } else if (state.publicState === 'open') {
+    main = `<header><p class="pub__eyebrow">Resumo pré-sessão · 26 de dez.</p><h1 class="pub__title">Resumo para a sessão</h1><p class="pub__by">${by}</p></header>
+      ${doc.intro ? `<p class="pub__intro">${esc(doc.intro)}</p>` : ''}
+      ${doc.notes.map((n) => `<section class="pub__note"><h2>${esc(n.title)}</h2><p class="pub__date">${n.short}${n.tags.length ? ' · ' + n.tags.join(', ') : ''}</p><div class="pub__body">${esc(n.text)}</div></section>`).join('')}
+      ${doc.commitments.length ? `<section class="pub__commit"><h2>Combinados da semana</h2><ol>${doc.commitments.map((c) => `<li>${esc(c)}</li>`).join('')}</ol></section>` : ''}
+      <p class="pub__foot">${state.mode === 'single_use' || !state.link ? 'Link de leitura única · aberto agora. Este link não abre de novo.' : 'Este link expira em 27 dez. às 22:41.'} Enviado pelo app Entre Sessões.</p>`;
+  } else {
+    const copy = { expired: ['Este link expirou', 'O resumo não está mais disponível. Peça à pessoa um novo link, se precisar.'], consumed: ['Este resumo já foi aberto', 'Este link era de leitura única e já foi usado. Peça à pessoa um novo link, se precisar.'], revoked: ['Este link foi revogado', 'Quem criou o resumo cancelou o link. Fale com a pessoa, se precisar.'] }[state.publicState];
+    main = `<header><p class="pub__eyebrow">Resumo pré-sessão</p></header><div class="pub__state" role="status"><h1 class="pub__title">${copy[0]}</h1><p>${copy[1]}</p></div><p class="pub__foot">Enviado pelo app Entre Sessões.</p>`;
+  }
+  return `<main class="pub">${main}</main>`;
+}
+
+/* ---------- 5 · Ajustes › Privacidade e dados (D-05, D-06, D-07) + IA card below ---------- */
+function ajustesScreen() {
+  const p = PROVIDER();
+  const stt = STT();
+  const active = state.links.filter((l) => !l.revoked);
+  const linksBlock = active.length
+    ? active.map((l) => `<div class="priv__link"><div><b>${esc(l.label)}</b><small>${esc(l.meta)}</small></div>${l.confirm
+      ? `<div class="confirm" role="alertdialog" aria-labelledby="set-revoke-${l.id}"><p class="confirm__title" id="set-revoke-${l.id}">Revogar este link?</p><p>Quem tentar abrir verá apenas "Link revogado".</p><div class="confirm__row"><button type="button" class="btn btn--secondary" data-act="set-revoke-cancel" data-id="${l.id}">Cancelar</button><button type="button" class="btn btn--danger" data-act="set-revoke-confirm" data-id="${l.id}">Revogar</button></div></div>`
+      : `<button type="button" class="text-btn text-btn--danger" data-act="set-revoke" data-id="${l.id}">Revogar</button>`}</div>`).join('')
+    : '<p class="ai-note" role="status">Nenhum link ativo. Crie um em Sessões › Pauta › Compartilhar seleção.</p>';
+  const revoked = state.links.filter((l) => l.revoked);
+  const eraseBlock = state.erased
+    ? `<p class="priv__done" role="status">Dados apagados em 26 de dez. Sua conta e suas passkeys continuam.</p>`
+    : state.erase
+      ? `<div class="confirm confirm--erase" role="alertdialog" aria-labelledby="erase-dialog-title" aria-describedby="erase-dialog-body"><p class="confirm__title" id="erase-dialog-title">Apagar todos os meus dados?</p><div id="erase-dialog-body"><p>Remove notas, textos brutos e originais, tags, conexões, sessões, combinados, links compartilhados, áudios guardados, o consentimento de IA e os rascunhos deste celular.</p><p><strong>Fica:</strong> seu login e suas passkeys.</p><p>Não dá para desfazer.</p></div><label class="confirm__field" for="erase-input">Digite <strong>APAGAR</strong> para confirmar</label><input id="erase-input" type="text" autocomplete="off" spellcheck="false" value="${esc(state.eraseText)}" data-act="erase-input"><div class="confirm__row"><button type="button" class="btn btn--secondary" data-act="erase-cancel">Cancelar</button><button type="button" class="btn btn--danger" data-act="erase-confirm" ${state.eraseText === 'APAGAR' ? '' : 'disabled'}>Apagar tudo</button></div></div>`
+      : `<div class="card__actions"><button type="button" class="text-btn text-btn--danger" data-act="erase-open">Apagar todos os meus dados</button></div>`;
+  const drawer = state.drawer ? transparencyDrawer() : '';
+  return `<div class="app-shell">${header()}<div class="scroll"><main class="app-content"><section class="set" aria-label="Ajustes">
+    <h2 class="card__title">Ajustes</h2>
+    <section class="card" aria-labelledby="priv-title">
+      <h3 class="card__title" id="priv-title">Privacidade e dados</h3>
+      <div class="priv">
+        <section class="priv__block" aria-labelledby="priv-links-title"><h4 class="section-label" id="priv-links-title">Links compartilhados ativos</h4>${linksBlock}${revoked.length ? revoked.map((l) => `<div class="priv__link"><div><b>${esc(l.label)}</b><small>Revogado em 26 de dez.</small></div><span class="badge badge--muted">Revogado</span></div>`).join('') : ''}</section>
+        <section class="priv__block" aria-labelledby="priv-export-title"><h4 class="section-label" id="priv-export-title">Exportar dados</h4><p class="ai-note">Notas, textos brutos e originais, tags, conexões, sessões, combinados e consentimento. Sem senhas nem chaves.</p><div class="card__actions"><button type="button" class="btn btn--secondary" data-act="export-json">Exportar JSON</button><button type="button" class="btn btn--secondary" data-act="export-md">Exportar Markdown</button></div>${state.keptAudio ? `<p class="priv__notice" role="status">Você tem 2 áudios guardados. Arquivos de áudio não entram no pacote de texto.</p>` : ''}</section>
+        <section class="priv__block" aria-labelledby="priv-transp-title"><h4 class="section-label" id="priv-transp-title">Transparência</h4><p class="ai-note">Quem processa seus dados, o que fica aqui e o que sai.</p><button type="button" class="priv__link-row" data-act="open-transparency" aria-expanded="${state.drawer}">Quem processa seus dados <i aria-hidden="true">›</i></button></section>
+        <section class="priv__block" aria-labelledby="priv-erase-title"><h4 class="section-label" id="priv-erase-title">Apagar tudo</h4><p class="ai-note">Remove tudo, menos seu login e suas passkeys.</p>${eraseBlock}</section>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="ia-title"><h3 class="card__title" id="ia-title">Inteligência artificial</h3>
+      <div class="card__row"><span>Provedor de IA</span><strong>${p.name}<span class="badge ${p.cls}">${p.badge}</span></strong></div>
+      <div class="card__row"><span>Transcrição de voz</span><strong>${stt.name}<span class="badge ${stt.cls}">${stt.badge}</span></strong></div>
+      <div class="card__row"><span>Consentimento</span><strong>${state.consent ? 'Autorizado em 24 de dez.' : 'Revogado em 26 de dez.'}</strong></div>
+      <p class="hint">A IA só roda quando você pede. O consentimento é revogado aqui, separado dos links e dos dados.</p>
+      <div class="card__actions">${state.consent ? '<button type="button" class="text-btn text-btn--muted" data-act="noop">Revogar consentimento</button>' : '<button type="button" class="btn btn--primary" data-act="noop">Autorizar a IA</button>'}</div>
+    </section>
+    <section class="card" aria-labelledby="ap-title"><h3 class="card__title" id="ap-title">Aparência</h3><div class="seg" role="radiogroup" aria-label="Aparência"><button type="button" role="radio" aria-checked="true" data-act="noop">Automático</button><button type="button" role="radio" aria-checked="false" data-act="noop">Claro</button></div></section>
+  </main></div>${tabbar('settings')}${drawer}</div>`;
+}
+function transparencyDrawer() {
+  const p = PROVIDER();
+  const stt = STT();
+  const link = (prov) => prov.link ? `<a class="proc__link" href="${prov.link[1]}" target="_blank" rel="noopener noreferrer">${prov.link[0]}</a>` : '<p class="proc__meta">Nada sai do servidor: não há política externa para consultar.</p>';
+  return `<div class="vs-root"><div class="vs-backdrop" aria-hidden="true"></div><section class="vs-sheet" role="dialog" aria-modal="true" aria-label="Quem processa seus dados"><div class="vs-handle" aria-hidden="true"></div><div class="vs-head"><h2 class="vs-heading">Quem processa seus dados</h2><button type="button" class="ns__back" data-act="close-transparency">Fechar</button></div>
+    <ol class="proc" aria-label="Processadores">
+      <li class="proc__item"><div class="proc__head"><b>1. Armazenamento</b><span class="badge badge--local">Local · nada sai do servidor</span></div><p>Notas, textos, links e rascunhos ficam no seu servidor (VPS), num banco criptografado (SQLCipher). Áudios guardados são cifrados no disco em /data/audio.</p><p class="proc__meta">Retenção: até você apagar (Ajustes › Privacidade e dados).</p></li>
+      <li class="proc__item"><div class="proc__head"><b>2. Transcrição de voz</b><span class="badge ${stt.cls}">${stt.badge}</span></div><p>${stt.name} · ${state.localProvider ? 'whisper local' : 'whisper-large-v3-turbo'}. O áudio sai só quando você dita; o texto volta e o áudio é apagado (padrão).</p><p class="proc__meta">Retenção: ${state.localProvider ? 'nada sai do servidor' : 'sem retenção (ZDR) na conta; nada é usado para treinar'}.</p>${link(stt)}</li>
+      <li class="proc__item"><div class="proc__head"><b>3. Inteligência artificial</b><span class="badge ${p.cls}">${p.badge}</span></div><p>${p.name} · ${state.localProvider ? 'modelo local' : 'openai/gpt-oss-120b'}. Só roda quando você toca ✦, com o texto das notas envolvidas. O consentimento fica em Ajustes › IA.</p><p class="proc__meta">Retenção: ${state.localProvider ? 'nada sai do servidor' : 'sem retenção (ZDR); nada é usado para treinar'}.</p>${link(p)}</li>
+    </ol>
+    <p class="hint" style="text-align:left">Os links compartilhados só levam o que você selecionou, e expiram ou são revogados por você.</p>
+  </section></div>`;
+}
+
+/* ---------- render ---------- */
+function phone(surface) {
+  const caps = {
+    pauta: ['1 · Sessões › Pauta', ''],
+    passo1: ['2 · Passo 1 · Seleção', ''],
+    passo2: ['3 · Passo 2 · Prévia e link', `<div class="mini-seg" role="group" aria-label="Modo">${[['hours24', 'Expira 24h'], ['single_use', '1 leitura'], ['text', 'Só texto']].map(([v, l]) => `<button type="button" class="${state.mode === v ? 'active' : ''}" data-act="mode" data-mode="${v}">${l}</button>`).join('')}</div>`],
+    publico: ['4 · Página do terapeuta (sem login)', `<div class="mini-seg" role="group" aria-label="Estado">${[['gate', 'A abrir'], ['open', 'Aberto'], ['expired', 'Expirado'], ['consumed', 'Consumido'], ['revoked', 'Revogado']].map(([v, l]) => `<button type="button" class="${state.publicState === v ? 'active' : ''}" data-act="public-state" data-state="${v}">${l}</button>`).join('')}</div>`],
+    ajustes: ['5 · Ajustes › Privacidade e dados', `<div class="mini-seg" role="group" aria-label="Painel">${[['card', 'Cartão'], ['transparency', 'Transparência'], ['erase', 'Apagar tudo']].map(([v, l]) => `<button type="button" class="${(v === 'card' && !state.drawer && !state.erase) || (v === 'transparency' && state.drawer) || (v === 'erase' && state.erase) ? 'active' : ''}" data-act="ajustes-panel" data-panel="${v}">${l}</button>`).join('')}</div>`],
+  };
+  const screens = { pauta: pautaScreen, passo1: () => shareScreen(), passo2: () => shareScreen(), publico: publicScreen, ajustes: ajustesScreen };
+  const screen = surface === 'passo1' || surface === 'passo2' ? (() => { state.step = surface === 'passo1' ? 1 : 2; return shareScreen(); })() : screens[surface]();
+  return `<figure class="figure"><figcaption class="phone-cap"><span>${caps[surface][0]}</span>${caps[surface][1]}</figcaption><div class="phone" data-theme="${state.theme}" data-surface="${surface}"><div class="screen">${statusbar()}${screen}</div></div></figure>`;
+}
+function render() {
+  const list = state.surface === 'all' ? ['pauta', 'passo1', 'passo2', 'publico', 'ajustes'] : [state.surface];
+  stage.innerHTML = `<div class="row">${list.map(phone).join('')}</div>`;
+  document.querySelectorAll('.theme-switch button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeValue === state.theme)));
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.surface === state.surface));
+}
+function rerender() { render(); }
+function simulate(kind, ms, done) { state.busy = kind; state.openingBusy = kind === 'opening'; rerender(); setTimeout(() => { state.busy = null; state.openingBusy = false; done(); rerender(); }, ms); }
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  switch (el.dataset.act) {
+    case 'theme': state.theme = el.dataset.themeValue; render(); return;
+    case 'surface': state.surface = el.dataset.surface; state.step = el.dataset.surface === 'passo2' ? 2 : 1; render(); return;
+    case 'pick': toast('Sketch 009 aprovado ★ (simulação: o dono aprova pelo preview ao vivo).'); return;
+    case 'tab': state.surface = { inbox: 'pauta', settings: 'ajustes', sessions: 'pauta' }[el.dataset.tab]; render(); return;
+    case 'noop': case 'seg': return;
+    case 'open-note': toast('Abre a Folha da Nota (Fase 3) — fora deste sketch.'); return;
+    case 'commit-toggle': return;
+    case 'open-share': state.surface = 'passo1'; state.step = 1; render(); return;
+    case 'close-share': state.surface = 'pauta'; render(); return;
+    case 'select': { const id = Number(el.dataset.id); state.selected = el.checked ? [...new Set([...state.selected, id])] : state.selected.filter((x) => x !== id); render(); return; }
+    case 'search': return;
+    case 'include-commitments': state.includeCommitments = el.checked; render(); return;
+    case 'to-preview': if (!state.selected.length) return; state.surface = 'passo2'; state.step = 2; render(); return;
+    case 'edit-selection': case 'back-step': state.surface = 'passo1'; state.step = 1; render(); return;
+    case 'intro': return;
+    case 'label': return;
+    case 'opening': { if (state.openingBusy) return; state.openingNotice = null; simulate('opening', 900, () => { state.intro = AI.opening; state.opening = AI.opening; }); return; }
+    case 'mode': state.mode = el.dataset.mode; state.link = null; state.linkRevoked = false; state.copied = false; state.revokeConfirm = false; state.textCopied = false; render(); return;
+    case 'generate': if (state.generating) return; state.generating = true; state.copied = false; rerender(); setTimeout(() => { state.generating = false; state.link = { url: 'https://caderno.example/s/k9x2Q7vLm3RtY8uJc4ZnB1wEx5aHq0P_6iNdD', mode: state.mode }; state.linkRevoked = false; state.publicState = 'gate'; rerender(); }, 700); return;
+    case 'copy': state.copied = true; render(); toast('Link copiado para a área de transferência (simulação).'); return;
+    case 'copy-text': state.textCopied = true; render(); toast('Texto do resumo copiado (nenhum link foi criado).'); return;
+    case 'revoke-link': state.revokeConfirm = true; render(); return;
+    case 'revoke-cancel': state.revokeConfirm = false; render(); return;
+    case 'revoke-confirm': state.revokeConfirm = false; state.linkRevoked = true; state.link = null; render(); toast('Link revogado imediatamente.'); return;
+    case 'public-state': state.publicState = el.dataset.state; render(); return;
+    case 'open-public': state.publicState = 'open'; render(); return;
+    case 'ajustes-panel': { const p = el.dataset.panel; state.drawer = p === 'transparency'; state.erase = p === 'erase' && !state.erased; state.eraseText = ''; render(); return; }
+    case 'open-transparency': state.drawer = true; render(); return;
+    case 'close-transparency': state.drawer = false; render(); return;
+    case 'set-revoke': state.links = state.links.map((l) => ({ ...l, confirm: l.id === Number(el.dataset.id) })); render(); return;
+    case 'set-revoke-cancel': state.links = state.links.map((l) => ({ ...l, confirm: false })); render(); return;
+    case 'set-revoke-confirm': state.links = state.links.map((l) => (l.id === Number(el.dataset.id) ? { ...l, revoked: true, confirm: false } : l)); render(); toast('Link revogado. Quem tentar abrir verá "Link revogado".'); return;
+    case 'export-json': toast('Baixa entre-sessoes-2026-12-26.json (simulação).'); return;
+    case 'export-md': toast('Baixa entre-sessoes-2026-12-26.md (simulação).'); return;
+    case 'erase-open': state.erase = true; state.eraseText = ''; render(); return;
+    case 'erase-cancel': state.erase = false; state.eraseText = ''; render(); return;
+    case 'erase-input': return;
+    case 'erase-confirm': if (state.eraseText !== 'APAGAR') return; state.erased = true; state.erase = false; state.consent = false; state.links = state.links.map((l) => ({ ...l, revoked: true })); state.selected = []; state.link = null; state.intro = ''; state.opening = null; render(); toast('Dados apagados. Sua conta e suas passkeys continuam.'); return;
+    case 'public-form': return;
+  }
+});
+document.addEventListener('input', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  if (el.dataset.act === 'search') { state.search = el.value; const pos = el.selectionStart; render(); const next = document.querySelector('.phone[data-surface="passo1"] .sh__search, .phone .sh__search'); if (next) { next.focus(); next.setSelectionRange(pos, pos); } return; }
+  if (el.dataset.act === 'intro') { state.intro = el.value; return; }
+  if (el.dataset.act === 'label') { state.label = el.value; const pos = el.selectionStart; render(); const next = document.querySelector('.phone[data-surface="passo2"] .sh__field input, .phone .sh__field input'); if (next) { next.focus(); next.setSelectionRange(pos, pos); } return; }
+  if (el.dataset.act === 'erase-input') { state.eraseText = el.value; const pos = el.selectionStart; render(); const next = document.getElementById('erase-input'); if (next) { next.focus(); next.setSelectionRange(pos, pos); } return; }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (state.drawer) { state.drawer = false; rerender(); } else if (state.erase) { state.erase = false; state.eraseText = ''; rerender(); } return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-act="open-note"]')) { e.preventDefault(); e.target.click(); }
+});
+document.getElementById('tools-cap').addEventListener('click', () => { document.getElementById('tools').classList.toggle('open'); });
+document.addEventListener('click', (e) => { if (!e.target.closest('#tools')) document.getElementById('tools').classList.remove('open'); });
+document.getElementById('tool-theme').addEventListener('change', (e) => { state.theme = e.target.value; render(); });
+document.getElementById('tool-tall').addEventListener('click', () => stage.classList.toggle('tall'));
+document.getElementById('tool-narrow').addEventListener('click', (e) => { const on = stage.classList.toggle('narrow'); e.currentTarget.setAttribute('aria-pressed', String(on)); });
+document.getElementById('tool-crisis').addEventListener('change', (e) => { state.crisis = e.target.checked; if (state.surface !== 'all') { state.surface = 'passo2'; state.step = 2; } render(); });
+document.getElementById('tool-noconsent').addEventListener('change', (e) => { state.consent = !e.target.checked; if (state.surface !== 'all') { state.surface = 'passo2'; state.step = 2; } render(); });
+document.getElementById('tool-local').addEventListener('change', (e) => { state.localProvider = e.target.checked; render(); });
+document.getElementById('tool-audio').addEventListener('change', (e) => { state.keptAudio = e.target.checked; if (state.surface !== 'all') state.surface = 'ajustes'; render(); });
+render();
+</script>
+</body>
+</html>

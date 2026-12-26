@@ -148,4 +148,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-12-23*
-*Last updated: 2026-12-24 after the Phase 4 discussion (PRV-04/05 pulled into Phase 4 by D-06)*
+*Last updated: 2026-12-26 after the Phase 5 planning (SHR-01…04, ACC-02, PRV-01/02 and the PRV-04 transparency panel planned in Phase 5)*
