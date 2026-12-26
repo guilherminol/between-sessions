@@ -6,7 +6,7 @@ The project delivers the personal MVP of Between Sessions (Entre Sessões) in fi
 
 ## Milestones
 
-- 🚧 **v1.0 Personal MVP** - Phases 1-5 (Phases 1-2 merged into `main` on 2026-12-23 with the owner's approval after the real-phone validation on Android and the VPS deploy; the iPhone check of gate D-12 stays pending; Phase 3 executed locally on `gsd/phase-03-sessions-panel` (awaiting the real-phone check); Phases 4-5 not started)
+- 🚧 **v1.0 Personal MVP** - Phases 1-5 (Phases 1-2 merged into `main` on 2026-12-23 with the owner's approval after the real-phone validation on Android and the VPS deploy; the iPhone check of gate D-12 stays pending; Phase 3 executed and checked on the owner's Android; Phase 4 executed, polished (`✦ Reescrever`) and fast-forwarded into `main` on 2026-12-25 after the owner's phone check; Phase 5 planned on 2026-12-26 on `gsd/phase-05-selective-sharing-privacy`, awaiting the owner's review of Sketch 009 and the plans)
 - 📋 **v2.0 Therapist Space** - therapist accounts, per-note visibility and light two-way (planned, pending CFP review; not in this roadmap)
 
 ## Phases
@@ -127,7 +127,22 @@ Context: `04-CONTEXT.md`, `04-RESEARCH.md`, `04-VALIDATION.md`, `04-UI-SPEC.md` 
   3. The patient copies the link in one tap with `✓ Link copiado!` and revokes it from a visually separated control.
   4. The patient exports the full history (JSON and Markdown) and, separately, deletes everything permanently after a confirmation step.
   5. The provider transparency screen lists every processor (transcription, AI, storage) with retention terms and links to their terms, next to the Ajustes › IA card and the consent that Phase 4 already ships.
-**Plans**: TBD (defined after the complete Discuss of Phase 5 — open decisions: AI-assisted summary, consent wording)
+**Plans**: 8 plans in 3 waves, planned on 2026-12-26 on `gsd/phase-05-selective-sharing-privacy` after the owner's complete discussion (D-01…D-07 in `05-CONTEXT.md`) and Sketch 009 (Claro + Cacau, harness 151/151, axe 0, 44 px at 360 px); strict TDD in every task; no new package (D-11 informational). Independent plan-checker (3 iterations): 0 blockers, every actionable finding resolved; 5 advisory scope warnings (ADR-2629, estimates 1.2–1.5× the 100k smart-zone on 05-01 / 05-04 / 05-06 / 05-07 / 05-08, low confidence) left open for the owner. Wave 1 (`05-01` backend shares core ∥ `05-02` backend AI `opening` ∥ `05-03` frontend foundation), wave 2 (`05-04` backend public page ∥ `05-05` backend privacy ∥ `05-06` share sheet ∥ `05-07` privacy card), wave 3 (`05-08` e2e + axe + docs). Awaiting the owner's review of Sketch 009 and the plans before `/gsd-execute-phase 5`.
+Plans:
+**Wave 1**
+- [ ] 05-01-PLAN.md — Backend shares core: migration `0007_shares` (`shares` table), `ShareDocument` + `build_document` (the deterministic ~1-minute preview from note ids only, originals never enter), `app/share/{service,router}.py` (`POST /api/shares/preview`, `POST /api/shares` with a 256-bit `token_urlsafe(32)` token stored as SHA-256 and the absolute `url` in the create answer, `GET /api/shares` with the 7-day prune, `DELETE /api/shares/{id}`), the `resolve` / `consume` state machine (single use consumed exactly once), the empty `app/privacy/router.py` scaffold included in `main.py` — SHR-01, SHR-02, SHR-03, SHR-04 (wave 1)
+- [ ] 05-02-PLAN.md — Backend AI `opening` task: `POST /api/ai/share/opening` (`✦ Sintetizar abertura`) through the Phase 4 layers (consent 403, crisis pre-check on every selected note before any provider call, strict schema, `_validate_opening` with one retry → 422 `ai_output_refused`), the fake provider's `canned_opening`, adversarial rows — SHR-02, AIS-04, PRV-05 (wave 1)
+- [ ] 05-03-PLAN.md — Frontend foundation: `share.ts` + `privacy.ts` string modules (the Phase 1 privacy placeholder removed), the typed clients (`features/share/api.ts` incl. `synthesizeOpening` through `runAi`, `shareText.ts` with the clipboard fallback, `features/privacy/api.ts` with `downloadExport` / `eraseAll`), the PWA `navigateFallbackDenylist` entry for `/s/` — SHR-03, SHR-04, PRV-01, PRV-02, PRV-04 (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 05-04-PLAN.md — Backend public page: the five server-rendered HTML states (`gate_page`, `open_page`, expired / consumed / revoked / invalid) with `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`, both token sets under `prefers-color-scheme`, no JavaScript; `GET /s/{token}` (neutral metadata only) + `POST /s/{token}/open` (reveals the snapshot, consumes a single-use link); the per-IP rate limit, the `/s/` exclusion from the SPA fallback, the `uvicorn.access` token redaction, compose env — SHR-03, SHR-04, ACC-02 (wave 2)
+- [ ] 05-05-PLAN.md — Backend privacy: `GET /api/data` summary, `GET /api/data/export.json` and `GET /api/data/export.md` (every text incl. `raw_transcript` / `original_body`, no password hashes / WebAuthn / keys / audio), `POST /api/data/erase` with `{confirm: "APAGAR"}` removing every patient table and audio file while keeping `users` / `credentials` / `sessions` — PRV-01, PRV-02 (wave 2)
+- [ ] 05-06-PLAN.md — Frontend share sheet: `Compartilhar seleção` on the Pauta, the full-screen two-step sheet (step 1 selection: agenda on top unchecked, Caderno search, optional commitments; step 2: the document, the editable opening note with `✦ Sintetizar abertura`, `Expira 24h | 1 leitura | Só texto`, the alias, the link box with `✓ Link copiado!` and the separated confirmed revoke, `Só texto` without a server link) — SHR-01, SHR-02, SHR-03, SHR-04 (wave 2)
+- [ ] 05-07-PLAN.md — Frontend privacy card: Ajustes › Privacidade e dados (active links with the confirmed revoke, `Exportar JSON` / `Exportar Markdown` with the conditional audio notice, the transparency drawer of the three processors with badges and official links, the `APAGAR`-gated erase dialog that also clears IndexedDB and keeps the login), the IA card separate below — SHR-04, PRV-01, PRV-02, PRV-04 (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 05-08-PLAN.md — Integration: e2e `share.spec.ts` (entry → selection → preview → ✦ opening → modes → link → copy → public page in a cookie-less context → consumed / expired / revoked → `Só texto`), `privacy.spec.ts` (links, downloads, transparency, typed erase with the login surviving), `a11y-share.spec.ts` (axe in Claro and Cacau, 44 px at 360 px, the public page in both color schemes), full frontend and backend suites run blocking, README / STATE / ROADMAP / `.env.example` — all requirements (wave 3)
+Context: `05-CONTEXT.md`, `05-RESEARCH.md`, `05-VALIDATION.md`, `05-UI-SPEC.md` (from Sketch 009), `05-PATTERNS.md`
 **UI hint**: yes
 
 ## Progress
@@ -139,6 +154,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|-----------|----------------|--------|-----------|
 | 1. Foundation & Text Capture | v1.0 | 3/5 | In Progress | - |
 | 2. Voice Capture & Transcription | v1.0 | 4/5 | In Progress | - |
-| 3. Sessions Panel — Agenda, Timeline & Post-Session | v1.0 | 5/5 | Executed locally and checked on the owner's phone (second real-phone check open) | - |
-| 4. Contained AI — Organizer & Reflective Questions | v1.0 | 0/5 | Planned (awaiting the owner's review of Sketch 008 and the plans) | - |
-| 5. Selective Sharing & Privacy Controls | v1.0 | 0/TBD | Not started | - |
+| 3. Sessions Panel — Agenda, Timeline & Post-Session | v1.0 | 5/5 | Executed, merged into `main` and checked on the owner's phone (second real-phone check open) | - |
+| 4. Contained AI — Organizer & Reflective Questions | v1.0 | 5/5 | Executed and merged into `main` (2026-12-25); owner gate: VPS deploy + first real provider run | - |
+| 5. Selective Sharing & Privacy Controls | v1.0 | 0/8 | Planned (awaiting the owner's review of Sketch 009 and the plans) | - |

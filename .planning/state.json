@@ -11,7 +11,7 @@
     {
       "number": "2",
       "name": "Voice Capture & Transcription",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "3",
@@ -26,13 +26,14 @@
     {
       "number": "5",
       "name": "Selective Sharing & Privacy Controls",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 1 of 5 · executing"
+    "reason": "Phase 5 of 5 · executing"
   },
-  "updated_at": "2026-12-23T14:42:15.338Z"
+  "updated_at": "2026-12-26T18:55:29.037Z",
+  "last_updated": "2026-12-26T19:24:07.000Z"
 }
