@@ -78,7 +78,7 @@ Requirements: Docker with the Compose plugin, a hostname whose DNS points to you
    curl -fsS http://127.0.0.1:8080/api/health   # {"status":"ok","db":"ok"}
    ```
 
-4. Add the proxy site block from `deploy/Caddyfile.example` (or `deploy/nginx.conf.example`) pointing at `127.0.0.1:8080` and reload your proxy. Only the proxy reaches the app; the container publishes nothing else.
+4. Add the proxy site block from `deploy/Caddyfile.example` (or `deploy/nginx.conf.example`) pointing at `127.0.0.1:8080` and reload your proxy. Only the proxy reaches the app; the container publishes nothing else. The public share page of Phase 5 lives under `/s/` on the same process, so it needs no extra proxy rule.
 
 5. Open `https://<RP_ID>`, create your access with the setup secret and a password (10+ characters), optionally register a passkey with your phone's biometric, then add the app to your home screen.
 
@@ -144,6 +144,25 @@ Prompts and completions are never logged (only `task`, `provider`, `model`, `ela
 
 Env keys: `LLM_PROVIDER`, `LLM_MODEL`, `OPENROUTER_API_KEY` (only with `openrouter`), `OLLAMA_BASE_URL`, `LLM_TIMEOUT_SECONDS` (default 20), `AI_PROVIDER_ZDR` (default `true`, shown as "sem retenção" in Ajustes). `GROQ_API_KEY` is the transcription key, reused. `LLM_PROVIDER=fake` exists for the automated tests only and is refused in production.
 
+### Selective sharing & privacy (Phase 5)
+
+**Share only what you choose.** `Compartilhar seleção` on Sessões › Pauta opens a two-step sheet. Step 1 lists the current agenda on top with nothing checked, a search over the whole Caderno (FTS5) to include any other note, and an optional, unchecked block with the commitments of the last session; `Texto bruto`, `Texto original`, audio, offline drafts and the AI's questions never enter a share. Step 2 is the therapist's card itself: the selected notes exactly as they are on the server at that moment (a deterministic document — the same object the public page renders), an optional opening note you write yourself or fill with `✦ Sintetizar abertura` (2–3 editable lines through the Phase 4 consent door and guardrails; a crisis signal among the selected notes answers only the CVV block and the share itself keeps working), and an optional alias — `De Anônimo` when left empty.
+
+**Three modes** (Sketch 005): `Expira 24h` (the link works for 24 hours, as many opens as you like), `1 leitura` (the link opens exactly once) and `Só texto` (copies the formatted text to the clipboard; **no link is ever created on the server**). `Criar link temporário` freezes a snapshot — editing or deleting a note afterwards never changes a link already made — and shows the URL with `Copiar` (`✓ Link copiado!`) and `Revogar link` on its own row behind a confirmation. Ajustes › Privacidade e dados lists the active links with the same revoke.
+
+**The public page** (`/s/<token>`: server-rendered HTML, no JavaScript, no login). The token carries 256 bits of randomness and only its SHA-256 is stored. A plain `GET` — all a WhatsApp, Telegram or search-bot preview ever does — answers only the neutral card (`Resumo para a sessão`, `De Anônimo` or the alias, one sentence); the notes appear only after the human tap on `Abrir resumo` (a real `<form method="post">`), which is also what consumes a `1 leitura` link. Expired, already-opened, revoked and unknown links are four calm one-line pages that never show a note. Every answer carries `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow` and `Referrer-Policy: no-referrer`, sets no cookie, is rate-limited per IP, and the token never reaches the application's access log (`/s/[redacted]`).
+
+**Your data, in two files or gone.** Ajustes › Privacidade e dados has `Exportar JSON` and `Exportar Markdown` (`entre-sessoes-YYYY-MM-DD.json` / `.md`: every note with its raw transcript and kept original, tags, connections, sessions, commitments and the consent record — no password hashes, no keys, no WebAuthn data, no audio bytes; a notice says so when audio is kept). `Apagar todos os meus dados` is a dialog that requires typing `APAGAR`: it removes every note, transcript, original, tag, connection, session, commitment, share and encrypted audio file, the AI consent and the drafts on the phone, and **keeps the login and the passkeys** (no setup secret again). `Quem processa seus dados` opens the transparency drawer — storage (always on your server, SQLCipher), the active transcription and the active AI, each with what stays, what leaves, the retention and the official privacy policy link of the external provider — right above the IA card.
+
+**Deploy notes.** Migration `0007_shares` runs at startup (additive). `/s/` needs no new proxy rule: both examples forward every path to the one process. Two optional keys:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `PUBLIC_BASE_URL` | empty (= `APP_ORIGIN`) | Origin used to build the copied link; set it only if the public origin differs from the app origin. |
+| `SHARE_RATE_LIMIT_PER_MINUTE` | `30` | Requests per minute per client IP on `/s/*` (GET and POST together); the 31st answers `429`. |
+
+The app's uvicorn access log keeps method, status and client for `/s/[redacted]`. If you run Nginx, its **own** `access.log` still records the request line with the token: add `location /s/ { access_log off; proxy_pass http://127.0.0.1:8080; }` or drop `$request` from the log format so the proxy log matches the app's (Caddy logs nothing unless `log` is enabled).
+
 ## Privacy in this phase
 
 - Every note is stored in a single SQLite file encrypted as a whole by SQLCipher; the key lives only in `.env` (`DB_KEY`) and never in the image, the repository or logs. Changing your password never changes the key.
@@ -153,7 +172,9 @@ Env keys: `LLM_PROVIDER`, `LLM_MODEL`, `OPENROUTER_API_KEY` (only with `openrout
 - Kept audio is played through an authenticated route that decrypts it in memory per request (`206` range supported, never cached, never written to disk); "Apagar só o áudio" removes the file and its row while the note stays. Connections, sessions and commitments live in the same SQLCipher file; the `+ Conectar` suggestions are computed locally (shared tags, then the FTS5 rank) and never leave the server. Migration `0004_sessions_panel` adds three tables and two nullable columns (additive).
 - The appearance choice is kept only in the browser's `localStorage` on that device; a tiny external script (`/theme-init.js`, allowed by the `script-src 'self'` CSP) applies it, the `color-scheme` meta and the `theme-color` metas before the first paint, so no theme flashes.
 - Contained AI: the consent is a nullable timestamp on the user row (`users.ai_consent_at`, migration `0005_contained_ai`, additive); every `/api/ai/*` route answers `403 ai_consent_required` without it, and a revocation applies on the next call. The saved reflective questions live on the note (`notes.ai_questions`), inside the same SQLCipher file, and so does the kept original of a typed note (`notes.original_body`, migration `0006_note_original_body`, additive). Nothing AI is logged or cached, and a crisis text never reaches the provider.
-- Export, deletion controls and the provider transparency screen arrive in Phase 5.
+- Selective sharing (Phase 5): a share is a **frozen snapshot** (titles, bodies, dates, tags and commitments — no note ids, never a raw transcript, an original or audio) behind a 256-bit token of which only the SHA-256 is stored, in the same SQLCipher file (`shares`, migration `0007_shares`, additive). The public page answers a `GET` with neutral metadata only; the content is revealed by the `POST` of the `Abrir resumo` tap, with `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`, no cookies and a per-IP rate limit; the token is redacted from the access log, a link is a one-way hash (the list API never rebuilds it), and expiry or revocation invalidates it at once.
+- Export and deletion (Phase 5, LGPD art. 18): `Exportar JSON` / `Exportar Markdown` in Ajustes › Privacidade e dados carry every text — raw transcripts and kept originals included — plus tags, connections, sessions, commitments and the consent record, and never a password hash, a key, WebAuthn data or an audio byte. `Apagar todos os meus dados` (typing `APAGAR`) erases every patient table and every encrypted audio file on the server, then the drafts on the phone, while keeping the account and the passkeys; the erase is logged with counts only.
+- Transparency (Phase 5): `Quem processa seus dados` lists the three real processors of the instance — storage, the active transcription, the active AI — with what stays on the server, what leaves, the retention and the official policy link of each external provider, read from `/api/ai/status` (never a hard-coded provider name).
 
 ## License
 

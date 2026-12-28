@@ -1,4 +1,4 @@
-import { expect, loggedInPage, test } from './fixtures';
+import { at, expect, loggedInPage, seedNotes, test } from './fixtures';
 
 test('installable PWA: manifest, icons, iOS meta tags, service worker controlling the page, no /api caching', async ({
   browser,
@@ -76,5 +76,32 @@ test('installable PWA: manifest, icons, iOS meta tags, service worker controllin
   const apiDenied = page.waitForResponse((r) => r.url().includes('/api/notes'));
   await page.evaluate(() => fetch('/api/notes'));
   expect((await apiDenied).fromServiceWorker()).toBe(false);
+
+  // Phase 5 (plan 05-03 Task 3, denylist `/^\/s\//`; plan 05-04, `/s/` out of the SPA): in the
+  // owner's own browser — worker controlling the page — a share link is the public gate page the
+  // server answers, never the navigateFallback app shell; an unknown link is the invalid page.
+  const seeded = await seedNotes(page.request, [
+    { body: 'Cena de série disparou busca por certeza' },
+  ]);
+  const created = (await (
+    await page.request.post('/api/shares', {
+      data: { note_ids: [at(seeded, 0).id], include_commitments: false, mode: 'hours24' },
+    })
+  ).json()) as { id: number; url: string };
+  const navigation = page.waitForResponse((r) => r.url() === created.url);
+  await page.goto(created.url);
+  const gate = await navigation;
+  expect(gate.fromServiceWorker()).toBe(false);
+  expect(gate.headers()['content-type']).toContain('text/html');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Resumo para a sessão');
+  await expect(page.getByRole('button', { name: 'Abrir resumo' })).toBeVisible();
+  await expect(page.locator('#root')).toHaveCount(0); // the app shell's root element is absent
+  expect(page.url()).toBe(created.url); // no redirect into the app
+  const invalid = await page.request.get('/s/not-a-token');
+  expect(invalid.status()).toBe(404);
+  expect(await invalid.text()).toContain('Link inválido');
+  await page.goto('/s/not-a-token');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Link inválido');
+  await expect(page.locator('#root')).toHaveCount(0);
   await page.context().close();
 });

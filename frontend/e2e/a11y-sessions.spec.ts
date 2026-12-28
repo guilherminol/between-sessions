@@ -3,6 +3,7 @@ import {
   collectPageErrors,
   escapeRegExp,
   expect,
+  insideViewportWidth,
   loggedInPage,
   MICROPHONE_CONTEXT,
   noViolations,
@@ -37,6 +38,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('heading', { name: 'Sessão #1' }).waitFor();
     await expect(page.locator('html')).toHaveAttribute('data-appearance', colorScheme);
     await noViolations(page, `agenda (${colorScheme})`);
+
+    // Phase 5 (C1): the Pauta renders Compartilhar seleção — a ≥ 44 px target inside the 360 px
+    // viewport (D-10), then back to the 390 px of this spec's other surfaces
+    await page.setViewportSize({ width: 360, height: 780 });
+    await expect(page.getByRole('button', { name: 'Compartilhar seleção' })).toBeVisible();
+    await tapTargetsOfAtLeast44(page, `pauta share entry at 360 px (${colorScheme})`, [
+      '.share-entry .btn',
+    ]);
+    await insideViewportWidth(page, `pauta share entry at 360 px (${colorScheme})`, [
+      '.share-entry',
+      '.share-entry .btn',
+    ]);
+    await noViolations(page, `agenda with the share entry at 360 px (${colorScheme})`);
+    await page.setViewportSize({ width: 390, height: 844 });
 
     const item = page
       .getByRole('button', { name: new RegExp(escapeRegExp(at(NOTES, 0).split('\n')[0] ?? '')) })

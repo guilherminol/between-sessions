@@ -401,6 +401,7 @@ None — no external service, no mandatory key. Two optional keys below.
 
 - **The stack's limiter is process-wide and never reset:** a spec that loads `/s/…` more than 30 times within a minute from the single stack address gets 429. Raise `SHARE_RATE_LIMIT_PER_MINUTE` in `stackEnv` (`e2e/local-stack.ts`) or budget the `/s/` navigations across the specs.
 - **Opening the link:** `page.click('button[type="submit"]')` performs the real form POST (with `Origin` and `Sec-Fetch-Site: same-origin`). `page.request.post('/s/<token>/open')` also passes — the middleware only refuses a *present* foreign `Origin` or `Sec-Fetch-Site: cross-site`.
+  - **Correction (orchestrator, Phase 5 wave 3, 2026-12-28):** in a real browser that form POST carried `Origin: null`, not the page's origin — the page is served with `Referrer-Policy: no-referrer`, and the Fetch standard serializes `Origin` as `null` on a non-CORS request under that policy — so the middleware refused it (403) and `Abrir resumo` never worked from a browser; the API path passed because `fetch()` defaults to mode `cors`. Found by 05-08's `share.spec` (h)/(h3); fixed in commit `49457e2` (`Origin: null` accepted only together with `Sec-Fetch-Site: same-origin`, five backend rows in `test_share_public.py`).
 - **How to expire a share in the e2e** (the plan's requested note): update `expires_at` in the stack's DB file through the backend venv with the stack's environment — timestamps are naive UTC in the file, so any past instant expires the link:
 
   ```python

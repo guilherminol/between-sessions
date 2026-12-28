@@ -3,11 +3,21 @@ import {
   test as base,
   type APIRequestContext,
   type Browser,
+  type BrowserContext,
   type Page,
 } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { E2E_SETUP_SECRET, OWNER_PASSWORD, baseURL, resetLocalStack } from './local-stack';
+import {
+  E2E_SETUP_SECRET,
+  OWNER_PASSWORD,
+  baseURL,
+  resetLocalStack,
+  stackEnv,
+} from './local-stack';
 
 export { expect, OWNER_PASSWORD, E2E_SETUP_SECRET, baseURL };
 
@@ -82,11 +92,14 @@ export const test = base.extend({
 
 // --- Phase 2: fake microphone and device stores (plan 02-05) ------------------------------
 
+/** The fake microphone's WAV: also the bytes of a kept audio and of a fake transcription (Phase 5). */
+const TONE_WAV = fileURLToPath(new URL('./fixtures/pt-br-tone.wav', import.meta.url));
+
 /** Chromium's fake capture device: a real WAV file behind a granted microphone permission. */
 export const FAKE_MIC_ARGS = [
   '--use-fake-device-for-media-stream',
   '--use-fake-ui-for-media-stream',
-  `--use-file-for-fake-audio-capture=${fileURLToPath(new URL('./fixtures/pt-br-tone.wav', import.meta.url))}`,
+  `--use-file-for-fake-audio-capture=${TONE_WAV}`,
 ];
 
 type MicContext = {
@@ -151,21 +164,38 @@ export interface SeededNote {
   body: string;
   tags?: string[];
   occurredAt?: string;
+  /**
+   * Phase 5 (plan 05-08): a voice note — the fake STT transcribes the tone WAV through
+   * `POST /api/transcriptions` and the note keeps that raw transcript next to `body`.
+   */
+  voice?: boolean;
 }
 
-/** Text notes straight through the API (the first line becomes the title). */
+/** Notes straight through the API (the first line becomes the title); `voice` adds the raw transcript. */
 export async function seedNotes(
   request: import('@playwright/test').APIRequestContext,
   notes: SeededNote[],
 ): Promise<Array<{ id: number; title: string }>> {
   const created: Array<{ id: number; title: string }> = [];
   for (const [index, note] of notes.entries()) {
+    let voice: { source: 'voice'; raw_transcript: string } | undefined;
+    if (note.voice) {
+      const stt = await request.post('/api/transcriptions', {
+        multipart: {
+          file: { name: 'a.webm', mimeType: 'audio/webm', buffer: readFileSync(TONE_WAV) },
+          language: 'pt',
+        },
+      });
+      expect(stt.status(), `transcribe note ${index}`).toBe(200);
+      voice = { source: 'voice', raw_transcript: (await stt.json()).raw_transcript };
+    }
     const res = await request.post('/api/notes', {
       data: {
         body: note.body,
         client_id: `70000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
         occurred_at: note.occurredAt ?? `2026-12-2${index}T10:0${index}:00-03:00`,
         tags: note.tags ?? [],
+        ...voice,
       },
     });
     expect(res.status(), `seed note ${index}`).toBe(201);
@@ -302,4 +332,90 @@ export async function insideViewportWidth(
     );
   }, selectors);
   expect(outside, label).toEqual([]);
+}
+
+// --- Phase 5 (plan 05-08): the public share page, the share list, time travel ------------------
+
+/**
+ * A context without cookies, like the therapist's browser: no session, no service worker, no
+ * storage — the public page must work on its own (D-04, ACC-02).
+ */
+export async function publicContext(browser: Browser): Promise<BrowserContext> {
+  return browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+}
+
+/** Opens a share link as the therapist would: the server answers the HTML page, whose one `h1` names its state. */
+export async function openShareLink(page: Page, url: string): Promise<void> {
+  const res = await page.goto(url);
+  expect(res?.headers()['content-type'], 'the public page is HTML').toContain('text/html');
+  await page.getByRole('heading', { level: 1 }).waitFor();
+}
+
+/** `GET /api/shares` as a number: "Só texto creates nothing" is a length that does not move. */
+export async function shareCount(request: APIRequestContext): Promise<number> {
+  const res = await request.get('/api/shares');
+  expect(res.status()).toBe(200);
+  return ((await res.json()) as unknown[]).length;
+}
+
+const backendDir = fileURLToPath(new URL('../../backend', import.meta.url));
+
+/**
+ * Test-only time travel (05-RESEARCH.md "No analog found"): moves a link's `expires_at` into the
+ * past in the stack's SQLCipher file, through the backend venv's python and the app's own engine
+ * (`engine_factory` with the stack's DB_PATH / DB_KEY). Nothing in the application can age a link
+ * on demand; the spec needs the expired state without waiting 24 hours.
+ */
+export function expireShare(id: number): void {
+  const script = [
+    'import sys',
+    'from sqlalchemy import text',
+    'from app.config import get_settings',
+    'from app.db import engine_factory',
+    's = get_settings()',
+    'engine = engine_factory(s.db_path, s.db_key)',
+    'with engine.begin() as conn:',
+    "    conn.execute(text(\"UPDATE shares SET expires_at = '2000-01-01 00:00:00' WHERE id = :id\"), {'id': int(sys.argv[1])})",
+    'engine.dispose()',
+  ].join('\n');
+  execFileSync(path.join(backendDir, '.venv', 'bin', 'python'), ['-c', script, String(id)], {
+    cwd: backendDir,
+    env: stackEnv(false),
+    stdio: 'pipe',
+  });
+}
+
+/**
+ * Runs `action` (the tap on an export button) and waits for the browser's download (PRV-01):
+ * resolves with the suggested filename — it must start with `prefix` — and the file's text, so a
+ * spec can parse the JSON or read the Markdown the patient would open on a computer.
+ */
+export async function expectDownload(
+  page: Page,
+  prefix: string,
+  action: () => Promise<void>,
+): Promise<{ filename: string; text: string }> {
+  const [download] = await Promise.all([page.waitForEvent('download'), action()]);
+  const filename = download.suggestedFilename();
+  expect(filename, 'the suggested filename').toMatch(new RegExp(`^${escapeRegExp(prefix)}`));
+  const file = await download.path();
+  expect(file, 'the download completed').not.toBeNull();
+  return { filename, text: readFileSync(file ?? '', 'utf8') };
+}
+
+/**
+ * Keeps one audio on a note through the opt-in attach route (Phase 2 D-02): the server encrypts
+ * the bytes into `audioDir` (`.bin`) and the note answers `has_audio: true`. The fake provider
+ * never transcribes here; the MIME is the webm the app's own recorder would send.
+ */
+export async function seedKeptAudio(request: APIRequestContext, noteId: number): Promise<boolean> {
+  const res = await request.post(`/api/notes/${noteId}/audio`, {
+    multipart: {
+      file: { name: 'audio.webm', mimeType: 'audio/webm', buffer: readFileSync(TONE_WAV) },
+      mime: 'audio/webm',
+      duration_ms: '3000',
+    },
+  });
+  expect(res.status(), 'attach kept audio').toBe(201);
+  return ((await res.json()) as { has_audio: boolean }).has_audio;
 }
