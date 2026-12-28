@@ -20,7 +20,14 @@ class OriginCheckMiddleware:
             fetch_site = next(
                 (v.decode("latin-1") for k, v in headers if k == b"sec-fetch-site"), None
             )
-            if (origin is not None and origin not in self.allowed) or fetch_site == "cross-site":
+            # A page served with `Referrer-Policy: no-referrer` (the public therapist page) makes
+            # the browser serialize `Origin` as `null` on a form POST (Fetch, "append a request
+            # Origin header"). The browser's own Fetch Metadata — not scriptable — still attests
+            # the request is same-origin; every other `null` stays refused.
+            null_origin_attested = origin == "null" and fetch_site == "same-origin"
+            if (
+                origin is not None and origin not in self.allowed and not null_origin_attested
+            ) or fetch_site == "cross-site":
                 response = JSONResponse({"detail": "origin not allowed"}, status_code=403)
                 await response(scope, receive, send)
                 return

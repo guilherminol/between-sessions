@@ -18,6 +18,11 @@
   text-align: left;
 }
 
+/* The base `.btn` is 40 px outside the sheet / settings scopes: the entry is a 44 px target (D-10). */
+.share-entry .btn {
+  min-height: 44px;
+}
+
 /* ── Stepper (C2): two pills; the current one on the primary soft palette ── */
 .sh__stepper {
   list-style: none;

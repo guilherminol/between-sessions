@@ -211,7 +211,7 @@ test.describe('Aparência', () => {
     await page.context().close();
   });
 
-  test('Ajustes breathes as approved: 24 px between the title block and the cards, 20 px inside, Acesso → Aparência → Privacidade → IA', async ({
+  test('Ajustes breathes as approved: 24 px between the title block and the cards, 20 px inside, Acesso → Aparência → Privacidade e dados → IA', async ({
     browser,
   }) => {
     const page = await loggedInPage(browser, { authenticator: true });
@@ -255,7 +255,7 @@ test.describe('Aparência', () => {
     expect(layout.headings).toEqual([
       'Acesso',
       'Aparência',
-      'Privacidade',
+      'Privacidade e dados',
       'Inteligência artificial',
     ]);
     expect(layout.panelPadding).toBe('20px');

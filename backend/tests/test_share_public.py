@@ -567,6 +567,59 @@ def test_cross_site_open_is_refused_by_the_origin_check_and_consumes_nothing(
     assert opened.status_code == 200 and _shown(NOTE_TITLE, NOTE_BODY) in opened.text
 
 
+#: What Chromium sends for the `Abrir resumo` form POST on a page served with
+#: `Referrer-Policy: no-referrer` (Fetch, "append a request Origin header": a non-CORS request
+#: under that policy serializes `Origin` as `null`; the browser's own Fetch Metadata still says
+#: the request is same-origin). Found by the Phase 5 e2e (plan 05-08, share.spec (h)).
+BROWSER_FORM_POST = {
+    "Origin": "null",
+    "Sec-Fetch-Site": "same-origin",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Dest": "document",
+    "Content-Type": "application/x-www-form-urlencoded",
+}
+
+
+def test_browser_form_post_under_no_referrer_opens_the_resumo(
+    client: TestClient, public: TestClient
+) -> None:
+    note = _note(client, NOTE_TITLE, NOTE_BODY)
+    token = _token(_share(client, [note["id"]], mode="single_use"))
+    opened = public.post(f"/s/{token}/open", headers=BROWSER_FORM_POST)
+    assert opened.status_code == 200, opened.text
+    assert _shown(NOTE_TITLE, NOTE_BODY) in opened.text
+    # ... and spent the single read exactly once.
+    again = public.post(f"/s/{token}/open", headers=BROWSER_FORM_POST)
+    assert again.status_code == 200 and "<h1>Este resumo já foi aberto</h1>" in again.text
+    assert NOTE_BODY not in again.text
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        pytest.param({"Origin": "null"}, id="null-origin-without-fetch-metadata"),
+        pytest.param(
+            {"Origin": "null", "Sec-Fetch-Site": "cross-site"}, id="null-origin-cross-site"
+        ),
+        pytest.param({"Origin": "null", "Sec-Fetch-Site": "same-site"}, id="null-origin-same-site"),
+        pytest.param(
+            {"Origin": "null", "Sec-Fetch-Site": "none"}, id="null-origin-fetch-site-none"
+        ),
+    ],
+)
+def test_null_origin_without_a_same_origin_attestation_is_refused(
+    client: TestClient, public: TestClient, headers: dict[str, str]
+) -> None:
+    note = _note(client, NOTE_TITLE, NOTE_BODY)
+    token = _token(_share(client, [note["id"]], mode="single_use"))
+    res = public.post(f"/s/{token}/open", headers=headers)
+    assert res.status_code == 403, headers
+    assert res.json() == {"detail": "origin not allowed"} and NOTE_BODY not in res.text
+    # Nothing was spent: the page's own origin still opens it.
+    opened = public.post(f"/s/{token}/open", headers=SAME_ORIGIN)
+    assert opened.status_code == 200 and _shown(NOTE_TITLE, NOTE_BODY) in opened.text
+
+
 def test_two_concurrent_opens_of_a_single_use_link_yield_one_open_and_one_consumed(
     client: TestClient, settings: Settings
 ) -> None:

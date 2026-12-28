@@ -145,6 +145,11 @@
   display: contents;
 }
 
+/* `Fechar` is a bare text button (26 px tall without this): a 44 px target inside the drawer (D-10). */
+.proc-drawer .vs-text-btn {
+  min-height: 44px;
+}
+
 .proc {
   list-style: none;
   margin: 0;
