@@ -26,12 +26,6 @@
   color: var(--color-text-muted);
 }
 
-/* Privacidade keeps the sessions header markup, as a card in the same style as the panels above it. */
-.settings .sess-header {
-  padding: var(--space-5);
-  border-radius: var(--radius-lg);
-}
-
 /* Segmented control (radiogroup): Automático / Claro / Escuro */
 .seg {
   display: grid;
@@ -76,7 +70,8 @@
 
 /* Ajustes › IA card (C2, Sketch 008): transparency rows with a badge, the quiet revoke action
    and the inline confirm. It is a .panel like the other cards, so the 24 px rhythm of .settings
-   applies; only the rows and the confirm are specific. */
+   applies; only the rows and the confirm are specific. These rules are generic by name and are
+   reused as they are by the Privacidade e dados card (plan 05-07, privacy.css adds only .priv*). */
 .ai-card__row {
   display: flex;
   justify-content: space-between;

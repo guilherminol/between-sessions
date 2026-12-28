@@ -1,0 +1,288 @@
+/* Privacidade e dados (Sketch 009, C11–C13): the four blocks of the card, the link rows, the audio
+   notice, the transparency row button, the processors drawer and the erase confirm. Tokens only
+   (D-10). The row / badge / inline-confirm rules are the shared .ai-card__* ones of settings.css,
+   reused as they are; only what Sketch 009 adds lives here. Only the Ajustes screen uses these rules. */
+
+.priv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.priv__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.priv__block:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Links compartilhados ativos: serif label, muted validity line, the quiet revoke apart on the right.
+   The row wraps so the inline confirm takes the full width under the label. */
+.priv__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.priv__link:focus-visible {
+  outline: 2px solid var(--color-border-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.priv__link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.priv__link-label {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.priv__link-meta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.priv__link .ai-card__badge {
+  flex: none;
+  align-self: center;
+}
+
+.priv__link .ai-card__confirm {
+  flex: 1 1 100%;
+}
+
+/* Quiet danger text actions (Revogar on a link, Apagar todos os meus dados): discreet, never hidden,
+   a 44 px target, on their own (UI spec §Destructive affordance). */
+.priv__danger {
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-danger);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  align-self: flex-start;
+  flex: none;
+  cursor: pointer;
+}
+
+.priv__danger:hover {
+  text-decoration: underline;
+}
+
+/* Exportar dados: the two secondary buttons side by side, wrapping on narrow screens. */
+.priv__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* The conditional audio notice: a subtle block with a warning left border (UI spec §Color). */
+.priv__notice {
+  border-left: 3px solid var(--color-warning);
+  background: var(--color-surface-subtle);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+/* Transparência: the row button that opens the drawer (`Quem processa seus dados ›`). */
+.priv__link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.priv__link-row i {
+  font-style: normal;
+  color: var(--color-text-muted);
+}
+
+.priv__link-row:hover {
+  border-color: var(--color-border-strong);
+}
+
+/* Transparency drawer (C12): the three processors over DrawerShell — the sheet itself is the
+   Sketch 002 A `.vs-*` shell of voice.css with the `.ns-drawer` padding of notes.css. */
+.proc-root {
+  display: contents;
+}
+
+.proc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.proc__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.proc__item:first-child {
+  border-top: 0;
+  padding-top: var(--space-1);
+}
+
+.proc__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.proc__name {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.proc__item p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.proc__meta {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+/* Badges as on the IA card: secondary palette for an external API, primary palette for local. */
+.proc__badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-secondary-text);
+  background: var(--color-secondary-soft);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  white-space: normal;
+  text-align: right;
+}
+
+.proc__badge--local {
+  color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+}
+
+/* The official terms link: a 44 px target, underlined, never hidden. */
+.proc__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  align-self: flex-start;
+  color: var(--color-primary-text);
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.proc__hint {
+  margin: var(--space-2) 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.proc__error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-danger);
+}
+
+/* Erase dialog (C13, D-06): the shared inline confirm on the soft danger surface; the typed-word
+   field at 44 px; the destructive button faded while the word does not match. */
+.confirm--erase {
+  background: var(--color-danger-soft);
+}
+
+.priv__erase-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.priv__erase-body p {
+  margin: 0;
+}
+
+.priv__erase-counts {
+  font-weight: 600;
+}
+
+.priv__erase-label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.priv__erase-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+.confirm--erase .btn--danger:disabled {
+  opacity: 0.45;
+}
