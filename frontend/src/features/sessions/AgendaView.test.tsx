@@ -106,10 +106,16 @@ const agenda: AgendaRead = {
 function renderView(props: Partial<React.ComponentProps<typeof AgendaView>> = {}) {
   const onOpenNote = vi.fn();
   const onCloseSession = vi.fn();
+  const onShare = vi.fn();
   const utils = render(
-    <AgendaView onOpenNote={onOpenNote} onCloseSession={onCloseSession} {...props} />,
+    <AgendaView
+      onOpenNote={onOpenNote}
+      onCloseSession={onCloseSession}
+      onShare={onShare}
+      {...props}
+    />,
   );
-  return { ...utils, onOpenNote, onCloseSession };
+  return { ...utils, onOpenNote, onCloseSession, onShare };
 }
 
 function item(title: string): HTMLElement {
@@ -302,7 +308,9 @@ describe('AgendaView', () => {
     const { rerender } = renderView({ reloadKey: 0 });
     await screen.findByRole('heading', { name: 'Sessão #7' });
     expect(getAgenda).toHaveBeenCalledTimes(1);
-    rerender(<AgendaView onOpenNote={vi.fn()} onCloseSession={vi.fn()} reloadKey={1} />);
+    rerender(
+      <AgendaView onOpenNote={vi.fn()} onCloseSession={vi.fn()} onShare={vi.fn()} reloadKey={1} />,
+    );
     await waitFor(() => expect(getAgenda).toHaveBeenCalledTimes(2));
   });
   describe('AgendaView · ✦ Agrupar por tema (Phase 4, C11)', () => {
@@ -565,7 +573,14 @@ describe('AgendaView', () => {
         ...agenda,
         items: agenda.items.filter((n) => n.id !== 14),
       });
-      rerender(<AgendaView onOpenNote={vi.fn()} onCloseSession={vi.fn()} reloadKey={1} />);
+      rerender(
+        <AgendaView
+          onOpenNote={vi.fn()}
+          onCloseSession={vi.fn()}
+          onShare={vi.fn()}
+          reloadKey={1}
+        />,
+      );
       await waitFor(() => expect(screen.getByText('Para levar · 2')).toBeInTheDocument());
       expect(screen.queryByRole('region', { name: /certeza/ })).toBeNull();
       expect(radio(copy.orderChrono)).toHaveAttribute('aria-checked', 'true');
@@ -579,6 +594,39 @@ describe('AgendaView', () => {
       const descanso = await screen.findByRole('region', { name: 'Descanso e culpa' });
       await userEvent.click(within(descanso).getByRole('button', { name: /Cena de série/ }));
       expect(onOpenNote).toHaveBeenCalledWith(11);
+    });
+  });
+
+  describe('AgendaView · Compartilhar seleção (Phase 5, C1)', () => {
+    const share = strings.share;
+
+    it('shows the entry under the session card with its hint; a tap calls onShare and writes nothing', async () => {
+      const { onShare } = renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      const entry = screen.getByRole('button', { name: share.entry });
+      expect(entry).toHaveClass('btn', 'btn--secondary');
+      const row = entry.closest('.share-entry');
+      expect(row).not.toBeNull();
+      // under the session card: the row follows the agenda head in DOM order
+      expect(row?.previousElementSibling).toHaveClass('agenda-head');
+      expect(row?.nextElementSibling).toHaveClass('check-card');
+      const hint = within(row as HTMLElement).getByText(share.entryHint);
+      expect(hint).toHaveClass('hint');
+      await userEvent.click(entry);
+      expect(onShare).toHaveBeenCalledTimes(1);
+      expect(onShare).toHaveBeenCalledWith();
+      expect(setCommitmentDone).not.toHaveBeenCalled();
+      expect(setNextDate).not.toHaveBeenCalled();
+      expect(groupAgendaThemes()).not.toHaveBeenCalled();
+    });
+
+    it('keeps the entry in place in the Por tema order and in the empty agenda', async () => {
+      renderView();
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await userEvent.click(groupButton());
+      await screen.findByRole('region', { name: 'Descanso e culpa' });
+      expect(screen.getByRole('button', { name: share.entry })).toBeEnabled();
+      expect(screen.getByText(share.entryHint)).toBeInTheDocument();
     });
   });
 });

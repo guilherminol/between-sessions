@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { listTags, type TagWithCount } from '@/features/inbox/api';
 import { NoteSheet } from '@/features/notes/NoteSheet';
 import { useOpenNote } from '@/features/notes/useOpenNote';
+import { ShareSheet } from '@/features/share/ShareSheet';
 import { strings } from '@/i18n';
 
 import type { AgendaRead, AppointmentRead } from './api';
@@ -48,6 +49,8 @@ export function SessionsPage({
   const [view, setView] = useState<SessionsView>(readStoredView);
   const [flow, setFlow] = useState<AgendaRead | null>(null);
   const [bump, setBump] = useState(0);
+  // Phase 5 (plan 05-06): the page's own share sheet, opened from the Pauta entry like the note sheet.
+  const [shareOpen, setShareOpen] = useState(false);
   const reloadKey = `${refreshKey}:${bump}`;
   // Phase 3 (plan 03-05): the page's own note sheet, fed with the owner's tags for the chip groups.
   const ownNote = useOpenNote();
@@ -106,6 +109,8 @@ export function SessionsPage({
     [onSessionSaved],
   );
   const closeFlow = useCallback(() => setFlow(null), []);
+  const openShare = useCallback(() => setShareOpen(true), []);
+  const closeShare = useCallback(() => setShareOpen(false), []);
 
   return (
     <section className="sess">
@@ -135,7 +140,12 @@ export function SessionsPage({
         })}
       </div>
       {view === 'agenda' ? (
-        <AgendaView onOpenNote={openNote} onCloseSession={closeSession} reloadKey={reloadKey} />
+        <AgendaView
+          onOpenNote={openNote}
+          onCloseSession={closeSession}
+          onShare={openShare}
+          reloadKey={reloadKey}
+        />
       ) : (
         <TimelineView onOpenNote={openNote} reloadKey={reloadKey} />
       )}
@@ -151,6 +161,8 @@ export function SessionsPage({
           }}
         />
       ) : null}
+      {/* Phase 5: the two-step share sheet over the Pauta (the entry lives in AgendaView) */}
+      {shareOpen ? <ShareSheet onClose={closeShare} /> : null}
       {flow ? <PostSessionFlow agenda={flow} onClose={closeFlow} onSaved={saved} /> : null}
     </section>
   );

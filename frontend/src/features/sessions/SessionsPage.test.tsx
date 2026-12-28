@@ -36,6 +36,23 @@ vi.mock('@/features/notes/NoteSheet', () => ({
   )),
 }));
 vi.mock('@/features/inbox/api', () => ({ listTags: vi.fn(async () => []) }));
+// Phase 5: the share sheet's step 2 previews on entry — the client is mocked like the sessions one
+vi.mock('@/features/share/api', () => ({
+  previewShare: vi.fn(async () => ({
+    title: 'Resumo para a sessão',
+    subtitle: 'Resumo pré-sessão · 26 de dez.',
+    label: '',
+    intro: '',
+    notes: [
+      { title: 'Culpa no domingo', body: 'Depois de uma semana…', date: '23 de dez.', tags: [] },
+    ],
+    commitments: [],
+    text: 'Resumo para a sessão',
+  })),
+  createShare: vi.fn(),
+  revokeShare: vi.fn(),
+  synthesizeOpening: vi.fn(),
+}));
 vi.mock('./api', () => ({
   getAgenda: vi.fn(),
   setNextDate: vi.fn(),
@@ -225,5 +242,94 @@ describe('SessionsPage', () => {
     expect(getAgenda).toHaveBeenCalledTimes(1);
     rerender(<SessionsPage refreshKey={1} noteSheet={<div role="dialog" aria-label="sheet" />} />);
     await waitFor(() => expect(getAgenda).toHaveBeenCalledTimes(2));
+  });
+
+  describe('Compartilhar seleção → the share sheet (Phase 5, C1 / C2)', () => {
+    const share = strings.share;
+    const entry = (): HTMLElement => screen.getByRole('button', { name: share.entry });
+
+    /** Opens the Pauta, taps the entry and answers the sheet (the page's agenda + the sheet's own read). */
+    async function openSheet(): Promise<HTMLElement> {
+      render(<SessionsPage />);
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await userEvent.click(entry());
+      const dialog = await screen.findByRole('dialog', { name: share.sheetTitle });
+      await within(dialog).findByRole('checkbox', { name: /Culpa no domingo/ });
+      return dialog;
+    }
+
+    it('mounts a full-screen modal dialog named by its title, with the pill and the two-step stepper', async () => {
+      const dialog = await openSheet();
+      expect(dialog).toHaveAttribute('aria-modal', 'true');
+      expect(dialog).toHaveClass('ns');
+      expect(within(dialog).getByText(share.privatePill)).toHaveClass('pill');
+      const steps = within(dialog).getByRole('list', {
+        name: `${share.steps.select} · ${share.steps.preview}`,
+      });
+      const items = within(steps).getAllByRole('listitem');
+      expect(items.map((li) => li.textContent)).toEqual([share.steps.select, share.steps.preview]);
+      expect(items[0]).toHaveAttribute('aria-current', 'step');
+      expect(items[1]).not.toHaveAttribute('aria-current');
+      // the sheet reads the agenda itself (D-01: the current agenda on top, nothing checked)
+      expect(getAgenda).toHaveBeenCalledTimes(2);
+      expect(within(dialog).queryByRole('button', { name: share.entry })).toBeNull();
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    });
+
+    it('‹ Voltar on step 1 closes the sheet and returns focus to the entry; the Pauta is untouched', async () => {
+      await openSheet();
+      await userEvent.click(screen.getByRole('button', { name: share.back }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(entry()).toHaveFocus();
+      expect(screen.getByRole('heading', { name: 'Sessão #7' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: copy.closeSession })).toBeInTheDocument();
+      expect(getAgenda).toHaveBeenCalledTimes(2);
+    });
+
+    it('Escape on step 1 closes the sheet', async () => {
+      const user = userEvent.setup();
+      render(<SessionsPage />);
+      await screen.findByRole('heading', { name: 'Sessão #7' });
+      await user.click(entry());
+      await screen.findByRole('dialog', { name: share.sheetTitle });
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('Tab wraps inside the open sheet', async () => {
+      const user = userEvent.setup();
+      const dialog = await openSheet();
+      const back = within(dialog).getByRole('button', { name: share.back });
+      const search = within(dialog).getByRole('searchbox', { name: share.searchLabel });
+      search.focus();
+      await user.tab();
+      expect(back).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(search).toHaveFocus();
+    });
+
+    it('Ver prévia needs one note; it moves the stepper to step 2, Voltar goes back one step, Escape too, and only step 1 closes', async () => {
+      const user = userEvent.setup();
+      const dialog = await openSheet();
+      const next = within(dialog).getByRole('button', { name: share.toPreview });
+      expect(next).toBeDisabled();
+      await user.click(within(dialog).getByRole('checkbox', { name: /Culpa no domingo/ }));
+      await user.click(next);
+      const step2 = await screen.findByRole('dialog', { name: share.previewTitle });
+      expect(screen.queryByRole('dialog', { name: share.sheetTitle })).toBeNull();
+      const items = within(step2).getAllByRole('listitem');
+      expect(items[1]).toHaveAttribute('aria-current', 'step');
+      expect(items[0]).not.toHaveAttribute('aria-current');
+      await user.click(within(step2).getByRole('button', { name: share.back }));
+      const back1 = await screen.findByRole('dialog', { name: share.sheetTitle });
+      expect(within(back1).getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'step');
+      await user.click(within(back1).getByRole('button', { name: share.toPreview }));
+      await screen.findByRole('dialog', { name: share.previewTitle });
+      await user.keyboard('{Escape}');
+      await screen.findByRole('dialog', { name: share.sheetTitle });
+      expect(screen.queryByRole('dialog', { name: share.previewTitle })).toBeNull();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
   });
 });

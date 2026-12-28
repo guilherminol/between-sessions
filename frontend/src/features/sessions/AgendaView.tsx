@@ -16,6 +16,8 @@ import { ThemeGroups } from './ThemeGroups';
 import { isPartition } from './themes';
 import { radioTabIndex, useRadioGroupKeys } from './useRadioGroupKeys';
 
+import '../share/share.css';
+
 const copy = strings.sessions;
 
 /** The two orders of the Pauta (C11): the date order, and the themes asked on demand. */
@@ -95,6 +97,8 @@ export interface AgendaViewProps {
   onOpenNote: (id: number) => void;
   /** `Fechar sessão` was tapped with the agenda as loaded. */
   onCloseSession: (agenda: AgendaRead) => void;
+  /** `Compartilhar seleção` (Phase 5, C1) was tapped under the session card: the page opens the share sheet. */
+  onShare: () => void;
   /** Bump to refetch (a session was saved, a note changed in the sheet). */
   reloadKey?: number | string;
 }
@@ -108,8 +112,16 @@ export interface AgendaViewProps {
  * the backend for short themes over the current agenda and the `Ordem cronológica | Por tema`
  * control switches between the two. The grouping is view state only — no note, agenda or session
  * is ever written by it (D-04), and the consent gate for the first AI tap is mounted here.
+ *
+ * Phase 5 (C1): `Compartilhar seleção` sits under the session card and opens the share sheet
+ * through `onShare`; the entry itself sends nothing (D-01).
  */
-export function AgendaView({ onOpenNote, onCloseSession, reloadKey = 0 }: AgendaViewProps) {
+export function AgendaView({
+  onOpenNote,
+  onCloseSession,
+  onShare,
+  reloadKey = 0,
+}: AgendaViewProps) {
   const [agenda, setAgenda] = useState<AgendaRead | null>(null);
   const [failed, setFailed] = useState(false);
   const [toggleFailed, setToggleFailed] = useState(false);
@@ -328,6 +340,14 @@ export function AgendaView({ onOpenNote, onCloseSession, reloadKey = 0 }: Agenda
           </p>
         )}
       </header>
+
+      {/* Phase 5 (C1): the way into the share sheet — under the session card; it sends nothing */}
+      <div className="share-entry">
+        <Button variant="secondary" onClick={() => onShare()}>
+          {strings.share.entry}
+        </Button>
+        <span className="hint">{strings.share.entryHint}</span>
+      </div>
 
       <CommitmentList
         commitments={agenda.commitments}

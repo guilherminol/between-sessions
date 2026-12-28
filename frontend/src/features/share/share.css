@@ -1,0 +1,537 @@
+/* Selective sharing (Sketch 009 · Compartilhamento seletivo, Phase 5): the Pauta entry, the two-step
+   sheet (step 1 selection; step 2 preview, modes, link box) and the step-1 footer. The shell classes
+   (.ns, .ns__top, .ns__back, .ns__body, .pill, .ns-confirm*, .ns__text-btn*) are the note sheet's and
+   come from notes.css; .section-label and .hint come from sessions.css. Tokens only (D-10): every
+   colour, font, space and radius is a token of styles/tokens.css. */
+
+/* ── Pauta entry (D-01, C1): the secondary button and its hint, under the session card ── */
+.share-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0 var(--space-1);
+}
+
+.share-entry .hint {
+  flex: 1 1 160px;
+  text-align: left;
+}
+
+/* ── Stepper (C2): two pills; the current one on the primary soft palette ── */
+.sh__stepper {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  padding: var(--space-2) 18px 0;
+}
+
+.sh__step {
+  flex: 1;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.sh__step[aria-current='step'] {
+  color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-soft);
+}
+
+/* ── Step 1 · selection (C3) ── */
+.sh__title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.sh__selection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sh__count {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.sh__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.sh__hits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* A row is a <label> wrapping the native checkbox: the whole row is the 44 px target. */
+.sh__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.sh__row:hover {
+  border-color: var(--color-border-strong);
+}
+
+.sh__row[data-checked] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.sh__row:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.sh__row input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--color-primary);
+  flex: none;
+}
+
+.sh__row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sh__row-text b {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.sh__row-text small {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* `já na pauta`: a quiet tag on a search hit that mirrors its agenda row. */
+.sh__row-text .sh__row-badge {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary-text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sh__search {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.sh__search::placeholder {
+  color: var(--color-text-muted);
+}
+
+.sh__commit-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 var(--space-3) 10px 42px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* ── Footer (step 1): what never enters, then the single call to action ── */
+.sh__foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 18px calc(26px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.sh__foot .hint {
+  text-align: left;
+}
+
+.sh__foot-btn {
+  width: 100%;
+}
+
+/* ── Step 2 · the therapist's document (C4): serif for the patient's words, sans for the interface ── */
+.sh__preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.sh__preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.doc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.doc__eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary-text);
+}
+
+.doc__title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text);
+}
+
+.doc__by {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.doc__intro-input {
+  width: 100%;
+  min-height: 92px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.doc__intro-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.sh__opening {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sh__opening .btn {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.doc__note {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.doc__note-title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.doc__date {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.doc__body {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.doc__commit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.doc__commit ol {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+/* ── Modes (C5): the segmented radiogroup of Sketch 005, three 44 px options ── */
+.sh__modes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sh__modes legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.sh__mode-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-subtle);
+}
+
+.sh__mode {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.sh__mode:hover {
+  color: var(--color-text);
+}
+
+/* After :hover so the checked option keeps its on-primary text while hovered */
+.sh__mode[aria-checked='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.sh__mode-hint {
+  text-align: left;
+}
+
+/* ── Alias (C6): anonymous by default; the hint says so under the field ── */
+.sh__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.sh__field input {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.sh__field input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.sh__field-hint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* ── The call to action (C7–C9): a full-width primary with its note under it ── */
+.sh__cta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.sh__cta .btn--primary {
+  width: 100%;
+}
+
+.sh__cta-note {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.sh__revoked {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+/* ── Link box (C7, Sketch 005 A): the secondary palette, the surface behind the url ── */
+.linkbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-secondary-text);
+  border-radius: 14px;
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary-text);
+}
+
+.linkbox__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.linkbox__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.linkbox__expiry {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.linkbox__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 6px 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.linkbox__url {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linkbox__row .linkbox__copy {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+}
+
+.linkbox__copy.is-copied {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: var(--color-bg);
+}
+
+.linkbox__meta {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-secondary-text);
+}
+
+.linkbox__error {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-danger);
+}
+
+/* ── Revoke (C8, T-05-17): its own row after a dashed divider, never next to Copiar ── */
+.sh__revoke-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: calc(-1 * var(--space-3));
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--color-border-strong);
+}
+
+.sh__revoke-row .ns-confirm {
+  flex: 1;
+}
